@@ -2430,6 +2430,73 @@
     "  upload 74%",
     "  uploaded https://youtu.be/30_cU4GHJKE (public at 2026-12-25 07:27 UTC)"
    ]
+  },
+  "2f7bbefadcf4": {
+   "status": "done",
+   "run": "46368148023",
+   "started": "2026-11-30T06:57:59+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Ycf7MTVRCSc",
+     "publish": "2026-12-23T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "0towDiuKnO8",
+     "publish": "2026-12-24T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "rhiww4ELiCg",
+     "publish": "2026-12-25T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-11-30T07:40:45+00:00",
+   "title": "EL PODER DE SU SILENCIO: Lo que siente un hombre cuando ella deja de hablar | WALTER RISO",
+   "log": [
+    "  pexels 'mature woman looking calmly into camera with serious express': HTTP Error 429: Too Many Requests",
+    "  pexels 'mature woman looking calmly into camera with serious express': HTTP Error 429: Too Many Requests",
+    "  pexels 'woman walking away from distant group': HTTP Error 429: Too Many Requests",
+    "  pexels 'woman walking away from distant group': HTTP Error 429: Too Many Requests",
+    "  pexels 'calm woman sitting near stressed man': HTTP Error 429: Too Many Requests",
+    "  pexels 'calm woman sitting near stressed man': HTTP Error 429: Too Many Requests",
+    "  average match score 0.381",
+    "== 4. video 16:9 with subtitles + avatar (24.4 min)",
+    "  main: 199 scenes, 24.4 min, 4 at a time (superfast)",
+    "  main: 40/199 scenes ready",
+    "  main: 80/199 scenes ready",
+    "  main: 120/199 scenes ready",
+    "  main: 160/199 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (821 MB)",
+    "  upload 2%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 53%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 83%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/Ycf7MTVRCSc (public at 2026-12-23 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (16 MB)",
+    "  uploaded https://youtu.be/0towDiuKnO8 (public at 2026-12-24 07:27 UTC)",
+    "  uploading short_2.mp4 (23 MB)",
+    "  upload 71%",
+    "  uploaded https://youtu.be/rhiww4ELiCg (public at 2026-12-25 07:27 UTC)"
+   ]
   }
  }
 }
