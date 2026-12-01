@@ -8,3 +8,4 @@ sentence-transformers
 edge-tts
 pynacl
 rembg
+opencv-python-headless

@@ -30,6 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 import ai  # noqa: E402
 import broll  # noqa: E402
 import documentary  # noqa: E402
+import dossier  # noqa: E402
 import render  # noqa: E402
 import speech  # noqa: E402
 
@@ -326,7 +327,17 @@ def produce(it, c, state):
                 log(f"  reference video blocked ({str(e)[:120]}) - using Pexels/thumbnail")
                 mode = "pexels"
         style = it.get("style") or c.get("style") or "viral"
-        music = repo_file(c.get("music")) if style == "documentary" else None
+        # look: documentary -> "dossier" (prints on a desk, new) or "classic" (full-screen photos);
+        #       viral/motivational -> "viral" (push-in, punch on every cut, cinematic grade) or "classic"
+        look = it.get("look") or c.get("look") or ("dossier" if style == "documentary" else "viral")
+        if look == "classic":
+            look = None
+        elif style == "documentary" and look != "dossier":
+            look = "dossier"
+        elif style != "documentary":
+            look = "viral"
+        documentary.PRINTS = look == "dossier"
+        music = repo_file(c.get("music"))                # channel music (any style), ducked under the voice
         mvol = 0.06
         if music and render.has_background(audio, total):
             log("  the narration already has background music/sound -> no extra music added")
@@ -354,9 +365,15 @@ def produce(it, c, state):
             broll.plan(scenes, queries, topic_q, px, aspect, log, report=os.path.join(work, "clip_matches.txt"))
 
         broll.fill_gaps(scenes, log)                       # no empty/black scene anywhere in the video
-        log(f"== 4. video {aspect} with subtitles{' + avatar' if avatar else ''}{' + music' if music else ''} ({total / 60:.1f} min)")
+        sfx, seed = None, sum(map(ord, it["id"])) % 997 + 1
+        if look == "dossier":
+            log("== 3b. dossier desk: prints, labels, date cards, camera path, sound effects")
+            events = dossier.prepare(scenes, per, info, aspect, seed, log)
+            sfx = dossier.sfx_track(events, total, os.path.join(work, "sfx.wav"), render.mean_db(audio, 0, 600), log)
+        log(f"== 4. video {aspect} ({look or 'classic'} look) with subtitles{' + avatar' if avatar else ''}"
+            f"{' + music' if music else ''}{' + sound effects' if sfx else ''} ({total / 60:.1f} min)")
         main = broll.compose(work, scenes, segments, audio, os.path.join(work, "video.mp4"), aspect, still, avatar,
-                             log=log, px=px, music=music, music_vol=mvol)
+                             log=log, px=px, music=music, music_vol=mvol, look=look, sfx=sfx, desk_seed=seed)
         if credits:
             meta["description"] += "\n\n" + documentary.credits_text(credits)
 
@@ -406,9 +423,16 @@ def produce(it, c, state):
                     # Pexels search limit used up -> keep the long video's clip for that sentence
                     sscenes = [p if (p.get("clip") or p.get("image")) else o for p, o in zip(plan_s, sscenes)]
                 broll.fill_gaps(sscenes, log)
+                s_sfx = None
+                if look == "dossier":                 # vertical desk: its own camera path for 1080x1920
+                    sper = [per[k] for k in idx] if per else None
+                    ev = dossier.prepare(sscenes, sper, info, "9:16", seed + n + 1, log)
+                    s_sfx = dossier.sfx_track(ev, total, os.path.join(work, f"sfx_short{n + 1}.wav"),
+                                              render.mean_db(audio, 0, 600), log)
                 shorts.append(broll.compose(work, sscenes, segments, audio, os.path.join(work, f"short_{n + 1}.mp4"),
                                             "9:16", still, None, a, b, log, tag=f"short{n + 1}", px=px,
-                                            music=music, music_vol=mvol))   # Shorts: no avatar
+                                            music=music, music_vol=mvol, look=look, sfx=s_sfx,
+                                            desk_seed=seed + n + 1))   # Shorts: no avatar
         shutil.rmtree(os.path.join(work, "clips"), ignore_errors=True)
 
         yt_ids = list(res.get("youtube") or [])            # a retry after the daily limit skips what is already up

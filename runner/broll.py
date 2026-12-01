@@ -259,11 +259,33 @@ def _wiki_film(url, folder):
     return _download(urls, p, 150, budget=90)
 
 
-def _seg(s, out, W, H, still, avatar, sub, frames, preset, log, px=None):
+def _clip_vf(W, H, frames, look, kb):
+    """Clip look. viral: slow push (in/out alternating) + a quick punch-in on the cut + cinematic grade.
+    dossier: warm faded archive colour, film grain/flicker, light-burn at the start."""
+    base = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS}"
+    if look == "viral":
+        N = max(1, frames)
+        z = f"1.0+0.06*on/{N}" if kb != "out" else f"1.06-0.06*on/{N}"
+        W2, H2 = W * 3 // 2 // 2 * 2, H * 3 // 2 // 2 * 2         # 1.5x first -> smooth sub-pixel zoom
+        return (f"scale={W2}:{H2}:force_original_aspect_ratio=increase,crop={W2}:{H2},setsar=1,fps={FPS},"
+                f"zoompan=z='{z}+0.07*pow(max(0,1-on/7),2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:"
+                f"s={W}x{H}:fps={FPS},eq=contrast=1.07:saturation=1.12,"
+                f"colorbalance=rs=-0.03:bs=0.03:rh=0.03:bh=-0.03,vignette=angle=0.45,noise=alls=3:allf=t,format=yuv420p")
+    if look == "dossier":
+        import dossier
+        return f"{base},{dossier.CLIP_GRADE},{dossier.FILM_VF},fade=t=in:st=0:d=0.3:color=0xFFE2B4,format=yuv420p"
+    return base + ",format=yuv420p"
+
+
+def _seg(s, out, W, H, still, avatar, sub, frames, preset, log, px=None, look=None, desk=None, t_off=0.0, n0=0):
     """One finished scene: clip (read straight from Pexels, only the needed seconds) + avatar + subtitles.
     Encoded once; the scenes are later joined without re-encoding."""
     d = frames / FPS
-    vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps={FPS},format=yuv420p"
+    if look == "dossier" and (s.get("dz") or {}).get("kind") in ("desk", "empty"):
+        import dossier
+        dossier.render_scene(s["dz"], out, W, H, frames, t_off, sub, preset, log, desk, n0)
+        return
+    vf = _clip_vf(W, H, frames, look, s.get("kb") or "in")
     src = s.get("clip")
     if src and "wikimedia.org" in src:
         src = _wiki_film(src, os.path.dirname(out)) or None
@@ -344,13 +366,19 @@ def _seg(s, out, W, H, still, avatar, sub, frames, preset, log, px=None):
         if not local:
             raise
         log("  clip streaming failed - downloaded it instead")
-        _seg(dict(s, clip=local), out, W, H, still, avatar, sub, frames, preset, log)
+        _seg(dict(s, clip=local), out, W, H, still, avatar, sub, frames, preset, log, look=look, desk=desk,
+             t_off=t_off, n0=n0)
 
 
 def compose(work, scenes, segments, audio, out, aspect, still, avatar, t0=0.0, t1=None, log=print, tag="main", px=None,
-            music=None, music_vol=0.18):
-    """Clips for [t0,t1] + subtitles + avatar, rendered 4 scenes at a time, joined without re-encoding, + audio."""
+            music=None, music_vol=0.18, look=None, sfx=None, desk_seed=3):
+    """Clips for [t0,t1] + subtitles + avatar, rendered 4 scenes at a time, joined without re-encoding, + audio.
+    look: None (plain), "viral" (push-in + grade), "dossier" (desk/prints, see dossier.py). sfx: effects WAV."""
     from concurrent.futures import ThreadPoolExecutor
+    desk = None
+    if look == "dossier":
+        import dossier
+        desk = dossier.Desk(desk_seed)
     W, H = (1920, 1080) if aspect == "16:9" else (1080, 1920)
     t1 = t1 if t1 is not None else scenes[-1]["end"]
     d = os.path.join(work, f"seg_{tag}")
@@ -374,14 +402,15 @@ def compose(work, scenes, segments, audio, out, aspect, still, avatar, t0=0.0, t
         sub = None
         if segments:
             sub = speech.ass(segments, os.path.join(d, f"{n:05d}.ass"), W, H, fa / FPS, fb / FPS,
-                             left_margin=av_w if aspect == "16:9" else 0)
-        jobs.append((dict(s), p, sub, fb - fa))
+                             left_margin=av_w if aspect == "16:9" else 0,
+                             style="dossier" if look == "dossier" else "viral")
+        jobs.append((dict(s, kb=s.get("kb") or ("in" if n % 2 == 0 else "out")), p, sub, fb - fa, fa / FPS - s["start"], fa))
     log(f"  {tag}: {len(jobs)} scenes, {total / 60:.1f} min, {os.cpu_count()} at a time ({preset})")
     done = [0]
 
     def work_one(j):
-        s, p, sub, frames = j
-        _seg(s, p, W, H, still, av, sub, frames, preset, log, px)
+        s, p, sub, frames, t_off, fa = j
+        _seg(s, p, W, H, still, av, sub, frames, preset, log, px, look=look, desk=desk, t_off=t_off, n0=fa)
         done[0] += 1
         if done[0] % 40 == 0:
             log(f"  {tag}: {done[0]}/{len(jobs)} scenes ready")
@@ -390,15 +419,22 @@ def compose(work, scenes, segments, audio, out, aspect, still, avatar, t0=0.0, t
         list(ex.map(work_one, jobs))
     lst = os.path.join(d, "list.txt")
     with open(lst, "w", encoding="utf-8") as f:
-        f.writelines(f"file '{p.replace(os.sep, '/')}'\n" for _, p, _, _ in jobs)
+        f.writelines(f"file '{j[1].replace(os.sep, '/')}'\n" for j in jobs)
     frames = sum(j[3] for j in jobs)
     cmd = [render.FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
            "-ss", f"{t0:.3f}", "-t", f"{frames / FPS:.3f}", "-i", audio]
+    graph, a_last, nxt = [], "1:a", 2
     if music:      # background music, pushed down automatically while the narrator speaks (sidechain ducking)
-        cmd += ["-stream_loop", "-1", "-i", music, "-filter_complex",
-                f"[1:a]asplit[va][vb];[2:a]volume={music_vol:.4f}[m];[m][vb]sidechaincompress=threshold=0.015:ratio=20:"
-                f"attack=10:release=600[md];[va][md]amix=inputs=2:duration=first:normalize=0[a]",
-                "-map", "0:v", "-map", "[a]"]
+        cmd += ["-stream_loop", "-1", "-i", music]
+        graph.append(f"[1:a]asplit[va][vb];[{nxt}:a]volume={music_vol:.4f}[m];[m][vb]sidechaincompress=threshold=0.015:"
+                     f"ratio=20:attack=10:release=600[md];[va][md]amix=inputs=2:duration=first:normalize=0[am]")
+        a_last, nxt = "am", nxt + 1
+    if sfx and os.path.isfile(sfx):  # sound effects track (same timeline as the voice)
+        cmd += ["-ss", f"{t0:.3f}", "-i", sfx]
+        graph.append(f"[{a_last}][{nxt}:a]amix=inputs=2:duration=first:normalize=0[ax]")
+        a_last, nxt = "ax", nxt + 1
+    if graph:
+        cmd += ["-filter_complex", ";".join(graph), "-map", "0:v", "-map", f"[{a_last}]"]
     else:
         cmd += ["-map", "0:v", "-map", "1:a"]
     render._run(cmd + ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], log)

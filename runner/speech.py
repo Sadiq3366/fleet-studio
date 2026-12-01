@@ -222,12 +222,27 @@ def _clean(w):
     return w.replace("{", "(").replace("}", ")").replace("\\", "/")
 
 
-def ass(segments, out, W, H, t0=0.0, t1=None, left_margin=0, max_words=None):
-    """Big bold subtitles: 3-5 words per line, the spoken word in yellow. Times are shifted by -t0."""
+def ass(segments, out, W, H, t0=0.0, t1=None, left_margin=0, max_words=None, style="viral"):
+    """viral: big bold subtitles, 3-5 words per line, the spoken word in yellow, every new line pops up.
+    dossier: typewriter captions (Courier Prime) on black tape, the spoken word in warm gold.
+    Times are shifted by -t0."""
     vertical = H > W
-    size = int(H * (0.068 if vertical else 0.085))
-    max_words = max_words or (3 if vertical else 5)
-    mv = int(H * (0.30 if vertical else 0.07))
+    dossier = style == "dossier"
+    if dossier:
+        size = int(H * (0.040 if vertical else 0.050))
+        max_words = max_words or (4 if vertical else 7)
+        mv = int(H * (0.24 if vertical else 0.06))
+        # BorderStyle 3 = opaque box (the tape); OutlineColour is the box colour
+        st = (f"Style: S,Courier Prime,{size},&H00D2E6EF,&H00D2E6EF,&H260A0C0E,&H00000000,1,0,0,0,100,100,1,0,3,"
+              f"{max(6, size // 4)},0,2,{left_margin + 60},60,{mv},1")
+        hi, lo = "{\\c&H5CB4E6&}", "{\\c&HD2E6EF&}"
+    else:
+        size = int(H * (0.068 if vertical else 0.085))
+        max_words = max_words or (3 if vertical else 5)
+        mv = int(H * (0.30 if vertical else 0.07))
+        st = (f"Style: S,Anton,{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,"
+              f"{max(3, size // 12)},{max(2, size // 25)},2,{left_margin + 40},40,{mv},1")
+        hi, lo = "{\\c&H00E5FF&}", "{\\c&HFFFFFF&}"
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -237,7 +252,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: S,Anton,{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,0,0,0,0,100,100,1,0,1,{max(3, size // 12)},{max(2, size // 25)},2,{left_margin + 40},40,{mv},1
+{st}
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -274,9 +289,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             a, b = max(a, t0) - t0, min(b, t1) - t0
             if b - a < 0.02:
                 continue
-            txt = " ".join(("{\\c&H00E5FF&}" + _clean(x["w"]).upper() + "{\\c&HFFFFFF&}") if j == k
+            txt = " ".join((hi + _clean(x["w"]).upper() + lo) if j == k
                            else _clean(x["w"]).upper() for j, x in enumerate(grp))
-            lines.append(f"Dialogue: 0,{_t(a)},{_t(b)},S,,0,0,0,,{pos}{txt}")
+            # viral: a new line grows up from 70 % height in 0.11 s (only the height, so the line never jumps sideways)
+            pop = "{\\fscy70\\t(0,110,\\fscy100)}" if k == 0 and not dossier else ""
+            lines.append(f"Dialogue: 0,{_t(a)},{_t(b)},S,,0,0,0,,{pos}{pop}{txt}")
     with open(out, "w", encoding="utf-8") as f:
         f.write(head + "\n".join(lines) + "\n")
     return out

@@ -539,12 +539,22 @@ def _face(im):
     """Biggest face (x, y, w, h) in a picture, or None (OpenCV comes with rembg)."""
     try:
         import cv2
-        g = cv2.cvtColor(np.asarray(im.convert("RGB")), cv2.COLOR_RGB2GRAY)
-        det = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
-        for n in (6, 3):
-            faces = det.detectMultiScale(g, 1.08, n, minSize=(max(24, im.width // 14),) * 2)
-            if len(faces):
-                return tuple(int(v) for v in max(faces, key=lambda f: f[2] * f[3]))
+        rgb = np.ascontiguousarray(np.asarray(im.convert("RGB")))
+        if hasattr(cv2, "CascadeClassifier"):          # OpenCV 4
+            g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+            det = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml"))
+            for n in (6, 3):
+                faces = det.detectMultiScale(g, 1.08, n, minSize=(max(24, im.width // 14),) * 2)
+                if len(faces):
+                    return tuple(int(v) for v in max(faces, key=lambda f: f[2] * f[3]))
+        else:                                          # OpenCV 5 has no Haar cascades -> YuNet (MIT, in runner/)
+            model = os.path.join(HERE, "face_detection_yunet_2023mar.onnx")
+            if os.path.isfile(model):
+                det = cv2.FaceDetectorYN.create(model, "", (rgb.shape[1], rgb.shape[0]), 0.7)
+                _, faces = det.detect(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+                faces = [f for f in (faces if faces is not None else []) if f[2] >= max(24, im.width // 14)]
+                if faces:
+                    return tuple(int(v) for v in max(faces, key=lambda f: f[2] * f[3])[:4])
     except Exception:                                  # noqa: BLE001
         pass
     if im.mode == "RGBA":                              # cut-out person: the head is the top part of the shape

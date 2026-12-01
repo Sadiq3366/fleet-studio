@@ -152,8 +152,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <div class="row">
       <div><label>Channel style</label><select id="cStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option></select></div>
+      <div><label>Look</label><select id="cLook"><option value="">New look - documentary: prints on a dark desk, typewriter labels, date cards, gliding camera, sound effects / viral: cinematic grade, push-in, punch on every cut</option><option value="classic">Classic - full-screen photos / plain clips (old look)</option></select></div>
       <div><label>Usual documentary subject (optional)</label><input id="cSubject" placeholder="leave empty - AI finds it per video"></div>
-      <div><label>Background music for documentaries (MP3, optional)</label><input type="file" id="cMusic" accept=".mp3,.m4a,.wav,.ogg"><div class="mute" id="cMusicNow"></div></div>
+      <div><label>Background music (MP3, optional, any style)</label><input type="file" id="cMusic" accept=".mp3,.m4a,.wav,.ogg"><div class="mute" id="cMusicNow"></div></div>
     </div>
     <label class="chk"><input type="checkbox" id="cShorts" checked>Auto-extract 2 Shorts for every video</label>
     <div class="btns"><button class="btn" id="cSave">Save channel</button><button class="btn sec" id="cNew">New</button></div>
@@ -386,7 +387,7 @@ $("#qBridge").onclick=e=>busy(e.target,async()=>{const ids=new Set(mine().map(c=
 /* channels */
 window.setAuto=(id,on)=>busy(null,async()=>{await mutate("fleet/channels.json",[],cs=>{const c=cs.find(x=>x.id===id);if(c)c.autopilot=on},`autopilot ${on?"on":"off"} ${id}`);load()});
 window.editC=id=>{const c=D.channels.find(x=>x.id===id);$("#cFormTitle").textContent="Edit channel";$("#cId").value=c.id;$("#cName").value=c.name;$("#cSpeaker").value=c.speaker||"";
-  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";$("#cName").focus()};
+  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";$("#cLook").value=c.look||"";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";$("#cName").focus()};
 window.delC=id=>busy(null,async()=>{if(!confirm("Delete this channel and its queue?"))return;await mutate("fleet/channels.json",[],cs=>cs.filter(x=>x.id!==id),`delete channel ${id}`);
   await mutate("fleet/queue.json",[],q=>q.filter(x=>x.channel_id!==id),`clear queue of ${id}`);await delFile(`fleet/tokens/${id}.txt`,`remove YouTube login ${id}`);load()});
 $("#cNew").onclick=()=>{$("#cFormTitle").textContent="Add channel";["#cId","#cName","#cSpeaker","#cRef","#cCredit","#cOwner"].forEach(s=>$(s).value="");$("#cAvatar").value=""};
@@ -395,7 +396,7 @@ $("#cSave").onclick=e=>busy(e.target,async()=>{try{const id=$("#cId").value||rid
   let music=null;if($("#cMusic").files[0])music=await putFile(`assets/${id}-music${($("#cMusic").files[0].name.match(/\.\w+$/)||[".mp3"])[0].toLowerCase()}`,$("#cMusic").files[0],`music for ${id}`);
   await mutate("fleet/channels.json",[],cs=>{let c=cs.find(x=>x.id===id);if(!c){c={id,autopilot:false};cs.push(c)}
     Object.assign(c,{name:$("#cName").value.trim()||"My channel",speaker:$("#cSpeaker").value.trim(),reference:$("#cRef").value.trim(),schedule:$("#cSched").value,
-      aspect:$("#cAspect").value,credit:$("#cCredit").value.trim(),shorts:$("#cShorts").checked,owner:$("#cOwner").value.trim().toLowerCase()||S.user,style:$("#cStyle").value,subject:$("#cSubject").value.trim()});
+      aspect:$("#cAspect").value,credit:$("#cCredit").value.trim(),shorts:$("#cShorts").checked,owner:$("#cOwner").value.trim().toLowerCase()||S.user,style:$("#cStyle").value,look:$("#cLook").value,subject:$("#cSubject").value.trim()});
     if(avatar){c.avatar=avatar;c.avv=Date.now()}if(music)c.music=music;},`save channel ${id}`);$("#cId").value=id;msg("#cMsg","Saved.");load()}catch(err){msg("#cMsg",err.message,1)}});
 
 /* Google sign-in -> refresh token -> encrypted GitHub secret YT_TOKEN_<CHANNEL> */

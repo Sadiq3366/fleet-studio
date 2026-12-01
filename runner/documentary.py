@@ -170,11 +170,17 @@ def _series(c):
     return c["source"] + ":" + " ".join(t.split()[:4])
 
 
+PRINTS = False   # dossier look: photos lie on a desk as prints -> portrait photos (most portraits!) are fine too
+
+
 def hd_landscape(c):
-    """Only full-screen material: landscape photos/videos at least 1280 px wide (no tall portraits, no tiny files)."""
+    """Only full-screen material: landscape photos/videos at least 1280 px wide (no tall portraits, no tiny files).
+    In the dossier look photos are prints on a desk, so upright photos are welcome (films stay landscape)."""
     w, h = c.get("w") or 0, c.get("h") or 0
     if not w or not h:
         return c["source"] == "pexels"               # Pexels is searched as landscape HD already
+    if PRINTS and c.get("kind") == "image":
+        return max(w, h) >= MIN_W and 0.55 <= w / h <= 2.6
     return w >= MIN_W and w / h >= MIN_RATIO
 
 
