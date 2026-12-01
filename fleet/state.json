@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2026-12-23T07:27:00+00:00",
+   "last_slot": "2026-12-26T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -15,7 +15,8 @@
     "2026-12-14T07:27:00+00:00",
     "2026-12-17T07:27:00+00:00",
     "2026-12-20T07:27:00+00:00",
-    "2026-12-23T07:27:00+00:00"
+    "2026-12-23T07:27:00+00:00",
+    "2026-12-26T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -2631,6 +2632,73 @@
     "  uploaded https://youtu.be/KeSxcS8PtSI (public at 2026-12-15 10:23 UTC)",
     "  uploading short_2.mp4 (16 MB)",
     "  uploaded https://youtu.be/iAyMrzR5G7c (public at 2026-12-16 10:23 UTC)"
+   ]
+  },
+  "d532255320fd": {
+   "status": "done",
+   "run": "46565650598",
+   "started": "2026-12-01T03:04:54+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "eZ-955NyvZA",
+     "publish": "2026-12-26T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "i6WtpnHNMlM",
+     "publish": "2026-12-27T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "4B1yh5oCRE0",
+     "publish": "2026-12-28T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-01T04:00:00+00:00",
+   "title": "HAZ ESTO UNA SOLA VEZ Y ÉL NO PODRÁ DEJAR DE PENSAR EN TI | WALTER RISO",
+   "log": [
+    "  main: 80/516 scenes ready",
+    "  main: 120/516 scenes ready",
+    "  main: 160/516 scenes ready",
+    "  main: 200/516 scenes ready",
+    "  main: 240/516 scenes ready",
+    "  main: 280/516 scenes ready",
+    "  main: 320/516 scenes ready",
+    "  main: 360/516 scenes ready",
+    "  main: 400/516 scenes ready",
+    "  main: 440/516 scenes ready",
+    "  main: 480/516 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2319 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/eZ-955NyvZA (public at 2026-12-26 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 89%",
+    "  uploaded https://youtu.be/i6WtpnHNMlM (public at 2026-12-27 07:27 UTC)",
+    "  uploading short_2.mp4 (19 MB)",
+    "  upload 89%",
+    "  uploaded https://youtu.be/4B1yh5oCRE0 (public at 2026-12-28 07:27 UTC)"
    ]
   }
  }
