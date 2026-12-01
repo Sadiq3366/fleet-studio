@@ -20,7 +20,7 @@
    ]
   },
   "50ab3e4e36ea": {
-   "last_slot": "2026-12-16T13:17:00+00:00",
+   "last_slot": "2026-12-20T13:17:00+00:00",
    "slots": [
     "2026-11-18T13:17:00+00:00",
     "2026-11-22T13:17:00+00:00",
@@ -29,7 +29,8 @@
     "2026-12-04T13:17:00+00:00",
     "2026-12-08T13:17:00+00:00",
     "2026-12-12T13:17:00+00:00",
-    "2026-12-16T13:17:00+00:00"
+    "2026-12-16T13:17:00+00:00",
+    "2026-12-20T13:17:00+00:00"
    ]
   },
   "31a85b08eecd": {
@@ -2901,6 +2902,73 @@
     "  uploading short_2.mp4 (25 MB)",
     "  upload 68%",
     "  uploaded https://youtu.be/v9VdMMa_i1k (public at 2026-12-17 18:23 UTC)"
+   ]
+  },
+  "aec07510d0de": {
+   "status": "done",
+   "run": "46656679017",
+   "started": "2026-12-01T13:34:21+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "gQED5J4p8JE",
+     "publish": "2026-12-20T13:17:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "yEueWfNzlPI",
+     "publish": "2026-12-21T21:17:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "jEm-iqBxI78",
+     "publish": "2026-12-23T05:17:00+00:00"
+    }
+   ],
+   "finished": "2026-12-01T14:38:10+00:00",
+   "title": "Haile Selassie: From King of Kings to a Prisoner in His Own Palace | Full Documentary",
+   "log": [
+    "  sound effects track: 575 effects",
+    "== 4. video 16:9 (dossier look) with subtitles + sound effects (20.1 min)",
+    "  main: 165 scenes, 20.1 min, 4 at a time (superfast)",
+    "  main: 40/165 scenes ready",
+    "  main: 80/165 scenes ready",
+    "  main: 120/165 scenes ready",
+    "  main: 160/165 scenes ready",
+    "== 5. thumbnail",
+    "  thumbnail words: Haile Selassie",
+    "  removing the avatar background (rembg)...",
+    "documentary thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: the long video's archive pictures for 7 sentences",
+    "  dossier plan: 1 date cards, 0 glides, 0 slide-asides, 0 close-ups, 36 sound effects",
+    "  sound effects track: 36 effects",
+    "  short1: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: the long video's archive pictures for 8 sentences",
+    "  dossier plan: 1 date cards, 0 glides, 0 slide-asides, 0 close-ups, 35 sound effects",
+    "  sound effects track: 35 effects",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1464 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 83%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/gQED5J4p8JE (public at 2026-12-20 13:17 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (28 MB)",
+    "  upload 60%",
+    "  uploaded https://youtu.be/yEueWfNzlPI (public at 2026-12-21 21:17 UTC)",
+    "  uploading short_2.mp4 (22 MB)",
+    "  upload 76%",
+    "  uploaded https://youtu.be/jEm-iqBxI78 (public at 2026-12-23 05:17 UTC)"
    ]
   }
  }
