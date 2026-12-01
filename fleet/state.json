@@ -2700,6 +2700,73 @@
     "  upload 89%",
     "  uploaded https://youtu.be/4B1yh5oCRE0 (public at 2026-12-28 07:27 UTC)"
    ]
+  },
+  "8bc763eab384": {
+   "status": "done",
+   "run": "46566634283",
+   "started": "2026-12-01T04:03:05+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "QJnyPOQKikM",
+     "publish": "2026-12-26T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "lLKu3ah86JA",
+     "publish": "2026-12-27T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "-jTY1IoDzjQ",
+     "publish": "2026-12-28T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-01T04:36:23+00:00",
+   "title": "CUANDO ÉL TE ESCRIBE DESPUÉS DE DÍAS DE SILENCIO, RESPONDE ASÍ | WALTER RISO",
+   "log": [
+    "  clips 250/285 (pexels calls 180, match score 0.301)",
+    "  clips 275/285 (pexels calls 180, match score 0.280)",
+    "  average match score 0.367",
+    "== 4. video 16:9 with subtitles + avatar (36.6 min)",
+    "  main: 285 scenes, 36.6 min, 4 at a time (superfast)",
+    "  main: 40/285 scenes ready",
+    "  main: 80/285 scenes ready",
+    "  main: 120/285 scenes ready",
+    "  main: 160/285 scenes ready",
+    "  main: 200/285 scenes ready",
+    "  main: 240/285 scenes ready",
+    "  main: 280/285 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 10 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 10 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1137 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 53%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 84%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/QJnyPOQKikM (public at 2026-12-26 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (16 MB)",
+    "  uploaded https://youtu.be/lLKu3ah86JA (public at 2026-12-27 07:27 UTC)",
+    "  uploading short_2.mp4 (17 MB)",
+    "  upload 95%",
+    "  uploaded https://youtu.be/-jTY1IoDzjQ (public at 2026-12-28 07:27 UTC)"
+   ]
   }
  }
 }
