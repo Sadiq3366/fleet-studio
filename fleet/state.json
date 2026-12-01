@@ -2835,6 +2835,73 @@
     "  uploading short_2.mp4 (15 MB)",
     "  uploaded https://youtu.be/0Fqk1X12kPc (public at 2026-12-17 18:23 UTC)"
    ]
+  },
+  "f0550831e355": {
+   "status": "done",
+   "run": "46579807767",
+   "started": "2026-12-01T05:32:37+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "RbWMcOKZd-Y",
+     "publish": "2026-12-16T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Tl_so2hTmPE",
+     "publish": "2026-12-17T02:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "v9VdMMa_i1k",
+     "publish": "2026-12-17T18:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-01T06:17:57+00:00",
+   "title": "DILE ESTO EN LA INTIMIDAD Y HAZ QUE NUNCA DEJE DE PENSAR EN TI | Nilda",
+   "log": [
+    "  clips 250/292 (pexels calls 180, match score 0.303)",
+    "  clips 275/292 (pexels calls 180, match score 0.277)",
+    "  average match score 0.365",
+    "== 4. video 16:9 with subtitles + avatar (39.2 min)",
+    "  main: 292 scenes, 39.2 min, 4 at a time (superfast)",
+    "  main: 40/292 scenes ready",
+    "  main: 80/292 scenes ready",
+    "  main: 120/292 scenes ready",
+    "  main: 160/292 scenes ready",
+    "  main: 200/292 scenes ready",
+    "  main: 240/292 scenes ready",
+    "  main: 280/292 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 5 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 5 scenes, 0.8 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1323 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/RbWMcOKZd-Y (public at 2026-12-16 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 82%",
+    "  uploaded https://youtu.be/Tl_so2hTmPE (public at 2026-12-17 02:23 UTC)",
+    "  uploading short_2.mp4 (25 MB)",
+    "  upload 68%",
+    "  uploaded https://youtu.be/v9VdMMa_i1k (public at 2026-12-17 18:23 UTC)"
+   ]
   }
  }
 }
