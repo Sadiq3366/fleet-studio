@@ -33,7 +33,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2026-12-14T10:23:00+00:00",
+   "last_slot": "2026-12-16T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -42,7 +42,8 @@
     "2026-12-05T10:23:00+00:00",
     "2026-12-08T10:23:00+00:00",
     "2026-12-11T10:23:00+00:00",
-    "2026-12-14T10:23:00+00:00"
+    "2026-12-14T10:23:00+00:00",
+    "2026-12-16T10:23:00+00:00"
    ]
   }
  },
@@ -2766,6 +2767,73 @@
     "  uploading short_2.mp4 (17 MB)",
     "  upload 95%",
     "  uploaded https://youtu.be/-jTY1IoDzjQ (public at 2026-12-28 07:27 UTC)"
+   ]
+  },
+  "71957d8b0db9": {
+   "status": "done",
+   "run": "46577869573",
+   "started": "2026-12-01T04:45:38+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "lMMrjWPTlJU",
+     "publish": "2026-12-16T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "jJfEQsRVr3A",
+     "publish": "2026-12-17T02:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "0Fqk1X12kPc",
+     "publish": "2026-12-17T18:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-01T05:29:41+00:00",
+   "title": "DEJA DE BUSCAR SU ATENCIÓN Y VERÁS CÓMO ÉL EMPIEZA A BUSCARTE | Nilda Chiaraviglio",
+   "log": [
+    "  clips 375/384 (pexels calls 180, match score 0.207)",
+    "  average match score 0.338",
+    "== 4. video 16:9 with subtitles + avatar (52.0 min)",
+    "  main: 384 scenes, 52.0 min, 4 at a time (superfast)",
+    "  main: 40/384 scenes ready",
+    "  main: 80/384 scenes ready",
+    "  main: 120/384 scenes ready",
+    "  main: 160/384 scenes ready",
+    "  main: 200/384 scenes ready",
+    "  main: 240/384 scenes ready",
+    "  main: 280/384 scenes ready",
+    "  main: 320/384 scenes ready",
+    "  main: 360/384 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.8 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1622 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 71%",
+    "  upload 81%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/lMMrjWPTlJU (public at 2026-12-16 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 90%",
+    "  uploaded https://youtu.be/jJfEQsRVr3A (public at 2026-12-17 02:23 UTC)",
+    "  uploading short_2.mp4 (15 MB)",
+    "  uploaded https://youtu.be/0Fqk1X12kPc (public at 2026-12-17 18:23 UTC)"
    ]
   }
  }
