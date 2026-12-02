@@ -3106,6 +3106,73 @@
     "  uploading short_2.mp4 (13 MB)",
     "  uploaded https://youtu.be/E80cEAboOCg (public at 2026-12-31 07:27 UTC)"
    ]
+  },
+  "66e84202b3bc": {
+   "status": "done",
+   "run": "46855195048",
+   "started": "2026-12-02T10:01:33+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "jqwHXalB0lw",
+     "publish": "2026-12-29T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "XtrEaT_NYGM",
+     "publish": "2026-12-30T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "ApHdI7W-q5E",
+     "publish": "2026-12-31T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-02T11:41:59+00:00",
+   "title": "CÓMO HACER QUE UN HOMBRE TE EXTRAÑE Y TE VALORE SIN ROGARLE | WALTER RISO",
+   "log": [
+    "  main: 497 scenes, 75.4 min, 4 at a time (superfast)",
+    "  main: 40/497 scenes ready",
+    "  main: 80/497 scenes ready",
+    "  main: 120/497 scenes ready",
+    "  main: 160/497 scenes ready",
+    "  main: 200/497 scenes ready",
+    "  main: 240/497 scenes ready",
+    "  main: 280/497 scenes ready",
+    "  main: 320/497 scenes ready",
+    "  main: 360/497 scenes ready",
+    "  main: 400/497 scenes ready",
+    "  main: 440/497 scenes ready",
+    "  main: 480/497 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2752 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/jqwHXalB0lw (public at 2026-12-29 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 85%",
+    "  uploaded https://youtu.be/XtrEaT_NYGM (public at 2026-12-30 07:27 UTC)",
+    "  uploading short_2.mp4 (16 MB)",
+    "  uploaded https://youtu.be/ApHdI7W-q5E (public at 2026-12-31 07:27 UTC)"
+   ]
   }
  }
 }
