@@ -34,7 +34,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2026-12-16T10:23:00+00:00",
+   "last_slot": "2026-12-19T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -44,7 +44,8 @@
     "2026-12-08T10:23:00+00:00",
     "2026-12-11T10:23:00+00:00",
     "2026-12-14T10:23:00+00:00",
-    "2026-12-16T10:23:00+00:00"
+    "2026-12-16T10:23:00+00:00",
+    "2026-12-19T10:23:00+00:00"
    ]
   }
  },
@@ -2969,6 +2970,73 @@
     "  uploading short_2.mp4 (22 MB)",
     "  upload 76%",
     "  uploaded https://youtu.be/jEm-iqBxI78 (public at 2026-12-23 05:17 UTC)"
+   ]
+  },
+  "cc8ada46d86a": {
+   "status": "done",
+   "run": "46830095217",
+   "started": "2026-12-02T07:09:33+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "VGzFBgBGvaQ",
+     "publish": "2026-12-19T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "EX4ljdldvCc",
+     "publish": "2026-12-20T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "18Vjh2OZ8tI",
+     "publish": "2026-12-21T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-02T08:37:10+00:00",
+   "title": "CÓMO HACER QUE UN HOMBRE TE PERSIGA SIN ESFUERZO (5 TRUCOS MENTALES) | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 300/330 (pexels calls 180, match score 0.249)",
+    "  clips 325/330 (pexels calls 180, match score 0.230)",
+    "  average match score 0.340",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (44.0 min)",
+    "  main: 330 scenes, 44.0 min, 4 at a time (superfast)",
+    "  main: 40/330 scenes ready",
+    "  main: 80/330 scenes ready",
+    "  main: 120/330 scenes ready",
+    "  main: 160/330 scenes ready",
+    "  main: 200/330 scenes ready",
+    "  main: 240/330 scenes ready",
+    "  main: 280/330 scenes ready",
+    "  main: 320/330 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1619 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 71%",
+    "  upload 81%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/VGzFBgBGvaQ (public at 2026-12-19 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (18 MB)",
+    "  upload 91%",
+    "  uploaded https://youtu.be/EX4ljdldvCc (public at 2026-12-20 10:23 UTC)",
+    "  uploading short_2.mp4 (17 MB)",
+    "  uploaded https://youtu.be/18Vjh2OZ8tI (public at 2026-12-21 10:23 UTC)"
    ]
   }
  }
