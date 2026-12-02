@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2026-12-26T07:27:00+00:00",
+   "last_slot": "2026-12-29T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -16,7 +16,8 @@
     "2026-12-17T07:27:00+00:00",
     "2026-12-20T07:27:00+00:00",
     "2026-12-23T07:27:00+00:00",
-    "2026-12-26T07:27:00+00:00"
+    "2026-12-26T07:27:00+00:00",
+    "2026-12-29T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -3037,6 +3038,73 @@
     "  uploaded https://youtu.be/EX4ljdldvCc (public at 2026-12-20 10:23 UTC)",
     "  uploading short_2.mp4 (17 MB)",
     "  uploaded https://youtu.be/18Vjh2OZ8tI (public at 2026-12-21 10:23 UTC)"
+   ]
+  },
+  "40a28ca0e93b": {
+   "status": "done",
+   "run": "46841884160",
+   "started": "2026-12-02T08:42:42+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "S0h9O1gUlTU",
+     "publish": "2026-12-29T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "njkbkgkxSgk",
+     "publish": "2026-12-30T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "E80cEAboOCg",
+     "publish": "2026-12-31T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-02T09:58:21+00:00",
+   "title": "CUANDO NO VALORA TU AMOR, DEJA DE ROGAR Y APRENDE A ELEGIRTE | WALTER RISO",
+   "log": [
+    "  clips 175/273 (pexels calls 175, match score 0.381)",
+    "  clips 200/273 (pexels calls 180, match score 0.354)",
+    "  clips 225/273 (pexels calls 180, match score 0.317)",
+    "  clips 250/273 (pexels calls 180, match score 0.288)",
+    "  average match score 0.357",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (35.0 min)",
+    "  main: 273 scenes, 35.0 min, 4 at a time (superfast)",
+    "  main: 40/273 scenes ready",
+    "  main: 80/273 scenes ready",
+    "  main: 120/273 scenes ready",
+    "  main: 160/273 scenes ready",
+    "  main: 200/273 scenes ready",
+    "  main: 240/273 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.8 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1325 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/S0h9O1gUlTU (public at 2026-12-29 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (18 MB)",
+    "  upload 92%",
+    "  uploaded https://youtu.be/njkbkgkxSgk (public at 2026-12-30 07:27 UTC)",
+    "  uploading short_2.mp4 (13 MB)",
+    "  uploaded https://youtu.be/E80cEAboOCg (public at 2026-12-31 07:27 UTC)"
    ]
   }
  }
