@@ -21,7 +21,7 @@
    ]
   },
   "50ab3e4e36ea": {
-   "last_slot": "2026-12-20T13:17:00+00:00",
+   "last_slot": "2026-12-24T13:17:00+00:00",
    "slots": [
     "2026-11-18T13:17:00+00:00",
     "2026-11-22T13:17:00+00:00",
@@ -31,7 +31,13 @@
     "2026-12-08T13:17:00+00:00",
     "2026-12-12T13:17:00+00:00",
     "2026-12-16T13:17:00+00:00",
-    "2026-12-20T13:17:00+00:00"
+    "2026-12-20T13:17:00+00:00",
+    "2026-12-24T13:17:00+00:00"
+   ],
+   "fb_days": [
+    "2026-12-25",
+    "2026-12-27",
+    "2026-12-29"
    ]
   },
   "31a85b08eecd": {
@@ -3240,6 +3246,139 @@
     "  uploading short_2.mp4 (18 MB)",
     "  upload 94%",
     "  uploaded https://youtu.be/qMZOQqNvIlk (public at 2026-12-24 10:23 UTC)"
+   ]
+  },
+  "aa8a97198699": {
+   "status": "done",
+   "run": "47041924377",
+   "started": "2026-12-03T05:43:49+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "gc60HG3V5WA",
+     "publish": "2026-12-24T13:17:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "izTCEmmLqVE",
+     "publish": "2026-12-25T21:17:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "9pPK1GuUn6s",
+     "publish": "2026-12-27T05:17:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "50ab3e4e36ea",
+    "youtube": "gc60HG3V5WA",
+    "youtube_public": "2026-12-24T13:17:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2026-12-25T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "How did a secretive fund turn mathematics into a trading machine?\nMedallion made more than 100,000 trades a day—and reportedly averaged 66% annual returns before fees from 1988 to 2018.\nWhat do you think mattered most: the models, the data, or the discipline?\n\n#JimSimons #Finance #Documentary",
+      "title": "Jim Simons: Inside the Machine Behind Medallion's Remarkable Returns",
+      "id": "2188599938470651",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2026-12-26T17:00:00+00:00",
+      "status": "reserve",
+      "caption": "A codebreaker, a team of scientists, and a fund that almost never speaks in public.\nFull story on our page\n\n#JimSimons #Finance #Documentary",
+      "asset": "aa8a97198699-photo.jpg"
+     },
+     {
+      "kind": "reel1",
+      "at": "2026-12-27T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "More than 100,000 trades a day. The story behind Jim Simons's remarkable trading machine.\n\n#JimSimons #Finance #Documentary",
+      "id": "1191332363419916",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2026-12-28T17:00:00+00:00",
+      "status": "reserve",
+      "caption": "Most positions were sold within six months. What do you think made this trading approach work?\n\n#JimSimons #Finance #Documentary",
+      "asset": "aa8a97198699-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2026-12-29T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Medallion reportedly won just over half its bets. So how did it build an extraordinary record?\n\n#JimSimons #Finance #Documentary",
+      "id": "1700809018056817",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2026-12-30T17:00:00+00:00",
+      "status": "reserve",
+      "caption": "Share your answer in the comments.\n\n#JimSimons #Finance #Documentary",
+      "asset": "aa8a97198699-question.jpg"
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "Renaissance averaged more than 100,000 trades a day through its basket option accounts, according to figures read to the Senate.",
+     "question": "How would you build a trading system that wins only slightly more than half its bets?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-03T08:15:11+00:00",
+   "title": "Jim Simons: The Greatest Money Maker in History | Full Documentary",
+   "log": [
+    "  short2: 9 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (4421 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/gc60HG3V5WA (public at 2026-12-24 13:17 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (29 MB)",
+    "  upload 57%",
+    "  uploaded https://youtu.be/izTCEmmLqVE (public at 2026-12-25 21:17 UTC)",
+    "  uploading short_2.mp4 (29 MB)",
+    "  upload 58%",
+    "  uploaded https://youtu.be/9pPK1GuUn6s (public at 2026-12-27 05:17 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Delegious",
+    "  AI (gemini) try 1: HTTP Error 429: Too Many Requests",
+    "  week plan: main video Fri 25 Dec, image post Sat 26 Dec, Reel 1 Sun 27 Dec, fact card Mon 28 Dec, Reel 2 Tue 29 Dec, question post Wed 30 Dec",
+    "  uploading main video to Facebook (4421 MB)",
+    "  facebook upload 10%",
+    "  facebook upload 30%",
+    "  facebook upload 50%",
+    "  facebook upload 70%",
+    "  facebook upload 90%",
+    "  facebook main video: scheduled Fri 25 Dec 17:00 UTC (id 2188599938470651)",
+    "  kept aa8a97198699-photo.jpg in release 'fb-media' for the retry",
+    "  facebook image post: reserved for Sat 26 Dec (posted if the day stays free)",
+    "  facebook Reel 1: scheduled Sun 27 Dec 17:00 UTC (id 1191332363419916)",
+    "  kept aa8a97198699-fact.jpg in release 'fb-media' for the retry",
+    "  facebook fact card: reserved for Mon 28 Dec (posted if the day stays free)",
+    "  facebook Reel 2: scheduled Tue 29 Dec 17:00 UTC (id 1700809018056817)",
+    "  kept aa8a97198699-question.jpg in release 'fb-media' for the retry",
+    "  facebook question post: reserved for Wed 30 Dec (posted if the day stays free)"
    ]
   }
  }
