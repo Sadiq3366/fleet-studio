@@ -46,6 +46,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
+          GH_TOKEN: ${{ github.token }}          # Facebook: park files in release "fb-media" until posted
           MODE: ${{ inputs.mode || 'autopilot' }}
           ITEM: ${{ inputs.item }}
           CHANNEL: ${{ inputs.channel }}

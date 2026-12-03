@@ -7,6 +7,8 @@
 Repo files:  fleet/channels.json  fleet/queue.json  (written by the website)
              fleet/state.json                       (written by this runner: results, schedule slots)
 Secrets:     YT_TOKEN_<CHANNELID>  (Google refresh token JSON, saved by the website)   YT_COOKIES (optional)
+Facebook:    fleet/tokens/fb_<channel>.txt (sealed Page login) -> runner/facebook.py posts the video, 2 Reels and the
+             week's image/fact/question posts; the autopilot retries waiting posts and adds the YouTube link comments.
 """
 import argparse
 import datetime as dt
@@ -31,6 +33,7 @@ import ai  # noqa: E402
 import broll  # noqa: E402
 import documentary  # noqa: E402
 import dossier  # noqa: E402
+import facebook  # noqa: E402
 import render  # noqa: E402
 import speech  # noqa: E402
 
@@ -111,11 +114,29 @@ def youtube(channel_id):
 def vault_token(channel_id):
     """YouTube login of a channel: fleet/tokens/<id>.txt, sealed by the website with the vault PUBLIC key.
     Only the private key (secret FLEET_VAULT_KEY) can open it - same method GitHub uses for its secrets."""
+    return vault_open(f"{channel_id}.txt", "YouTube not connected for this channel (website -> Channels -> Connect YouTube)")
+
+
+def fb_page(channel_id):
+    """Facebook Page login of a channel (sealed the same way): {"page_id", "page_name", "token"}."""
+    page = json.loads(vault_open(f"fb_{channel_id}.txt",
+                                 "Facebook not connected for this channel (website -> Channels -> Connect Facebook)"))
+    if not page.get("page_id") or not page.get("token"):
+        raise RuntimeError("Facebook login is incomplete - Channels -> Reconnect Facebook")
+    return page
+
+
+def fb_wanted(it, c):
+    """Per video choice (Produce form) wins; otherwise the channel's 'Post to Facebook' switch. Only for uploads."""
+    return bool(it.get("upload")) and bool(it["facebook"] if "facebook" in it else c.get("facebook"))
+
+
+def vault_open(fname, missing):
     import base64
     from nacl.public import PrivateKey, SealedBox
-    p = os.path.join(FLEET, "tokens", f"{channel_id}.txt")
+    p = os.path.join(FLEET, "tokens", fname)
     if not os.path.isfile(p):
-        raise RuntimeError("YouTube not connected for this channel (website -> Channels -> Connect YouTube)")
+        raise RuntimeError(missing)
     if not SECRETS.get("FLEET_VAULT_KEY"):
         raise RuntimeError("secret FLEET_VAULT_KEY missing - connect YouTube again on the website")
     box = SealedBox(PrivateKey(base64.b64decode(SECRETS["FLEET_VAULT_KEY"])))
@@ -346,7 +367,7 @@ def produce(it, c, state):
             mvol = render.music_volume(audio, music)
             log(f"  background music volume {mvol:.3f} (about 24 dB under the voice)")
         portrait, credits = None, []
-        queries, per = None, None
+        queries, per, info = None, None, {}
         if style == "documentary":
             avatar = None                                  # documentaries: subtitles only, no avatar
             log(f"== 3. documentary: real archive photos & film for {len(scenes)} sentences")
@@ -460,7 +481,14 @@ def produce(it, c, state):
                 sid = upload(yt, sv, st, desc, meta["tags"], when, None, log, lang)
                 yt_ids.append({"kind": kind, "id": sid, "publish": iso(when)})
                 res["youtube"] = yt_ids
+        if fb_wanted(it, c):
+            log("== 8. Facebook Page: main video, Reels and the week's posts")
+            facebook.publish_item(it["id"], c, cs, res, work, meta, transcript, info, lang, main, shorts, thumb,
+                                  fb_page, SECRETS, log)
         res.update(status="done", finished=iso(now()), youtube=yt_ids, title=meta["title"])
+        for p in (res.get("facebook") or {}).get("posts") or []:
+            summary(f"- Facebook {facebook.LABEL[p['kind']]}: {p['status']} {p['at'][:16].replace('T', ' ')} UTC"
+                    + (f" - {p['error'][:120]}" if p.get("error") else ""))
         summary(f"### ✅ {meta['title']}\n" + "".join(f"- {y['kind']}: https://youtu.be/{y['id']} "
                                                        f"{'(public ' + y['publish'] + ')' if y['publish'] else '(public now)'}\n" for y in yt_ids))
         for k in ("audio", "thumb", "speaker"):          # inbox files are not needed any more
@@ -548,6 +576,8 @@ def main():
         summary(f"Imported **{added}** new videos ({len(vids)} on the reference channel).")
         return
 
+    if a.mode == "autopilot":
+        state = fb_maintenance(state)
     queue = rj("queue.json", [])
     if a.mode == "produce":
         todo = [q for q in queue if q["id"] == a.item]
@@ -581,6 +611,27 @@ def main():
         state = merge_state(state, it["id"], c["id"])
         wj("state.json", state)
         commit(f"run: {state['items'][it['id']].get('status')} {it['id']}", ["fleet", "inbox"])
+
+
+def fb_maintenance(state):
+    """Facebook posts that wait (Page not connected yet, Facebook refused, too far ahead) + YouTube link comments."""
+    try:
+        changed, chans = facebook.maintain(state, fb_page)
+    except Exception as e:                               # noqa: BLE001 - never stops the video autopilot
+        traceback.print_exc()
+        summary(f"Facebook maintenance failed: {str(e)[:300]}")
+        return state
+    if not changed:
+        return state
+    s = latest_state()
+    for iid in changed:
+        s["items"].setdefault(iid, {})["facebook"] = state["items"][iid]["facebook"]
+    for cid in chans:
+        s["channels"].setdefault(cid, {})["fb_days"] = state["channels"].get(cid, {}).get("fb_days", [])
+    wj("state.json", s)
+    commit(f"facebook: {len(changed)} item(s) updated", ["fleet"])
+    summary(f"Facebook: updated {len(changed)} video(s) (retries / YouTube link comments).")
+    return s
 
 
 def latest_state():

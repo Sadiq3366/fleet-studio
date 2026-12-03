@@ -91,6 +91,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <label class="chk"><input type="checkbox" id="pShorts" checked>Auto-extract 2 vertical Shorts</label>
     <label class="chk"><input type="checkbox" id="pUpload" checked>Direct upload to YouTube + attach winning high-CTR thumbnail</label>
+    <label class="chk"><input type="checkbox" id="pFb">Also post to Facebook (main video + 2 Reels + the week's posts)</label>
     <div class="btns"><button class="btn" id="pGo">Produce now in the cloud</button><button class="btn sec" id="pAdd">Add to queue</button></div>
     <div id="pMsg"></div>
   </div>
@@ -157,6 +158,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
       <div><label>Background music (MP3, optional, any style)</label><input type="file" id="cMusic" accept=".mp3,.m4a,.wav,.ogg"><div class="mute" id="cMusicNow"></div></div>
     </div>
     <label class="chk"><input type="checkbox" id="cShorts" checked>Auto-extract 2 Shorts for every video</label>
+    <h3 style="margin-top:20px">Facebook Page</h3>
+    <div class="mute">When on, every video of this channel is also posted to its Facebook Page, spread over the week: day 1 main video, day 3 Reel 1, day 5 Reel 2 (day 0 = YouTube release). Free days get an image post, a fact card and a question post. Never two posts on one day.</div>
+    <label class="chk"><input type="checkbox" id="cFb">Post every video of this channel to Facebook too</label>
+    <label class="chk"><input type="checkbox" id="cFbFill" checked>Fill the free days with image, fact and question posts</label>
+    <div class="row"><div><label>Facebook posting time (shown in your time zone)</label><select id="cFbTime"></select>
+      <div class="mute">English audience (USA/UK): about 17:00-20:00 UTC works well.</div></div></div>
     <div class="btns"><button class="btn" id="cSave">Save channel</button><button class="btn sec" id="cNew">New</button></div>
     <div id="cMsg"></div>
   </div>
@@ -172,6 +179,16 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div class="mute">Google Cloud, then Credentials, then OAuth client ID of type "Web application". Authorized redirect URI: <code id="sRedirect"></code></div>
     <div class="row"><div><label>Client ID</label><input id="sGid"></div><div><label>Client secret</label><input id="sGsec" type="password"></div></div>
     <div class="btns"><button class="btn" id="sGsave">Save (encrypted in this browser)</button></div><div id="sGmsg"></div>
+  </div>
+  <div class="card">
+    <h3>Facebook app (for posting to your Pages)</h3>
+    <div class="mute">developers.facebook.com, then My Apps, then your app, then App settings &gt; Basic: copy App ID and App secret. In Facebook Login settings, add this as a Valid OAuth Redirect URI: <code id="sFbRedirect"></code> (full steps in SETUP.txt, step 7).</div>
+    <div class="row"><div><label>App ID</label><input id="sFbId"></div><div><label>App secret</label><input id="sFbSec" type="password"></div></div>
+    <div class="btns"><button class="btn" id="sFbSave">Save (encrypted in this browser)</button></div><div id="sFbMsg"></div>
+    <h3 style="margin-top:18px">Connect a Page with a token (if the login button does not work)</h3>
+    <div class="mute">Open <a href="https://developers.facebook.com/tools/explorer/" target="_blank">Graph API Explorer</a>, choose your app, add the permissions <code>pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement</code>, then press "Generate Access Token", select your Page, and paste the <b>User</b> token here. It becomes a Page token that does not expire.</div>
+    <div class="row"><div><label>Channel</label><select id="sFbChan"></select></div><div><label>User access token</label><input id="sFbTok" type="password"></div></div>
+    <div class="btns"><button class="btn sec" id="sFbTokBtn">Connect Page</button></div><div id="sFbTokMsg"></div>
   </div>
   <div class="card">
     <h3>Free API keys (saved as encrypted GitHub secrets)</h3>
@@ -298,7 +315,8 @@ $("#logout").onclick=()=>{try{sessionStorage.removeItem("fleet_session")}catch(e
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main>section").forEach(s=>s.classList.toggle("hide",s.id!=="t-"+b.dataset.t))});
 async function start(){$("#loginBox").classList.add("hide");$("#appBox").classList.remove("hide");$("#who").textContent=S.user+(S.role==="admin"?" (admin)":"");
-  $("#sRedirect").textContent=location.origin+location.pathname;$("#sGid").value=S.gid||"";$("#sGsec").value=S.gsec||"";
+  $("#sRedirect").textContent=$("#sFbRedirect").textContent=location.origin+location.pathname;$("#sGid").value=S.gid||"";$("#sGsec").value=S.gsec||"";
+  $("#sFbId").value=S.fbid||"";$("#sFbSec").value=S.fbsec||"";fbTimeOpts();
   $("#sRepoLink").href=`https://github.com/${S.repo}`;$("#sActLink").href=`https://github.com/${S.repo}/actions`;
   try{const r=await gh(R());BRANCH=r.default_branch;$("#sRepo").textContent=`Connected to ${S.repo} (${r.private?"private: 2,000 free minutes/month":"public: unlimited free minutes"}).`}
   catch(e){$("#sRepo").textContent="Cannot reach the repository: "+e.message}
@@ -311,7 +329,8 @@ const chanName=id=>(D.channels.find(c=>c.id===id)||{}).name||"?";
 function chanOpts(sel,all){const v=$(sel).value;$(sel).innerHTML=(all?'<option value="">All channels</option>':"")+mine().map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");if(v&&[...$(sel).options].some(o=>o.value===v))$(sel).value=v}
 function itemState(x){return D.state.items[x.id]||{}}
 function draw(){
-  ["#pChan","#iChan"].forEach(s=>chanOpts(s));chanOpts("#qChan",1);
+  ["#pChan","#iChan","#sFbChan"].forEach(s=>chanOpts(s));chanOpts("#qChan",1);
+  if(!$("#pFb").dataset.t){const pc=D.channels.find(x=>x.id===$("#pChan").value);$("#pFb").checked=!!(pc&&pc.facebook)}
   const ids=new Set(mine().map(c=>c.id)),qc=$("#qChan").value;
   const q=D.queue.filter(x=>ids.has(x.channel_id)&&(!qc||x.channel_id===qc)&&itemState(x).status!=="done");
   $("#qBody").innerHTML=q.map((x,i)=>{const st=itemState(x),s=st.status||"queued";return`<tr><td>${i+1}</td>
@@ -321,14 +340,16 @@ function draw(){
     <td style="white-space:nowrap"><button class="btn sm" onclick="runItem('${x.id}')">Run now</button> <button class="btn sec sm" onclick="qTop('${x.id}')">Top</button> <button class="btn sec sm" onclick="qDel('${x.id}')">×</button></td></tr>`}).join("")||`<tr><td colspan=6 class="mute">Queue is empty.</td></tr>`;
   $("#rList").innerHTML=D.runs.map(r=>`<div style="padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <span class="st ${r.conclusion||r.status}">${r.conclusion||r.status}</span><b>${esc(r.display_title)}</b><span class="mute">${esc(r.event)} · ${when(r.created_at)}</span><span class="sp"></span><a href="${r.html_url}" target="_blank">Open run / logs</a></div>`).join("")||"No runs yet.";
-  const pubs=Object.entries(D.state.items).filter(([id,v])=>v.youtube&&v.youtube.length&&ids.has((D.queue.find(q=>q.id===id)||{}).channel_id||"")).sort((a,b)=>(b[1].finished||"").localeCompare(a[1].finished||""));
-  $("#pubList").innerHTML=pubs.map(([id,v])=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(v.title)}</b> <span class="mute">${esc(chanName((D.queue.find(q=>q.id===id)||{}).channel_id))}</span><div class="mute">${v.youtube.map(y=>`${esc(y.kind)}: <a href="https://youtu.be/${y.id}" target="_blank">youtu.be/${y.id}</a> ${y.publish?"· goes public "+when(y.publish):"· public"}`).join("<br>")}</div></div>`).join("")||"Nothing published yet.";
+  const pubs=Object.entries(D.state.items).filter(([id,v])=>((v.youtube&&v.youtube.length)||(v.facebook&&v.facebook.posts))&&ids.has((D.queue.find(q=>q.id===id)||{}).channel_id||"")).sort((a,b)=>(b[1].finished||"").localeCompare(a[1].finished||""));
+  $("#pubList").innerHTML=pubs.map(([id,v])=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(v.title)}</b> <span class="mute">${esc(chanName((D.queue.find(q=>q.id===id)||{}).channel_id))}</span><div class="mute">${(v.youtube||[]).map(y=>`${esc(y.kind)}: <a href="https://youtu.be/${y.id}" target="_blank">youtu.be/${y.id}</a> ${y.publish?"· goes public "+when(y.publish):"· public"}`).join("<br>")}${fbLines(v.facebook)}</div></div>`).join("")||"Nothing published yet.";
   $("#cList").innerHTML=mine().map(c=>{const cs=D.state.channels[c.id]||{};return`<div class="chan" style="padding:12px 0;border-bottom:1px solid var(--line)">
     <div class="av" style="${c.avatar?`background-image:url(https://raw.githubusercontent.com/${S.repo}/${BRANCH}/${c.avatar}?${c.avv||""})`:""}"></div>
     <div style="flex:1;min-width:220px"><b>${esc(c.name)}</b> <span class="mute">· ${esc(c.speaker)} · Every ${c.schedule.replace("auto","")/24} Days (${c.schedule.replace("auto","")}h) · owner ${esc(c.owner)}</span>
-      <div class="mute">${c.yt_title?`YouTube: <b style="color:var(--ok)">${esc(c.yt_title)}</b>`:`<span style="color:var(--acc2)">YouTube not connected</span>`}${cs.last_slot?` · last scheduled ${when(cs.last_slot)}`:""}${cs.import_msg?`<br>${esc(cs.import_msg)}`:""}</div></div>
+      <div class="mute">${c.yt_title?`YouTube: <b style="color:var(--ok)">${esc(c.yt_title)}</b>`:`<span style="color:var(--acc2)">YouTube not connected</span>`}${cs.last_slot?` · last scheduled ${when(cs.last_slot)}`:""}
+      <br>${c.fb_page?`Facebook: <b style="color:var(--ok)">${esc(c.fb_page)}</b> · ${c.facebook?"every video is posted":"<span style='color:var(--acc2)'>posting off (Edit to turn on)</span>"}`:`<span style="color:var(--acc2)">Facebook not connected</span>${c.facebook?" · posts wait until it is":""}`}${fbProblem(c.id)}${cs.import_msg?`<br>${esc(cs.import_msg)}`:""}</div></div>
     <label class="chk" style="margin:0"><input type="checkbox" ${c.autopilot?"checked":""} onchange="setAuto('${c.id}',this.checked)">Autopilot</label>
     <button class="btn sm" onclick="connectYT('${c.id}')">${c.yt_title?"Reconnect":"Connect YouTube"}</button>
+    <button class="btn sm" style="background:#1877f2" onclick="connectFB('${c.id}')">${c.fb_page?"Reconnect Facebook":"Connect Facebook"}</button>
     <button class="btn sec sm" onclick="editC('${c.id}')">Edit</button><button class="btn sec sm" onclick="delC('${c.id}')">×</button></div>`}).join("")||'<div class="mute">No channels yet - add one below.</div>';
 }
 async function busy(btn,fn){const b=typeof btn==="string"?$(btn):btn;if(b)b.disabled=true;try{return await fn()}finally{if(b)b.disabled=false}}
@@ -341,7 +362,7 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   const audio=$("#pAudio").files[0]||bridgeAudio;if(!url&&!audio)throw new Error("Give a reference URL or an audio file.");
   msg("#pMsg","Uploading files to the cloud...");
   const it={id,channel_id:cid,ref_url:url,video_id:vid,title:$("#pTitle").value.trim(),aspect:$("#pAspect").value,background:$("#pBg").value,style:$("#pStyle").value,subject:$("#pSubject").value.trim(),
-    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
+    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,facebook:$("#pFb").checked&&$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
   const ext=f=>(f.name.match(/\.\w+$/)||[".bin"])[0].toLowerCase();
   if(audio)it.audio=await putFile(`inbox/${id}-audio${ext(audio)}`,audio,`audio for ${id}`);
   if($("#pThumb").files[0])it.thumb=await putFile(`inbox/${id}-thumb${ext($("#pThumb").files[0])}`,$("#pThumb").files[0],`thumbnail for ${id}`);
@@ -353,7 +374,8 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   catch(e){msg("#pMsg",e.message,1)}})}
 $("#pGo").onclick=()=>produce(1);$("#pAdd").onclick=()=>produce(0);
 $("#pStyle").onchange=()=>{const doc=$("#pStyle").value==="documentary";$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc)};
-$("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts}};
+$("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts;$("#pFb").checked=!!c.facebook;delete $("#pFb").dataset.t}};
+$("#pFb").onchange=()=>{$("#pFb").dataset.t=1};
 async function bridgeGet(url){const r=await fetch(`${BRIDGE}/audio?url=${encodeURIComponent(url)}`);if(!r.ok)throw new Error(await r.text()||"bridge error");
   const name=(r.headers.get("X-Filename")||"audio.m4a");return new File([await r.blob()],name)}
 $("#pBridge").onclick=e=>busy(e.target,async()=>{const u=$("#pUrl").value.trim();if(!u)return $("#pBridgeMsg").textContent="Paste the reference URL first.";
@@ -387,16 +409,18 @@ $("#qBridge").onclick=e=>busy(e.target,async()=>{const ids=new Set(mine().map(c=
 /* channels */
 window.setAuto=(id,on)=>busy(null,async()=>{await mutate("fleet/channels.json",[],cs=>{const c=cs.find(x=>x.id===id);if(c)c.autopilot=on},`autopilot ${on?"on":"off"} ${id}`);load()});
 window.editC=id=>{const c=D.channels.find(x=>x.id===id);$("#cFormTitle").textContent="Edit channel";$("#cId").value=c.id;$("#cName").value=c.name;$("#cSpeaker").value=c.speaker||"";
-  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";$("#cLook").value=c.look||"";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";$("#cName").focus()};
+  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";$("#cLook").value=c.look||"";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";
+  $("#cFb").checked=!!c.facebook;$("#cFbFill").checked=c.fb_fill!==false;$("#cFbTime").value=String(utcToLocal(c.fb_minute??FB_DEFAULT_MIN));$("#cName").focus()};
 window.delC=id=>busy(null,async()=>{if(!confirm("Delete this channel and its queue?"))return;await mutate("fleet/channels.json",[],cs=>cs.filter(x=>x.id!==id),`delete channel ${id}`);
-  await mutate("fleet/queue.json",[],q=>q.filter(x=>x.channel_id!==id),`clear queue of ${id}`);await delFile(`fleet/tokens/${id}.txt`,`remove YouTube login ${id}`);load()});
-$("#cNew").onclick=()=>{$("#cFormTitle").textContent="Add channel";["#cId","#cName","#cSpeaker","#cRef","#cCredit","#cOwner"].forEach(s=>$(s).value="");$("#cAvatar").value=""};
+  await mutate("fleet/queue.json",[],q=>q.filter(x=>x.channel_id!==id),`clear queue of ${id}`);await delFile(`fleet/tokens/${id}.txt`,`remove YouTube login ${id}`);await delFile(`fleet/tokens/fb_${id}.txt`,`remove Facebook login ${id}`);load()});
+$("#cNew").onclick=()=>{$("#cFormTitle").textContent="Add channel";$("#cFb").checked=false;$("#cFbFill").checked=true;$("#cFbTime").value=String(utcToLocal(FB_DEFAULT_MIN));["#cId","#cName","#cSpeaker","#cRef","#cCredit","#cOwner"].forEach(s=>$(s).value="");$("#cAvatar").value=""};
 $("#cSave").onclick=e=>busy(e.target,async()=>{try{const id=$("#cId").value||rid();let avatar=null;
   if($("#cAvatar").files[0])avatar=await putFile(`assets/${id}.png`,$("#cAvatar").files[0],`avatar for ${id}`);
   let music=null;if($("#cMusic").files[0])music=await putFile(`assets/${id}-music${($("#cMusic").files[0].name.match(/\.\w+$/)||[".mp3"])[0].toLowerCase()}`,$("#cMusic").files[0],`music for ${id}`);
   await mutate("fleet/channels.json",[],cs=>{let c=cs.find(x=>x.id===id);if(!c){c={id,autopilot:false};cs.push(c)}
     Object.assign(c,{name:$("#cName").value.trim()||"My channel",speaker:$("#cSpeaker").value.trim(),reference:$("#cRef").value.trim(),schedule:$("#cSched").value,
-      aspect:$("#cAspect").value,credit:$("#cCredit").value.trim(),shorts:$("#cShorts").checked,owner:$("#cOwner").value.trim().toLowerCase()||S.user,style:$("#cStyle").value,look:$("#cLook").value,subject:$("#cSubject").value.trim()});
+      aspect:$("#cAspect").value,credit:$("#cCredit").value.trim(),shorts:$("#cShorts").checked,owner:$("#cOwner").value.trim().toLowerCase()||S.user,style:$("#cStyle").value,look:$("#cLook").value,subject:$("#cSubject").value.trim(),
+      facebook:$("#cFb").checked,fb_fill:$("#cFbFill").checked,fb_minute:localToUtc(+$("#cFbTime").value)});
     if(avatar){c.avatar=avatar;c.avv=Date.now()}if(music)c.music=music;},`save channel ${id}`);$("#cId").value=id;msg("#cMsg","Saved.");load()}catch(err){msg("#cMsg",err.message,1)}});
 
 /* Google sign-in -> refresh token -> encrypted GitHub secret YT_TOKEN_<CHANNEL> */
@@ -408,6 +432,7 @@ window.connectYT=id=>{if(!S.gid||!S.gsec)return msg("#cTopMsg","First save the G
 async function googleReturn(){const p=new URLSearchParams(location.search);if(!p.get("code")&&!p.get("error"))return;
   history.replaceState(null,"",location.pathname);let pend={};try{pend=JSON.parse(sessionStorage.getItem("fleet_oauth")||"{}")}catch(e){}
   $("#nav button[data-t=channels]").click();
+  if(pend.kind==="fb")return fbReturn(p,pend);
   if(p.get("error")||p.get("state")!==pend.st)return msg("#cTopMsg","Google sign-in cancelled.",1);
   try{msg("#cTopMsg","Connecting YouTube...");
     const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({code:p.get("code"),client_id:S.gid,client_secret:S.gsec,redirect_uri:location.origin+location.pathname,grant_type:"authorization_code"})});
@@ -421,6 +446,53 @@ async function googleReturn(){const p=new URLSearchParams(location.search);if(!p
     msg("#cTopMsg",`Connected to YouTube channel "${title}". The login is sealed: only your cloud runner can open it.`);load()}
   catch(e){msg("#cTopMsg","YouTube connect failed: "+e.message,1)}}
 
+/* ---------- Facebook: login -> long-lived user token -> Page token (never expires) -> sealed in fleet/tokens/fb_<channel>.txt ---------- */
+const FBV="v23.0", FB_SCOPES="pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement", FB_DEFAULT_MIN=17*60;
+const FB_LABEL={video:"main video",photo:"image post",reel1:"Reel 1",reel2:"Reel 2",fact:"fact card",question:"question post"};
+const TZ=new Date().getTimezoneOffset(), utcToLocal=m=>(((m-TZ)%1440)+1440)%1440, localToUtc=m=>(((m+TZ)%1440)+1440)%1440;
+const hm=m=>`${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
+function fbTimeOpts(){const sel=$("#cFbTime");if(sel.options.length)return;let h="";for(let m=0;m<1440;m+=30)h+=`<option value="${m}">${hm(m)} your time (${hm(localToUtc(m))} UTC)</option>`;sel.innerHTML=h;sel.value=String(utcToLocal(FB_DEFAULT_MIN))}
+function fbLines(fb){if(!fb||!fb.posts)return "";const t=Date.now();
+  return fb.posts.map(p=>{const at=new Date(p.at).getTime();let s;
+    if(p.status==="skipped")s="left out (day needed by another video)";
+    else if(p.status==="reserve")s="reserved · "+when(p.at);
+    else if(p.status==="pending")s=`<span style="color:var(--acc2)">waiting · retries automatically</span>${p.error?" · "+esc(p.error):""}`;
+    else if(p.status==="error")s=`<span style="color:var(--err)">error: ${esc(p.error||"")}</span>`;
+    else s=(at<=t?"posted ":"scheduled ")+when(p.at)+(p.comment==="done"?" · YouTube link commented":"");
+    return `<br>Facebook ${FB_LABEL[p.kind]||p.kind}: ${s}`}).join("")+(fb.error&&!fb.posts.some(p=>p.error)?`<br><span style="color:var(--err)">${esc(fb.error)}</span>`:"")}
+function fbProblem(cid){const items=Object.values(D.state.items).filter(v=>v.facebook&&v.facebook.channel===cid&&v.facebook.posts);
+  const n=items.reduce((a,v)=>a+v.facebook.posts.filter(p=>p.status==="pending"||p.status==="error").length,0);
+  return n?` · <span style="color:var(--acc2)">${n} Facebook post(s) waiting (see Cloud runs)</span>`:""}
+async function fbGet(path,params){const r=await fetch(`https://graph.facebook.com/${FBV}/${path}?`+new URLSearchParams(params));const j=await r.json();
+  if(j.error)throw new Error(j.error.message||"Facebook error");return j}
+window.connectFB=id=>{if(!S.fbid||!S.fbsec)return msg("#cTopMsg","First save the Facebook App ID and App secret in Settings.",1);
+  const st=rid();try{sessionStorage.setItem("fleet_oauth",JSON.stringify({st,id,kind:"fb"}))}catch(e){}
+  location.href=`https://www.facebook.com/${FBV}/dialog/oauth?`+new URLSearchParams({client_id:S.fbid,redirect_uri:location.origin+location.pathname,state:st,scope:FB_SCOPES,response_type:"code"})};
+async function fbReturn(p,pend){try{sessionStorage.removeItem("fleet_oauth")}catch(e){}
+  if(p.get("error")||p.get("state")!==pend.st)return msg("#cTopMsg","Facebook login cancelled. (If it keeps failing, use Settings, then Connect a Page with a token.)",1);
+  try{msg("#cTopMsg","Connecting Facebook...");
+    const t=await fbGet("oauth/access_token",{client_id:S.fbid,client_secret:S.fbsec,redirect_uri:location.origin+location.pathname,code:p.get("code")});
+    await fbFinish(pend.id,t.access_token,"#cTopMsg")}
+  catch(e){msg("#cTopMsg","Facebook connect failed: "+e.message+" (Settings, then Connect a Page with a token, also works.)",1)}}
+async function fbFinish(cid,userToken,out){
+  if(!S.fbid||!S.fbsec)throw new Error("Save the Facebook App ID and App secret first (Settings).");
+  const long=(await fbGet("oauth/access_token",{grant_type:"fb_exchange_token",client_id:S.fbid,client_secret:S.fbsec,fb_exchange_token:userToken})).access_token;
+  const pages=((await fbGet("me/accounts",{fields:"id,name,access_token,tasks",limit:"100",access_token:long})).data||[]).filter(x=>x.access_token);
+  if(!pages.length)throw new Error("No Facebook Page found. In the Facebook dialog choose your Page and allow all permissions.");
+  const save=async pg=>{const tasks=pg.tasks||[];
+    if(tasks.length&&!tasks.includes("CREATE_CONTENT"))throw new Error(`Your account cannot create posts on "${pg.name}" (needs Page admin or editor rights).`);
+    const sealed=await vaultSeal(JSON.stringify({page_id:pg.id,page_name:pg.name,token:pg.access_token,connected:new Date().toISOString()}));
+    let sha=null;try{sha=(await gh(`${R()}/contents/fleet/tokens/fb_${cid}.txt?ref=${BRANCH}`)).sha}catch(e){}
+    await putRaw(`fleet/tokens/fb_${cid}.txt`,btoa(sealed+"\n"),`Facebook Page login for ${cid} (sealed)`,sha);
+    await mutate("fleet/channels.json",[],cs=>{const c=cs.find(x=>x.id===cid);if(c){c.fb_page=pg.name;c.fb_page_id=pg.id;if(c.facebook===undefined)c.facebook=true}},`connect Facebook ${cid}`);
+    msg(out,`Connected to the Facebook Page "${pg.name}". The login is sealed: only your cloud runner can open it. Waiting posts go out at the next autopilot run.`);load()};
+  if(pages.length===1)return save(pages[0]);
+  $(out).innerHTML=`<div class="msg">Which Page belongs to this channel? <select id="fbPick" style="width:auto">${pages.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join("")}</select> <button class="btn sm" id="fbPickBtn">Use this Page</button></div>`;
+  $("#fbPickBtn").onclick=e=>busy(e.target,async()=>{try{await save(pages[+$("#fbPick").value])}catch(err){msg(out,err.message,1)}})}
+$("#sFbSave").onclick=async()=>{S.fbid=$("#sFbId").value.trim();S.fbsec=$("#sFbSec").value.trim();await saveProfile();msg("#sFbMsg","Saved.")};
+$("#sFbTokBtn").onclick=e=>busy(e.target,async()=>{const t=$("#sFbTok").value.trim(),cid=$("#sFbChan").value;if(!t||!cid)return msg("#sFbTokMsg","Choose a channel and paste the token.",1);
+  try{msg("#sFbTokMsg","Connecting...");await fbFinish(cid,t,"#sFbTokMsg");$("#sFbTok").value=""}catch(err){msg("#sFbTokMsg",err.message,1)}});
+
 /* settings */
 $("#sGsave").onclick=async()=>{S.gid=$("#sGid").value.trim();S.gsec=$("#sGsec").value.trim();await saveProfile();msg("#sGmsg","Saved.")};
 $("#sBridge").onclick=async()=>{try{const r=await fetch(BRIDGE+"/ping");$("#sBridgeMsg").textContent=r.ok?"✓ Bridge is running":"Bridge error"}catch(e){$("#sBridgeMsg").textContent="Not running - start tools/Start-Audio-Bridge.bat"}};
@@ -431,7 +503,7 @@ $("#sKeysBtn").onclick=e=>busy(e.target,async()=>{try{const out=[];if($("#sPx").
 async function secretsStatus(){try{const j=await gh(`${R()}/actions/secrets?per_page=100`),n=new Set((j.secrets||[]).map(x=>x.name));
   const row=(k,l,opt)=>`${n.has(k)?"✅":(opt?"➖":"❌")} ${l}${n.has(k)?" - saved":(opt?" - not set (optional)":" - missing")}`;
   $("#sSecrets").innerHTML=[row("PEXELS_API_KEY","Pexels key"),row("GEMINI_API_KEY","Gemini key",1),row("GROQ_API_KEY","Groq key (fast speech to text)",1),row("YT_COOKIES","YouTube cookies",1)].join("<br>")+
-  `<br>${row("FLEET_VAULT_KEY","Vault key (made automatically when you connect the first channel)",1)}<br>YouTube connected channels: ${D.channels.filter(c=>c.yt_title).length}`}catch(e){$("#sSecrets").textContent="Cannot read saved keys: "+e.message}}
+  `<br>${row("FLEET_VAULT_KEY","Vault key (made automatically when you connect the first channel)",1)}<br>YouTube connected channels: ${D.channels.filter(c=>c.yt_title).length}<br>Facebook connected Pages: ${D.channels.filter(c=>c.fb_page).length}`}catch(e){$("#sSecrets").textContent="Cannot read saved keys: "+e.message}}
 $("#sCkBtn").onclick=e=>busy(e.target,async()=>{const f=$("#sCk").files[0];if(!f)return;try{await setSecret("YT_COOKIES",await f.text());$("#sCkMsg").textContent="✓ Saved as secret YT_COOKIES";secretsStatus()}catch(err){$("#sCkMsg").textContent=err.message}});
 $("#sTokBtn").onclick=async()=>{const t=$("#sTok").value.trim();if(!t)return;const old=S.token;S.token=t;try{await gh(R());await saveProfile();$("#sTok").value="";msg("#sTokMsg","Token saved.")}catch(e){S.token=old;msg("#sTokMsg","Token not accepted: "+e.message,1)}};
 async function usersView(){if(S.role!=="admin"){$("#uCard").classList.add("hide");return}
@@ -441,7 +513,7 @@ $("#uAdd").onclick=e=>busy(e.target,async()=>{const n=$("#uName").value.trim().t
   if(!/^[a-z0-9_.-]{2,32}$/.test(n))return $("#uMsg").textContent="Username: 2-32 letters/numbers.";
   if(pw.length<10||!/[a-zA-Z]/.test(pw)||!/\d/.test(pw))return $("#uMsg").textContent="Password needs 10+ characters with letters and numbers.";
   $("#uMsg").textContent="Encrypting...";
-  const sealed=await seal(pw,{user:n,role,repo:S.repo,token:S.token,gid:S.gid||"",gsec:S.gsec||""},600000);
+  const sealed=await seal(pw,{user:n,role,repo:S.repo,token:S.token,gid:S.gid||"",gsec:S.gsec||"",fbid:S.fbid||"",fbsec:S.fbsec||""},600000);
   await mutate("fleet/users.json",{},u=>{u[n]={role,sealed,by:S.user,created:new Date().toISOString()}},`user ${n}`);
   $("#uName").value=$("#uPw").value="";$("#uMsg").textContent=`✓ User "${n}" ready. Send them the website link + their password. Set "Owner portal" = ${n} on their channels.`;usersView()});
 window.delUser=n=>busy(null,async()=>{if(!confirm(`Remove user ${n}?`))return;await mutate("fleet/users.json",{},u=>{delete u[n]},`remove user ${n}`);usersView()});

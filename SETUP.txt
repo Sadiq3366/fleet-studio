@@ -78,6 +78,37 @@ WHAT THE CLOUD DOES FOR EACH VIDEO
   7. upload + schedule
   Long videos: 1 hour takes about 1-2 hours of cloud time (GitHub limit is 6 hours per run).
 
+STEP 7 - Facebook Page (optional, per channel)
+  One video becomes a week of Facebook posts, one per day (day 0 = YouTube release):
+    day 1 main video   day 2 image post   day 3 Reel 1   day 4 fact card   day 5 Reel 2   day 6 question
+  Main video + Reels always get their own day. Image/fact/question posts only use days that are
+  still free ~30 hours before, so 2 videos a week never put 2 posts on one day.
+  After a post is public, the YouTube link is added as the FIRST COMMENT (Facebook shows posts
+  with links in the text to fewer people).
+
+  a) developers.facebook.com -> My Apps -> Create App
+       use case: "Manage everything on your Page" (or type "Business") -> name: Fleet Studio
+       (use the Facebook account that is ADMIN of your Page)
+  b) App settings -> Basic: Privacy Policy URL = your website link + privacy.html
+       e.g. https://YOURNAME.github.io/fleet-studio/privacy.html  -> Save.
+  c) Add the product "Facebook Login" (or "Facebook Login for Business") -> Settings ->
+       Valid OAuth Redirect URIs = your website link exactly, with "/" at the end -> Save.
+       Permissions needed: pages_show_list, pages_read_engagement, pages_manage_posts,
+       pages_manage_engagement. As the app's admin you can use them on YOUR OWN Pages
+       without App Review (the app can stay in development mode).
+  d) Website -> Settings -> Facebook app: paste App ID + App secret -> Save.
+  e) Website -> Channels -> "Connect Facebook" -> choose the Page -> allow everything.
+       If the login does not work: Settings -> "Connect a Page with a token" (Graph API Explorer).
+  f) Channels -> Edit -> tick "Post every video of this channel to Facebook too",
+       choose the posting time -> Save. The Produce form also has a per-video switch.
+
+  If Facebook refuses a post, the Page is not connected yet, or the day is more than 28 days
+  ahead, the file waits in the repository release "fb-media" and the autopilot (every 2 hours)
+  posts it as soon as possible, then deletes it. Nothing is lost. In a public repo these waiting
+  files can be downloaded by anyone until they are posted (they become public on Facebook anyway).
+  Facebook money (in-stream ads, Reels bonus) needs the Page to qualify in Meta Business Suite
+  -> Monetization. Videos of 3+ minutes are needed for in-stream ads.
+
 GOOGLE LIMITS (free)
   * Videos longer than 15 minutes: the YouTube channel must be phone-verified
     (youtube.com/verify). Otherwise YouTube refuses the upload.
