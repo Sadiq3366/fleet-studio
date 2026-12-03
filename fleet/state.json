@@ -35,7 +35,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2026-12-19T10:23:00+00:00",
+   "last_slot": "2026-12-22T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -46,7 +46,8 @@
     "2026-12-11T10:23:00+00:00",
     "2026-12-14T10:23:00+00:00",
     "2026-12-16T10:23:00+00:00",
-    "2026-12-19T10:23:00+00:00"
+    "2026-12-19T10:23:00+00:00",
+    "2026-12-22T10:23:00+00:00"
    ]
   }
  },
@@ -3172,6 +3173,73 @@
     "  uploaded https://youtu.be/XtrEaT_NYGM (public at 2026-12-30 07:27 UTC)",
     "  uploading short_2.mp4 (16 MB)",
     "  uploaded https://youtu.be/ApHdI7W-q5E (public at 2026-12-31 07:27 UTC)"
+   ]
+  },
+  "4d735dbbfca4": {
+   "status": "done",
+   "run": "47034560503",
+   "started": "2026-12-03T04:23:11+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "y1qj0nwXsV4",
+     "publish": "2026-12-22T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "b-ZAeThyYIk",
+     "publish": "2026-12-23T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "qMZOQqNvIlk",
+     "publish": "2026-12-24T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-03T05:39:44+00:00",
+   "title": "7 MENSAJES DE BUENOS DÍAS QUE HARÁN QUE ÉL NO DEJE DE PENSAR EN TI | Nilda",
+   "log": [
+    "  clips 175/263 (pexels calls 166, match score 0.384)",
+    "  clips 200/263 (pexels calls 180, match score 0.375)",
+    "  clips 225/263 (pexels calls 180, match score 0.316)",
+    "  clips 250/263 (pexels calls 180, match score 0.300)",
+    "  average match score 0.370",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (32.8 min)",
+    "  main: 263 scenes, 32.8 min, 4 at a time (superfast)",
+    "  main: 40/263 scenes ready",
+    "  main: 80/263 scenes ready",
+    "  main: 120/263 scenes ready",
+    "  main: 160/263 scenes ready",
+    "  main: 200/263 scenes ready",
+    "  main: 240/263 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 0.6 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1286 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 43%",
+    "  upload 53%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 83%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/y1qj0nwXsV4 (public at 2026-12-22 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (14 MB)",
+    "  uploaded https://youtu.be/b-ZAeThyYIk (public at 2026-12-23 10:23 UTC)",
+    "  uploading short_2.mp4 (18 MB)",
+    "  upload 94%",
+    "  uploaded https://youtu.be/qMZOQqNvIlk (public at 2026-12-24 10:23 UTC)"
    ]
   }
  }
