@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2026-12-29T07:27:00+00:00",
+   "last_slot": "2027-01-01T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -17,7 +17,8 @@
     "2026-12-20T07:27:00+00:00",
     "2026-12-23T07:27:00+00:00",
     "2026-12-26T07:27:00+00:00",
-    "2026-12-29T07:27:00+00:00"
+    "2026-12-29T07:27:00+00:00",
+    "2027-01-01T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -3379,6 +3380,73 @@
     "  facebook Reel 2: scheduled Tue 29 Dec 17:00 UTC (id 1700809018056817)",
     "  kept aa8a97198699-question.jpg in release 'fb-media' for the retry",
     "  facebook question post: reserved for Wed 30 Dec (posted if the day stays free)"
+   ]
+  },
+  "2c35ac448839": {
+   "status": "done",
+   "run": "47066518162",
+   "started": "2026-12-03T08:29:01+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "8mCLVCfaCVc",
+     "publish": "2027-01-01T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "5DTWfG1ZBRI",
+     "publish": "2027-01-02T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "q_CrmdpimXo",
+     "publish": "2027-01-03T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-03T09:29:56+00:00",
+   "title": "LO QUE REALMENTE QUIEREN LOS HOMBRES DE UNA MUJER A LOS 60 Y 70 AÑOS | WALTER RISO",
+   "log": [
+    "  clips 100/171 (pexels calls 100, match score 0.388)",
+    "  clips 125/171 (pexels calls 124, match score 0.383)",
+    "  clips 150/171 (pexels calls 149, match score 0.386)",
+    "  average match score 0.396",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (20.2 min)",
+    "  main: 171 scenes, 20.2 min, 4 at a time (superfast)",
+    "  main: 40/171 scenes ready",
+    "  main: 80/171 scenes ready",
+    "  main: 120/171 scenes ready",
+    "  main: 160/171 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  average match score 0.383",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 10 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  average match score 0.357",
+    "  short2: 10 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (810 MB)",
+    "  upload 2%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 53%",
+    "  upload 64%",
+    "  upload 74%",
+    "  upload 84%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/8mCLVCfaCVc (public at 2027-01-01 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 82%",
+    "  uploaded https://youtu.be/5DTWfG1ZBRI (public at 2027-01-02 07:27 UTC)",
+    "  uploading short_2.mp4 (25 MB)",
+    "  upload 66%",
+    "  uploaded https://youtu.be/q_CrmdpimXo (public at 2027-01-03 07:27 UTC)"
    ]
   }
  }
