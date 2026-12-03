@@ -42,7 +42,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2026-12-22T10:23:00+00:00",
+   "last_slot": "2026-12-25T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -54,7 +54,8 @@
     "2026-12-14T10:23:00+00:00",
     "2026-12-16T10:23:00+00:00",
     "2026-12-19T10:23:00+00:00",
-    "2026-12-22T10:23:00+00:00"
+    "2026-12-22T10:23:00+00:00",
+    "2026-12-25T10:23:00+00:00"
    ]
   }
  },
@@ -3514,6 +3515,73 @@
     "  uploaded https://youtu.be/2BMidHHWfx4 (public at 2027-01-02 07:27 UTC)",
     "  uploading short_2.mp4 (15 MB)",
     "  uploaded https://youtu.be/hTPs3m20r10 (public at 2027-01-03 07:27 UTC)"
+   ]
+  },
+  "fccf008b5161": {
+   "status": "done",
+   "run": "47077855941",
+   "started": "2026-12-03T11:27:44+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "okcQdoQ2E0o",
+     "publish": "2026-12-25T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "mEAGYTi1UEg",
+     "publish": "2026-12-26T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "CZbA87LIE9U",
+     "publish": "2026-12-27T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-03T13:29:53+00:00",
+   "title": "DEJA DE PERSEGUIRLO: CUANDO RECUPERAS TU VALOR, ÉL NOTA TU AUSENCIA | PSICOLOGÍA | Nilda",
+   "log": [
+    "  average match score 0.319",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (51.9 min)",
+    "  main: 378 scenes, 51.9 min, 4 at a time (superfast)",
+    "  main: 40/378 scenes ready",
+    "  main: 80/378 scenes ready",
+    "  main: 120/378 scenes ready",
+    "  main: 160/378 scenes ready",
+    "  main: 200/378 scenes ready",
+    "  main: 240/378 scenes ready",
+    "  main: 280/378 scenes ready",
+    "  main: 320/378 scenes ready",
+    "  main: 360/378 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2092 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/okcQdoQ2E0o (public at 2026-12-25 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (21 MB)",
+    "  upload 78%",
+    "  uploaded https://youtu.be/mEAGYTi1UEg (public at 2026-12-26 10:23 UTC)",
+    "  uploading short_2.mp4 (24 MB)",
+    "  upload 69%",
+    "  uploaded https://youtu.be/CZbA87LIE9U (public at 2026-12-27 10:23 UTC)"
    ]
   }
  }
