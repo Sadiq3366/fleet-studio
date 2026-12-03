@@ -3448,6 +3448,73 @@
     "  upload 66%",
     "  uploaded https://youtu.be/q_CrmdpimXo (public at 2027-01-03 07:27 UTC)"
    ]
+  },
+  "4db879ecad96": {
+   "status": "done",
+   "run": "47066579470",
+   "started": "2026-12-03T09:32:59+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "TMpgkURjWHQ",
+     "publish": "2027-01-01T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "2BMidHHWfx4",
+     "publish": "2027-01-02T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "hTPs3m20r10",
+     "publish": "2027-01-03T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-03T11:24:03+00:00",
+   "title": "7 SEÑALES DE QUE UN HOMBRE TE AMA DE VERDAD, AUNQUE NO LO DIGA | WALTER RISO",
+   "log": [
+    "  clips 375/394 (pexels calls 180, match score 0.148)",
+    "  average match score 0.301",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (53.9 min)",
+    "  main: 394 scenes, 53.9 min, 4 at a time (superfast)",
+    "  main: 40/394 scenes ready",
+    "  main: 80/394 scenes ready",
+    "  main: 120/394 scenes ready",
+    "  main: 160/394 scenes ready",
+    "  main: 200/394 scenes ready",
+    "  main: 240/394 scenes ready",
+    "  main: 280/394 scenes ready",
+    "  main: 320/394 scenes ready",
+    "  main: 360/394 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2090 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/TMpgkURjWHQ (public at 2027-01-01 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (21 MB)",
+    "  upload 80%",
+    "  uploaded https://youtu.be/2BMidHHWfx4 (public at 2027-01-02 07:27 UTC)",
+    "  uploading short_2.mp4 (15 MB)",
+    "  uploaded https://youtu.be/hTPs3m20r10 (public at 2027-01-03 07:27 UTC)"
+   ]
   }
  }
 }
