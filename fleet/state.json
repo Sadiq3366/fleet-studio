@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2027-01-01T07:27:00+00:00",
+   "last_slot": "2027-01-04T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -18,7 +18,8 @@
     "2026-12-23T07:27:00+00:00",
     "2026-12-26T07:27:00+00:00",
     "2026-12-29T07:27:00+00:00",
-    "2027-01-01T07:27:00+00:00"
+    "2027-01-01T07:27:00+00:00",
+    "2027-01-04T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -3650,6 +3651,73 @@
     "  uploaded https://youtu.be/uWRjnYUZduU (public at 2026-12-29 10:23 UTC)",
     "  uploading short_2.mp4 (13 MB)",
     "  uploaded https://youtu.be/H_MUoNXipUU (public at 2026-12-30 10:23 UTC)"
+   ]
+  },
+  "ad67551ad4bc": {
+   "status": "done",
+   "run": "47769011029",
+   "started": "2026-12-07T08:29:47+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "0N6RSzonHv0",
+     "publish": "2027-01-04T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Phu4HZbg05Q",
+     "publish": "2027-01-05T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "zpGW5sXwe6A",
+     "publish": "2027-01-06T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-07T09:23:41+00:00",
+   "title": "CUANDO DEJAN DE BUSCARSE, EL SILENCIO REVELA QUIÉN REALMENTE AMA | WALTER RISO",
+   "log": [
+    "  clips 50/174 (pexels calls 51, match score 0.391)",
+    "  clips 75/174 (pexels calls 75, match score 0.394)",
+    "  clips 100/174 (pexels calls 99, match score 0.386)",
+    "  clips 125/174 (pexels calls 124, match score 0.388)",
+    "  pexels 'woman sitting quietly watching sunrise': HTTP Error 500: Internal Server Error",
+    "  clips 150/174 (pexels calls 148, match score 0.384)",
+    "  average match score 0.389",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (18.5 min)",
+    "  main: 174 scenes, 18.5 min, 4 at a time (superfast)",
+    "  main: 40/174 scenes ready",
+    "  main: 80/174 scenes ready",
+    "  main: 120/174 scenes ready",
+    "  main: 160/174 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 10 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 10 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (738 MB)",
+    "  upload 2%",
+    "  upload 13%",
+    "  upload 24%",
+    "  upload 34%",
+    "  upload 45%",
+    "  upload 56%",
+    "  upload 68%",
+    "  upload 79%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/0N6RSzonHv0 (public at 2027-01-04 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 87%",
+    "  uploaded https://youtu.be/Phu4HZbg05Q (public at 2027-01-05 07:27 UTC)",
+    "  uploading short_2.mp4 (27 MB)",
+    "  upload 61%",
+    "  uploaded https://youtu.be/zpGW5sXwe6A (public at 2027-01-06 07:27 UTC)"
    ]
   }
  }
