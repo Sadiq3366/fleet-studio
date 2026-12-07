@@ -3787,6 +3787,73 @@
     "  uploading short_2.mp4 (13 MB)",
     "  uploaded https://youtu.be/aFZxU7J2iP4 (public at 2027-01-02 10:23 UTC)"
    ]
+  },
+  "a3595b1fabf9": {
+   "status": "done",
+   "run": "47790337112",
+   "started": "2026-12-07T10:52:55+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "VdcCq2W2SNo",
+     "publish": "2026-12-31T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "H4SBsAcNd8c",
+     "publish": "2027-01-01T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "zu_ep3sRji0",
+     "publish": "2027-01-02T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-07T12:58:50+00:00",
+   "title": "SI DOS PERSONAS ESTÁN DESTINADAS, ESTA SEÑAL SIEMPRE LAS UNIRÁ | NILDA CHIARAVIGLIO",
+   "log": [
+    "  main: 120/430 scenes ready",
+    "  main: 160/430 scenes ready",
+    "  main: 200/430 scenes ready",
+    "  main: 240/430 scenes ready",
+    "  main: 280/430 scenes ready",
+    "  main: 320/430 scenes ready",
+    "  main: 360/430 scenes ready",
+    "  main: 400/430 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (4235 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/VdcCq2W2SNo (public at 2026-12-31 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (32 MB)",
+    "  upload 52%",
+    "  uploaded https://youtu.be/H4SBsAcNd8c (public at 2027-01-01 10:23 UTC)",
+    "  uploading short_2.mp4 (86 MB)",
+    "  upload 19%",
+    "  upload 39%",
+    "  upload 58%",
+    "  upload 78%",
+    "  upload 97%",
+    "  uploaded https://youtu.be/zu_ep3sRji0 (public at 2027-01-02 10:23 UTC)"
+   ]
   }
  }
 }
