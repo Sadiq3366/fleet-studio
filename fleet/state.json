@@ -38,8 +38,11 @@
    ],
    "fb_days": [
     "2026-12-25",
+    "2026-12-26",
     "2026-12-27",
-    "2026-12-29"
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
    ]
   },
   "31a85b08eecd": {
@@ -3294,9 +3297,12 @@
      {
       "kind": "photo",
       "at": "2026-12-26T17:00:00+00:00",
-      "status": "reserve",
+      "status": "scheduled",
       "caption": "A codebreaker, a team of scientists, and a fund that almost never speaks in public.\nFull story on our page\n\n#JimSimons #Finance #Documentary",
-      "asset": "aa8a97198699-photo.jpg"
+      "id": "122122963251408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
      },
      {
       "kind": "reel1",
@@ -3311,9 +3317,12 @@
      {
       "kind": "fact",
       "at": "2026-12-28T17:00:00+00:00",
-      "status": "reserve",
+      "status": "scheduled",
       "caption": "Most positions were sold within six months. What do you think made this trading approach work?\n\n#JimSimons #Finance #Documentary",
-      "asset": "aa8a97198699-fact.jpg"
+      "id": "122122963299408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
      },
      {
       "kind": "reel2",
@@ -3328,9 +3337,12 @@
      {
       "kind": "question",
       "at": "2026-12-30T17:00:00+00:00",
-      "status": "reserve",
+      "status": "scheduled",
       "caption": "Share your answer in the comments.\n\n#JimSimons #Finance #Documentary",
-      "asset": "aa8a97198699-question.jpg"
+      "id": "122122963347408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
      }
     ],
     "comment": "Watch the full documentary on YouTube:",
