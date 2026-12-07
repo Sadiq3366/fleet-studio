@@ -43,7 +43,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2026-12-28T10:23:00+00:00",
+   "last_slot": "2026-12-31T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -57,7 +57,8 @@
     "2026-12-19T10:23:00+00:00",
     "2026-12-22T10:23:00+00:00",
     "2026-12-25T10:23:00+00:00",
-    "2026-12-28T10:23:00+00:00"
+    "2026-12-28T10:23:00+00:00",
+    "2026-12-31T10:23:00+00:00"
    ]
   }
  },
@@ -3718,6 +3719,73 @@
     "  uploading short_2.mp4 (27 MB)",
     "  upload 61%",
     "  uploaded https://youtu.be/zpGW5sXwe6A (public at 2027-01-06 07:27 UTC)"
+   ]
+  },
+  "54325411e4f1": {
+   "status": "done",
+   "run": "47790198721",
+   "started": "2026-12-07T09:30:27+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "ChQVPyne4Dw",
+     "publish": "2026-12-31T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "CDwtyfR0Geg",
+     "publish": "2027-01-01T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "aFZxU7J2iP4",
+     "publish": "2027-01-02T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-07T10:49:24+00:00",
+   "title": "7 SECRETOS PARA VERTE MÁS BONITA, ELEGANTE Y ATRACTIVA TODOS LOS DÍAS | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 375/375 (pexels calls 180, match score 0.169)",
+    "  average match score 0.321",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (52.7 min)",
+    "  main: 375 scenes, 52.7 min, 4 at a time (superfast)",
+    "  main: 40/375 scenes ready",
+    "  main: 80/375 scenes ready",
+    "  main: 120/375 scenes ready",
+    "  main: 160/375 scenes ready",
+    "  main: 200/375 scenes ready",
+    "  main: 240/375 scenes ready",
+    "  main: 280/375 scenes ready",
+    "  main: 320/375 scenes ready",
+    "  main: 360/375 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 0.8 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 4 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 4 scenes, 0.6 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1958 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/ChQVPyne4Dw (public at 2026-12-31 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 81%",
+    "  uploaded https://youtu.be/CDwtyfR0Geg (public at 2027-01-01 10:23 UTC)",
+    "  uploading short_2.mp4 (13 MB)",
+    "  uploaded https://youtu.be/aFZxU7J2iP4 (public at 2027-01-02 10:23 UTC)"
    ]
   }
  }
