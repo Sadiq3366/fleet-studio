@@ -2,8 +2,8 @@
 
 One finished video becomes a WEEK of Facebook posts, one per day, all scheduled on Facebook's side right away:
   day +1 main video   day +2 image post (thumbnail)   day +3 Reel 1   day +4 fact card   day +5 Reel 2   day +6 question
-Day 0 = the moment the video goes public on YouTube. Main video + Reels always get a day ("core"); the image, fact and
-question posts only fill days that are still free, so 2 videos a week never put two posts on one day.
+Day 0 = the moment the video goes public on YouTube. Every post gets its own day and is scheduled at once; days already
+used by another video are skipped, so 2 videos a week never put two posts on one day (posts move to the next free day).
 
 Every post is ALWAYS delivered: if Facebook refuses or is down, or the day is too far ahead to schedule, the file is parked
 in the repository's GitHub Release "fb-media" and the autopilot (every 2 hours) tries again until it is posted.
@@ -22,7 +22,7 @@ import tempfile
 import time
 
 import requests
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 import ai
 import render
@@ -35,9 +35,10 @@ MIN_AHEAD = dt.timedelta(minutes=20)                                          # 
 RELEASE = "fb-media"
 DEFAULT_MINUTE = 17 * 60                                                      # 17:00 UTC = noon New York, 17:00 London
 
-# (kind, day after the YouTube release, core?)
-ORDER = [("video", 1, True), ("photo", 2, False), ("reel1", 3, True), ("fact", 4, False), ("reel2", 5, True),
-         ("question", 6, False)]
+# (kind, day after the YouTube release, core?)  - every post is core: each gets its own day and is scheduled on
+# Facebook right away (no more "reserve"); if two videos meet, the later posts simply move on to the next free day.
+ORDER = [("video", 1, True), ("photo", 2, True), ("reel1", 3, True), ("fact", 4, True), ("reel2", 5, True),
+         ("question", 6, True)]
 LABEL = {"video": "main video", "photo": "image post", "reel1": "Reel 1", "reel2": "Reel 2", "fact": "fact card",
          "question": "question post"}
 CORE = {k: core for k, _, core in ORDER}
@@ -245,36 +246,66 @@ def _fit_text(draw, text, font_fn, max_w, max_h, start, stop=34):
 
 
 def card(out, bg, headline, kicker, footer, blur=0, seed=0):
+    """Image post in the same documentary look as the videos' thumbnails: the story's photo in the warm duotone
+    colour mood, vignette, gold kicker, big worn-print headline, thin gold line with a diamond, film grain."""
+    import numpy as np
     W, H = 1080, 1350
-    rnd = random.Random(seed)
+    gold = (226, 168, 56)
     try:
         with Image.open(bg) as im:
             base = ImageOps.fit(im.convert("RGB"), (W, H), Image.LANCZOS, centering=(0.5, 0.35))
+        base = ImageOps.autocontrast(base.filter(ImageFilter.GaussianBlur(blur or 1.4)), cutoff=1)
     except Exception:                                    # noqa: BLE001
-        base = Image.new("RGB", (W, H), (18, 16, 14))
-    if blur:
-        base = base.filter(ImageFilter.GaussianBlur(blur))
-    shade = Image.new("L", (W, H))                       # dark gradient: picture visible on top, text readable below
-    sd = ImageDraw.Draw(shade)
-    for y in range(H):
-        k = y / H
-        sd.line([(0, y), (W, y)], fill=int(255 * (0.25 + 0.7 * max(0.0, k - 0.25) / 0.75) if not blur else 175))
-    base = Image.composite(Image.new("RGB", (W, H), (8, 7, 6)), base, shade)
+        base = render._smoke(W, H, seed)
+    base = render._duotone(base)
+    y = np.linspace(0, 1, H)[:, None, None]
+    x = np.linspace(-1, 1, W)[None, :, None]
+    if blur:                                             # question card: evenly dark, text in the middle
+        shade = 0.42 * (1 - 0.30 * x ** 2) * (1 - 0.30 * (y * 2 - 1) ** 2)
+    else:                                                # fact card: picture on top, dark text area below
+        shade = (1 - 0.78 * np.clip((y - 0.30) / 0.55, 0, 1)) * (1 - 0.30 * x ** 2) * (1 - 0.25 * y ** 6)
+    base = Image.fromarray((np.asarray(base, np.float32) * shade).clip(0, 255).astype(np.uint8))
+    glow = Image.new("L", (W, H), 0)                     # soft golden light from the top right, like the thumbnails
+    ImageDraw.Draw(glow).ellipse([W * 0.45, -H * 0.25, W * 1.3, H * 0.4], fill=70)
+    base.paste(Image.new("RGB", (W, H), (255, 170, 60)), (0, 0), glow.filter(ImageFilter.GaussianBlur(150)))
+    base = base.convert("RGBA")
+
     d = ImageDraw.Draw(base)
-    acc = rnd.choice([(255, 176, 32), (255, 196, 92), (232, 64, 52)])
-    pad = 80
-    font, lines, lh = _fit_text(d, headline, render._serif, W - 2 * pad, 560, 92)
-    top = H - 190 - lh * len(lines) if not blur else (H - lh * len(lines)) // 2 + 30
-    kf = render._font(50)
-    d.text((pad, top - 95), kicker.upper(), font=kf, fill=acc)
-    d.rectangle([pad, top - 26, pad + 120, top - 18], fill=acc)
+    pad = 84
+    font, lines, lh = _fit_text(d, headline, render._serif, W - 2 * pad, 600, 96)
+    block = lh * len(lines)
+    top = H - 230 - block if not blur else (H - block) // 2 + 20
+    kf = render._font(46)                                # gold kicker, letter-spaced
+    kx = pad
+    for ch in kicker.upper():
+        d.text((kx, top - 120), ch, font=kf, fill=gold)
+        kx += d.textlength(ch, font=kf) + 6
+    txt = Image.new("L", (W, H), 0)                      # headline: deep shadow + worn print texture
+    td = ImageDraw.Draw(txt)
     for i, ln in enumerate(lines):
-        d.text((pad + 3, top + i * lh + 3), ln, font=font, fill=(0, 0, 0))
-        d.text((pad, top + i * lh), ln, font=font, fill=(246, 242, 234))
+        td.text((pad, top + i * lh), ln, font=font, fill=255)
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sh.putalpha(ImageChops.offset(txt, 6, 8).filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.85)))
+    base.alpha_composite(sh)
+    worn = ImageChops.multiply(txt, render._grunge((W, H), seed))
+    col = Image.new("RGBA", (W, H), (240, 234, 222, 0))
+    col.putalpha(worn)
+    base.alpha_composite(col)
+    d = ImageDraw.Draw(base)
+    ly, x0 = top + block + 34, pad                       # thin gold line with a diamond, as under the thumbnail words
+    x1 = min(W - pad, pad + max(int(d.textlength(ln, font=font)) for ln in lines))
+    cx = (x0 + x1) / 2
+    d.line([(x0, ly), (cx - 26, ly)], fill=gold, width=3)
+    d.line([(cx + 26, ly), (x1, ly)], fill=gold, width=3)
+    d.polygon([(cx, ly - 14), (cx + 14, ly), (cx, ly + 14), (cx - 14, ly)], outline=gold, width=3)
+    for ex in (x0, x1):
+        d.ellipse([ex - 4, ly - 4, ex + 4, ly + 4], fill=gold)
     if footer:
-        ff = render._font(34)
-        d.text((pad, H - 92), footer.upper(), font=ff, fill=(200, 196, 188))
-    base.save(out, quality=92)
+        ff = render._font(32)
+        d.text((pad, H - 96), footer.upper(), font=ff, fill=(214, 196, 162))
+    rng = np.random.default_rng(seed)                    # film grain
+    arr = np.asarray(base.convert("RGB"), np.float32) + rng.normal(0, 5, (H, W, 1))
+    Image.fromarray(arr.clip(0, 255).astype(np.uint8)).save(out, "JPEG", quality=92)
     return out
 
 
@@ -555,7 +586,7 @@ def maintain(state, page_fn, log=print):
             for p in fb["posts"]:
                 at = parse(p["at"])
                 due = not p.get("retry_at") or parse(p["retry_at"]) <= now()
-                if p["status"] == "reserve" and at - now() <= CLAIM:
+                if p["status"] == "reserve":             # old plans: reserved posts take their day now
                     changed.add(item_id)
                     chans.add(cid)
                     if not p.get("asset"):
