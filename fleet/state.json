@@ -48,7 +48,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-03T10:23:00+00:00",
+   "last_slot": "2027-01-06T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -64,7 +64,8 @@
     "2026-12-25T10:23:00+00:00",
     "2026-12-28T10:23:00+00:00",
     "2026-12-31T10:23:00+00:00",
-    "2027-01-03T10:23:00+00:00"
+    "2027-01-03T10:23:00+00:00",
+    "2027-01-06T10:23:00+00:00"
    ]
   }
  },
@@ -4069,6 +4070,73 @@
     "  uploading short_2.mp4 (23 MB)",
     "  upload 73%",
     "  uploaded https://youtu.be/mQDXBK8wPNE (public at 2027-01-12 07:27 UTC)"
+   ]
+  },
+  "702eae7a2009": {
+   "status": "done",
+   "run": "47995969189",
+   "started": "2026-12-08T06:49:01+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "dOyquRR-yRw",
+     "publish": "2027-01-06T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "l57XpZclpNs",
+     "publish": "2027-01-07T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "F4ABkSyY-gI",
+     "publish": "2027-01-08T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-08T07:57:13+00:00",
+   "title": "EL PODER DEL SILENCIO: ASÍ UNA MUJER DE ALTO VALOR SE HACE RESPETAR | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 200/253 (pexels calls 180, match score 0.366)",
+    "  clips 225/253 (pexels calls 180, match score 0.335)",
+    "  clips 250/253 (pexels calls 180, match score 0.320)",
+    "  average match score 0.380",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (30.8 min)",
+    "  main: 253 scenes, 30.8 min, 4 at a time (superfast)",
+    "  main: 40/253 scenes ready",
+    "  main: 80/253 scenes ready",
+    "  main: 120/253 scenes ready",
+    "  main: 160/253 scenes ready",
+    "  main: 200/253 scenes ready",
+    "  main: 240/253 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 10 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 10 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1125 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 43%",
+    "  upload 53%",
+    "  upload 64%",
+    "  upload 74%",
+    "  upload 85%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/dOyquRR-yRw (public at 2027-01-06 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 83%",
+    "  uploaded https://youtu.be/l57XpZclpNs (public at 2027-01-07 10:23 UTC)",
+    "  uploading short_2.mp4 (17 MB)",
+    "  upload 98%",
+    "  uploaded https://youtu.be/F4ABkSyY-gI (public at 2027-01-08 10:23 UTC)"
    ]
   }
  }
