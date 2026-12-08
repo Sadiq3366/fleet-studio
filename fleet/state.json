@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2027-01-07T07:27:00+00:00",
+   "last_slot": "2027-01-10T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -20,7 +20,8 @@
     "2026-12-29T07:27:00+00:00",
     "2027-01-01T07:27:00+00:00",
     "2027-01-04T07:27:00+00:00",
-    "2027-01-07T07:27:00+00:00"
+    "2027-01-07T07:27:00+00:00",
+    "2027-01-10T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -4001,6 +4002,73 @@
     "  uploading short_2.mp4 (18 MB)",
     "  upload 95%",
     "  uploaded https://youtu.be/d1oEvc7H50U (public at 2027-01-09 07:27 UTC)"
+   ]
+  },
+  "e7dab4b4443d": {
+   "status": "done",
+   "run": "47995909928",
+   "started": "2026-12-08T05:41:03+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "UZ9CXGg1yac",
+     "publish": "2027-01-10T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "toq1ObWWuhE",
+     "publish": "2027-01-11T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "mQDXBK8wPNE",
+     "publish": "2027-01-12T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-08T06:46:27+00:00",
+   "title": "CONTACTO CERO: CUANDO CIERRAS LA PUERTA, SU EGO LO SIENTE | WALTER RISO",
+   "log": [
+    "  clips 175/242 (pexels calls 174, match score 0.383)",
+    "  clips 200/242 (pexels calls 180, match score 0.366)",
+    "  clips 225/242 (pexels calls 180, match score 0.336)",
+    "  average match score 0.386",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (29.5 min)",
+    "  main: 242 scenes, 29.5 min, 4 at a time (superfast)",
+    "  main: 40/242 scenes ready",
+    "  main: 80/242 scenes ready",
+    "  main: 120/242 scenes ready",
+    "  main: 160/242 scenes ready",
+    "  main: 200/242 scenes ready",
+    "  main: 240/242 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1109 MB)",
+    "  upload 1%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 65%",
+    "  upload 75%",
+    "  upload 86%",
+    "  upload 96%",
+    "  uploaded https://youtu.be/UZ9CXGg1yac (public at 2027-01-10 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (26 MB)",
+    "  upload 64%",
+    "  uploaded https://youtu.be/toq1ObWWuhE (public at 2027-01-11 07:27 UTC)",
+    "  uploading short_2.mp4 (23 MB)",
+    "  upload 73%",
+    "  uploaded https://youtu.be/mQDXBK8wPNE (public at 2027-01-12 07:27 UTC)"
    ]
   }
  }
