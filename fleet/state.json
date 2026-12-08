@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2027-01-04T07:27:00+00:00",
+   "last_slot": "2027-01-07T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -19,7 +19,8 @@
     "2026-12-26T07:27:00+00:00",
     "2026-12-29T07:27:00+00:00",
     "2027-01-01T07:27:00+00:00",
-    "2027-01-04T07:27:00+00:00"
+    "2027-01-04T07:27:00+00:00",
+    "2027-01-07T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -3933,6 +3934,73 @@
     "  uploading short_2.mp4 (20 MB)",
     "  upload 84%",
     "  uploaded https://youtu.be/jnYWq9mo080 (public at 2027-01-05 10:23 UTC)"
+   ]
+  },
+  "35ed2ac5703e": {
+   "status": "done",
+   "run": "47973271943",
+   "started": "2026-12-08T04:00:46+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "pOFu3ffGHYY",
+     "publish": "2027-01-07T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "lN_wKWv2XBU",
+     "publish": "2027-01-08T07:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "d1oEvc7H50U",
+     "publish": "2027-01-09T07:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-08T05:13:28+00:00",
+   "title": "SI NO VALORA TU AMOR, ALÉJATE Y NO MIRES ATRÁS | WALTER RISO",
+   "log": [
+    "  clips 200/274 (pexels calls 180, match score 0.366)",
+    "  clips 225/274 (pexels calls 180, match score 0.327)",
+    "  clips 250/274 (pexels calls 180, match score 0.297)",
+    "  average match score 0.361",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (35.0 min)",
+    "  main: 274 scenes, 35.0 min, 4 at a time (superfast)",
+    "  main: 40/274 scenes ready",
+    "  main: 80/274 scenes ready",
+    "  main: 120/274 scenes ready",
+    "  main: 160/274 scenes ready",
+    "  main: 200/274 scenes ready",
+    "  main: 240/274 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1275 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 84%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/pOFu3ffGHYY (public at 2027-01-07 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 87%",
+    "  uploaded https://youtu.be/lN_wKWv2XBU (public at 2027-01-08 07:27 UTC)",
+    "  uploading short_2.mp4 (18 MB)",
+    "  upload 95%",
+    "  uploaded https://youtu.be/d1oEvc7H50U (public at 2027-01-09 07:27 UTC)"
    ]
   }
  }
