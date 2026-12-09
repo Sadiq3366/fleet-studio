@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2027-01-10T07:27:00+00:00",
+   "last_slot": "2027-01-14T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -21,7 +21,8 @@
     "2027-01-01T07:27:00+00:00",
     "2027-01-04T07:27:00+00:00",
     "2027-01-07T07:27:00+00:00",
-    "2027-01-10T07:27:00+00:00"
+    "2027-01-10T07:27:00+00:00",
+    "2027-01-14T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -4205,6 +4206,73 @@
     "  uploaded https://youtu.be/7Z5gcWY3zUA (public at 2027-01-10 10:23 UTC)",
     "  uploading short_2.mp4 (15 MB)",
     "  uploaded https://youtu.be/AW0woePr6nU (public at 2027-01-11 10:23 UTC)"
+   ]
+  },
+  "11e80a390ec8": {
+   "status": "done",
+   "run": "48213443600",
+   "started": "2026-12-09T03:39:13+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "xOpx00KaYmw",
+     "publish": "2027-01-14T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "x9TewWPWgcE",
+     "publish": "2027-01-15T15:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "VWZKqb97qvU",
+     "publish": "2027-01-16T23:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-09T05:36:03+00:00",
+   "title": "7 SEÑALES CLARAS DE QUE UN HOMBRE TE AMA DE VERDAD | WALTER RISO",
+   "log": [
+    "  main: 372 scenes, 50.2 min, 4 at a time (superfast)",
+    "  main: 40/372 scenes ready",
+    "  main: 80/372 scenes ready",
+    "  main: 120/372 scenes ready",
+    "  main: 160/372 scenes ready",
+    "  main: 200/372 scenes ready",
+    "  main: 240/372 scenes ready",
+    "  main: 280/372 scenes ready",
+    "  main: 320/372 scenes ready",
+    "  main: 360/372 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: the long video's archive pictures for 8 sentences",
+    "  dossier plan: 0 date cards, 0 glides, 0 slide-asides, 0 close-ups, 9 sound effects",
+    "  sound effects track: 9 effects",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: the long video's archive pictures for 7 sentences",
+    "  dossier plan: 0 date cards, 0 glides, 0 slide-asides, 6 close-ups, 2 sound effects",
+    "  sound effects track: 2 effects",
+    "  short2: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (3717 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/xOpx00KaYmw (public at 2027-01-14 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (25 MB)",
+    "  upload 67%",
+    "  uploaded https://youtu.be/x9TewWPWgcE (public at 2027-01-15 15:27 UTC)",
+    "  uploading short_2.mp4 (27 MB)",
+    "  upload 61%",
+    "  uploaded https://youtu.be/VWZKqb97qvU (public at 2027-01-16 23:27 UTC)"
    ]
   }
  }
