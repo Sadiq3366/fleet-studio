@@ -48,7 +48,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-06T10:23:00+00:00",
+   "last_slot": "2027-01-09T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -65,7 +65,8 @@
     "2026-12-28T10:23:00+00:00",
     "2026-12-31T10:23:00+00:00",
     "2027-01-03T10:23:00+00:00",
-    "2027-01-06T10:23:00+00:00"
+    "2027-01-06T10:23:00+00:00",
+    "2027-01-09T10:23:00+00:00"
    ]
   }
  },
@@ -4137,6 +4138,73 @@
     "  uploading short_2.mp4 (17 MB)",
     "  upload 98%",
     "  uploaded https://youtu.be/F4ABkSyY-gI (public at 2027-01-08 10:23 UTC)"
+   ]
+  },
+  "fc82aa43f28f": {
+   "status": "done",
+   "run": "48211777588",
+   "started": "2026-12-09T02:19:46+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "LVPy_-ScMjg",
+     "publish": "2027-01-09T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "7Z5gcWY3zUA",
+     "publish": "2027-01-10T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "AW0woePr6nU",
+     "publish": "2027-01-11T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-09T03:35:36+00:00",
+   "title": "3 COMPORTAMIENTOS IRRESISTIBLES que lo Hacen EMOCIONALMENTE DEPENDIENTE de Ti | Nilda Chiaraviglio",
+   "log": [
+    "  clips 250/311 (pexels calls 180, match score 0.299)",
+    "  clips 275/311 (pexels calls 180, match score 0.265)",
+    "  clips 300/311 (pexels calls 180, match score 0.243)",
+    "  average match score 0.346",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (42.5 min)",
+    "  main: 311 scenes, 42.5 min, 4 at a time (superfast)",
+    "  main: 40/311 scenes ready",
+    "  main: 80/311 scenes ready",
+    "  main: 120/311 scenes ready",
+    "  main: 160/311 scenes ready",
+    "  main: 200/311 scenes ready",
+    "  main: 240/311 scenes ready",
+    "  main: 280/311 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1570 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 83%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/LVPy_-ScMjg (public at 2027-01-09 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (21 MB)",
+    "  upload 81%",
+    "  uploaded https://youtu.be/7Z5gcWY3zUA (public at 2027-01-10 10:23 UTC)",
+    "  uploading short_2.mp4 (15 MB)",
+    "  uploaded https://youtu.be/AW0woePr6nU (public at 2027-01-11 10:23 UTC)"
    ]
   }
  }
