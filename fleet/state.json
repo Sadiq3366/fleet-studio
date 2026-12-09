@@ -50,7 +50,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-09T10:23:00+00:00",
+   "last_slot": "2027-01-12T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -68,7 +68,8 @@
     "2026-12-31T10:23:00+00:00",
     "2027-01-03T10:23:00+00:00",
     "2027-01-06T10:23:00+00:00",
-    "2027-01-09T10:23:00+00:00"
+    "2027-01-09T10:23:00+00:00",
+    "2027-01-12T10:23:00+00:00"
    ]
   }
  },
@@ -4341,6 +4342,73 @@
     "  uploading short_2.mp4 (30 MB)",
     "  upload 56%",
     "  uploaded https://youtu.be/4XRBLbcW7Ck (public at 2027-01-20 23:27 UTC)"
+   ]
+  },
+  "c96f466ead47": {
+   "status": "done",
+   "run": "48239359349",
+   "started": "2026-12-09T07:02:59+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "L8Cbw_19QPw",
+     "publish": "2027-01-12T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "n0zs6W6Mow4",
+     "publish": "2027-01-13T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "GuAKx-ATCVs",
+     "publish": "2027-01-14T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-09T08:37:09+00:00",
+   "title": "❤️ SI UN HOMBRE SE HACE ESTAS 3 PREGUNTAS SOBRE TI… ¡YA ESTÁ ENAMORADO Y NO PUEDE OCULTARLO! | Nilda",
+   "log": [
+    "== 4. video 16:9 (viral look) with subtitles + avatar (54.4 min)",
+    "  main: 385 scenes, 54.4 min, 4 at a time (superfast)",
+    "  main: 40/385 scenes ready",
+    "  main: 80/385 scenes ready",
+    "  main: 120/385 scenes ready",
+    "  main: 160/385 scenes ready",
+    "  main: 200/385 scenes ready",
+    "  main: 240/385 scenes ready",
+    "  main: 280/385 scenes ready",
+    "  main: 320/385 scenes ready",
+    "  main: 360/385 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1961 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/L8Cbw_19QPw (public at 2027-01-12 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (60 MB)",
+    "  upload 27%",
+    "  upload 55%",
+    "  upload 83%",
+    "  uploaded https://youtu.be/n0zs6W6Mow4 (public at 2027-01-13 10:23 UTC)",
+    "  uploading short_2.mp4 (9 MB)",
+    "  uploaded https://youtu.be/GuAKx-ATCVs (public at 2027-01-14 10:23 UTC)"
    ]
   }
  }
