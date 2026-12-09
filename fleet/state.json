@@ -1,7 +1,7 @@
 {
  "channels": {
   "81e373f0813b": {
-   "last_slot": "2027-01-14T07:27:00+00:00",
+   "last_slot": "2027-01-18T07:27:00+00:00",
    "slots": [
     "2026-11-18T07:27:00+00:00",
     "2026-11-20T07:27:00+00:00",
@@ -22,7 +22,8 @@
     "2027-01-04T07:27:00+00:00",
     "2027-01-07T07:27:00+00:00",
     "2027-01-10T07:27:00+00:00",
-    "2027-01-14T07:27:00+00:00"
+    "2027-01-14T07:27:00+00:00",
+    "2027-01-18T07:27:00+00:00"
    ]
   },
   "50ab3e4e36ea": {
@@ -4273,6 +4274,73 @@
     "  uploading short_2.mp4 (27 MB)",
     "  upload 61%",
     "  uploaded https://youtu.be/VWZKqb97qvU (public at 2027-01-16 23:27 UTC)"
+   ]
+  },
+  "a325dbeaa024": {
+   "status": "done",
+   "run": "48239311744",
+   "started": "2026-12-09T05:54:31+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "pSQ4vqD2vdI",
+     "publish": "2027-01-18T07:27:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Wbt5KTh62Eg",
+     "publish": "2027-01-19T15:27:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "4XRBLbcW7Ck",
+     "publish": "2027-01-20T23:27:00+00:00"
+    }
+   ],
+   "finished": "2026-12-09T06:59:58+00:00",
+   "title": "DESAPARECE DE SU VIDA Y DEJA QUE SU EGO SIENTA TU AUSENCIA | WALTER RISO",
+   "log": [
+    "== 3b. dossier desk: prints, labels, date cards, camera path, sound effects",
+    "  dossier plan: 0 date cards, 23 glides, 16 slide-asides, 31 close-ups, 251 sound effects",
+    "  sound effects track: 251 effects",
+    "== 4. video 16:9 (dossier look) with subtitles + sound effects (23.4 min)",
+    "  main: 222 scenes, 23.4 min, 4 at a time (superfast)",
+    "  main: 40/222 scenes ready",
+    "  main: 80/222 scenes ready",
+    "  main: 120/222 scenes ready",
+    "  main: 160/222 scenes ready",
+    "  main: 200/222 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: the long video's archive pictures for 9 sentences",
+    "  dossier plan: 0 date cards, 0 glides, 1 slide-asides, 0 close-ups, 11 sound effects",
+    "  sound effects track: 11 effects",
+    "  short1: 9 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: the long video's archive pictures for 7 sentences",
+    "  dossier plan: 0 date cards, 2 glides, 0 slide-asides, 1 close-ups, 29 sound effects",
+    "  sound effects track: 29 effects",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1714 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/pSQ4vqD2vdI (public at 2027-01-18 07:27 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (31 MB)",
+    "  upload 54%",
+    "  uploaded https://youtu.be/Wbt5KTh62Eg (public at 2027-01-19 15:27 UTC)",
+    "  uploading short_2.mp4 (30 MB)",
+    "  upload 56%",
+    "  uploaded https://youtu.be/4XRBLbcW7Ck (public at 2027-01-20 23:27 UTC)"
    ]
   }
  }
