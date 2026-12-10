@@ -27,7 +27,7 @@
    ]
   },
   "50ab3e4e36ea": {
-   "last_slot": "2026-12-24T13:17:00+00:00",
+   "last_slot": "2026-12-28T13:17:00+00:00",
    "slots": [
     "2026-11-18T13:17:00+00:00",
     "2026-11-22T13:17:00+00:00",
@@ -38,7 +38,8 @@
     "2026-12-12T13:17:00+00:00",
     "2026-12-16T13:17:00+00:00",
     "2026-12-20T13:17:00+00:00",
-    "2026-12-24T13:17:00+00:00"
+    "2026-12-24T13:17:00+00:00",
+    "2026-12-28T13:17:00+00:00"
    ],
    "fb_days": [
     "2026-12-25",
@@ -46,7 +47,13 @@
     "2026-12-27",
     "2026-12-28",
     "2026-12-29",
-    "2026-12-30"
+    "2026-12-30",
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+    "2027-01-04",
+    "2027-01-05"
    ]
   },
   "31a85b08eecd": {
@@ -4409,6 +4416,148 @@
     "  uploaded https://youtu.be/n0zs6W6Mow4 (public at 2027-01-13 10:23 UTC)",
     "  uploading short_2.mp4 (9 MB)",
     "  uploaded https://youtu.be/GuAKx-ATCVs (public at 2027-01-14 10:23 UTC)"
+   ]
+  },
+  "6ce658f5f794": {
+   "status": "done",
+   "run": "48473568689",
+   "started": "2026-12-10T04:41:21+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "dtFL0Z74YLU",
+     "publish": "2026-12-28T13:17:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Sri9ztmBnJU",
+     "publish": "2026-12-29T21:17:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "53WY9JYveN4",
+     "publish": "2026-12-31T05:17:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "50ab3e4e36ea",
+    "youtube": "dtFL0Z74YLU",
+    "youtube_public": "2026-12-28T13:17:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2026-12-31T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "When her husband suffered a mental collapse, this Queen took command of an army.\nMargaret of Anjou led the Lancastrians through the bloodiest battles of the Wars of the Roses to protect her son's legacy.\nWas she a desperate mother or medieval England's most ruthless ruler?\n\n# #W #a",
+      "title": "Margaret of Anjou: The Medieval Queen Who Fought for Her Son's Crown",
+      "id": "3107423739602121",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2027-01-01T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "After her son fell at Tewkesbury, Queen Margaret was captured and her husband executed within hours. Her battle for the throne ended in tragic defeat.\nFull story on our page.\n\n# #W #a",
+      "id": "122123242731408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-01-02T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "She was a foreign princess who became England's most feared warrior queen during the Wars of the Roses. ⚔️\n\n# #W #a",
+      "id": "1798376825136926",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2027-01-03T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Margaret lost her only son in battle and her husband to execution within days. Do you think she could have avoided this tragedy?\n\n# #W #a",
+      "id": "122123242827408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-01-04T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "When King Henry VI suffered a mental collapse, Queen Margaret stepped onto the battlefield to take command.\n\n# #W #a",
+      "id": "1658933609581236",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2027-01-05T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Tell us in the comments how far you would go to protect your family's legacy!\n\n# #W #a",
+      "id": "122123242941408295",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "After the Battle of Tewkesbury in 1471, Queen Margaret surrendered and her captive husband, King Henry VI, was executed hours later.",
+     "question": "Would you lead an army into battle to protect your child's crown?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-10T06:27:14+00:00",
+   "title": "Margaret of Anjou — England’s Most Feared Warrior Queen | Full Documentary",
+   "log": [
+    "  short1: 6 scenes, 0.7 min, 4 at a time (veryfast)",
+    "  short 2: the long video's archive pictures for 7 sentences",
+    "  dossier plan: 3 date cards, 2 glides, 2 slide-asides, 0 close-ups, 66 sound effects",
+    "  sound effects track: 66 effects",
+    "  short2: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (4512 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/dtFL0Z74YLU (public at 2026-12-28 13:17 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (22 MB)",
+    "  upload 75%",
+    "  uploaded https://youtu.be/Sri9ztmBnJU (public at 2026-12-29 21:17 UTC)",
+    "  uploading short_2.mp4 (33 MB)",
+    "  upload 50%",
+    "  uploaded https://youtu.be/53WY9JYveN4 (public at 2026-12-31 05:17 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Delegious",
+    "  week plan: main video Thu 31 Dec, image post Fri 01 Jan, Reel 1 Sat 02 Jan, fact card Sun 03 Jan, Reel 2 Mon 04 Jan, question post Tue 05 Jan",
+    "  uploading main video to Facebook (4512 MB)",
+    "  facebook upload 10%",
+    "  facebook upload 30%",
+    "  facebook upload 50%",
+    "  facebook upload 70%",
+    "  facebook upload 90%",
+    "  facebook main video: scheduled Thu 31 Dec 17:00 UTC (id 3107423739602121)",
+    "  facebook image post: scheduled Fri 01 Jan 17:00 UTC (id 122123242731408295)",
+    "  facebook Reel 1: scheduled Sat 02 Jan 17:00 UTC (id 1798376825136926)",
+    "  facebook fact card: scheduled Sun 03 Jan 17:00 UTC (id 122123242827408295)",
+    "  facebook Reel 2: scheduled Mon 04 Jan 17:00 UTC (id 1658933609581236)",
+    "  facebook question post: scheduled Tue 05 Jan 17:00 UTC (id 122123242941408295)"
    ]
   }
  }
