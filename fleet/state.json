@@ -4627,6 +4627,73 @@
     "  uploading short_2.mp4 (16 MB)",
     "  uploaded https://youtu.be/59lHYtJ4PCE (public at 2027-01-17 10:23 UTC)"
    ]
+  },
+  "80cc7e7fac27": {
+   "status": "done",
+   "run": "49223882955",
+   "started": "2026-12-14T07:46:12+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "ImqF479YAlM",
+     "publish": "2027-01-15T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "o3glphn5AhM",
+     "publish": "2027-01-16T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "d2NwLowROgw",
+     "publish": "2027-01-17T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-14T08:52:57+00:00",
+   "title": "CUANDO UN HOMBRE SE HACE ESTAS 3 PREGUNTAS SOBRE TI… ¡ESTÁ ENAMORÁNDOSE! | NILDA CHIARAVIGLIO",
+   "log": [
+    "  average match score 0.323",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (52.4 min)",
+    "  main: 366 scenes, 52.4 min, 4 at a time (superfast)",
+    "  main: 40/366 scenes ready",
+    "  main: 80/366 scenes ready",
+    "  main: 120/366 scenes ready",
+    "  main: 160/366 scenes ready",
+    "  main: 200/366 scenes ready",
+    "  main: 240/366 scenes ready",
+    "  main: 280/366 scenes ready",
+    "  main: 320/366 scenes ready",
+    "  main: 360/366 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2013 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/ImqF479YAlM (public at 2027-01-15 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (34 MB)",
+    "  upload 49%",
+    "  upload 99%",
+    "  uploaded https://youtu.be/o3glphn5AhM (public at 2027-01-16 10:23 UTC)",
+    "  uploading short_2.mp4 (13 MB)",
+    "  uploaded https://youtu.be/d2NwLowROgw (public at 2027-01-17 10:23 UTC)"
+   ]
   }
  }
 }
