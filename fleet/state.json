@@ -4762,6 +4762,73 @@
     "  uploading short_2.mp4 (15 MB)",
     "  uploaded https://youtu.be/43nTdrWt6Bo (public at 2027-01-20 10:23 UTC)"
    ]
+  },
+  "efc22c93e7f8": {
+   "status": "done",
+   "run": "49457218925",
+   "started": "2026-12-15T05:13:43+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "1RCvgtYJoWw",
+     "publish": "2027-01-18T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "jHaTcP8Muso",
+     "publish": "2027-01-19T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "JDiUcovfcdk",
+     "publish": "2027-01-20T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-15T06:32:36+00:00",
+   "title": "CÓMO HACER QUE ÉL TE BUSQUE SIN PERSEGUIRLO: 5 CLAVES PSICOLÓGICAS | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 250/316 (pexels calls 180, match score 0.300)",
+    "  clips 275/316 (pexels calls 180, match score 0.275)",
+    "  clips 300/316 (pexels calls 180, match score 0.251)",
+    "  average match score 0.347",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (43.5 min)",
+    "  main: 316 scenes, 43.5 min, 4 at a time (superfast)",
+    "  main: 40/316 scenes ready",
+    "  main: 80/316 scenes ready",
+    "  main: 120/316 scenes ready",
+    "  main: 160/316 scenes ready",
+    "  main: 200/316 scenes ready",
+    "  main: 240/316 scenes ready",
+    "  main: 280/316 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 5 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 5 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1554 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 71%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/1RCvgtYJoWw (public at 2027-01-18 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (22 MB)",
+    "  upload 76%",
+    "  uploaded https://youtu.be/jHaTcP8Muso (public at 2027-01-19 10:23 UTC)",
+    "  uploading short_2.mp4 (13 MB)",
+    "  uploaded https://youtu.be/JDiUcovfcdk (public at 2027-01-20 10:23 UTC)"
+   ]
   }
  }
 }
