@@ -4897,6 +4897,73 @@
     "  upload 91%",
     "  uploaded https://youtu.be/9rp7dPDOeJU (public at 2027-01-23 10:23 UTC)"
    ]
+  },
+  "56e7aa324bc6": {
+   "status": "done",
+   "run": "49721156541",
+   "started": "2026-12-16T05:47:08+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Yeir1FQ88uM",
+     "publish": "2027-01-21T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "iU_ZOwze82A",
+     "publish": "2027-01-22T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "OFDwjPtXxHA",
+     "publish": "2027-01-23T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-16T06:31:07+00:00",
+   "title": "HAZ ESTO Y ÉL PENSARÁ EN TI TODO EL DÍA: 5 CLAVES DE PSICOLOGÍA MASCULINA | NILDA CHIARAVIGLIO",
+   "log": [
+    "  loading the visual matching model (CLIP)...",
+    "  clips 25/152 (pexels calls 26, match score 0.388)",
+    "  clips 50/152 (pexels calls 51, match score 0.386)",
+    "  clips 75/152 (pexels calls 75, match score 0.387)",
+    "  clips 100/152 (pexels calls 98, match score 0.389)",
+    "  clips 125/152 (pexels calls 126, match score 0.383)",
+    "  clips 150/152 (pexels calls 175, match score 0.385)",
+    "  average match score 0.386",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (17.5 min)",
+    "  main: 152 scenes, 17.5 min, 4 at a time (superfast)",
+    "  main: 40/152 scenes ready",
+    "  main: 80/152 scenes ready",
+    "  main: 120/152 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (712 MB)",
+    "  upload 2%",
+    "  upload 14%",
+    "  upload 25%",
+    "  upload 35%",
+    "  upload 47%",
+    "  upload 58%",
+    "  upload 68%",
+    "  upload 80%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/Yeir1FQ88uM (public at 2027-01-21 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (34 MB)",
+    "  upload 49%",
+    "  upload 99%",
+    "  uploaded https://youtu.be/iU_ZOwze82A (public at 2027-01-22 10:23 UTC)",
+    "  uploading short_2.mp4 (17 MB)",
+    "  uploaded https://youtu.be/OFDwjPtXxHA (public at 2027-01-23 10:23 UTC)"
+   ]
   }
  }
 }
