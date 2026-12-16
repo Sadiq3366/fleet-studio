@@ -57,7 +57,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-18T10:23:00+00:00",
+   "last_slot": "2027-01-21T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -78,7 +78,8 @@
     "2027-01-09T10:23:00+00:00",
     "2027-01-12T10:23:00+00:00",
     "2027-01-15T10:23:00+00:00",
-    "2027-01-18T10:23:00+00:00"
+    "2027-01-18T10:23:00+00:00",
+    "2027-01-21T10:23:00+00:00"
    ]
   }
  },
@@ -4828,6 +4829,73 @@
     "  uploaded https://youtu.be/jHaTcP8Muso (public at 2027-01-19 10:23 UTC)",
     "  uploading short_2.mp4 (13 MB)",
     "  uploaded https://youtu.be/JDiUcovfcdk (public at 2027-01-20 10:23 UTC)"
+   ]
+  },
+  "abe1ba9f4b2e": {
+   "status": "done",
+   "run": "49720750245",
+   "started": "2026-12-16T04:47:06+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "95Dn1sEkoP0",
+     "publish": "2027-01-21T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "YNAoBsaMM_E",
+     "publish": "2027-01-22T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "9rp7dPDOeJU",
+     "publish": "2027-01-23T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-16T05:44:03+00:00",
+   "title": "SI QUIERES ENAMORARLO, HÁBLALE ASÍ: LAS PALABRAS QUE FORTALECEN UNA CONEXIÓN | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 200/264 (pexels calls 180, match score 0.363)",
+    "  clips 225/264 (pexels calls 180, match score 0.329)",
+    "  clips 250/264 (pexels calls 180, match score 0.305)",
+    "  average match score 0.368",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (34.6 min)",
+    "  main: 264 scenes, 34.6 min, 4 at a time (superfast)",
+    "  main: 40/264 scenes ready",
+    "  main: 80/264 scenes ready",
+    "  main: 120/264 scenes ready",
+    "  main: 160/264 scenes ready",
+    "  main: 200/264 scenes ready",
+    "  main: 240/264 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 5 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 5 scenes, 0.7 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1271 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 83%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/95Dn1sEkoP0 (public at 2027-01-21 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (17 MB)",
+    "  upload 96%",
+    "  uploaded https://youtu.be/YNAoBsaMM_E (public at 2027-01-22 10:23 UTC)",
+    "  uploading short_2.mp4 (18 MB)",
+    "  upload 91%",
+    "  uploaded https://youtu.be/9rp7dPDOeJU (public at 2027-01-23 10:23 UTC)"
    ]
   }
  }
