@@ -57,7 +57,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-21T10:23:00+00:00",
+   "last_slot": "2027-01-24T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -79,7 +79,8 @@
     "2027-01-12T10:23:00+00:00",
     "2027-01-15T10:23:00+00:00",
     "2027-01-18T10:23:00+00:00",
-    "2027-01-21T10:23:00+00:00"
+    "2027-01-21T10:23:00+00:00",
+    "2027-01-24T10:23:00+00:00"
    ]
   }
  },
@@ -4963,6 +4964,73 @@
     "  uploaded https://youtu.be/iU_ZOwze82A (public at 2027-01-22 10:23 UTC)",
     "  uploading short_2.mp4 (17 MB)",
     "  uploaded https://youtu.be/OFDwjPtXxHA (public at 2027-01-23 10:23 UTC)"
+   ]
+  },
+  "354ac0b5cc43": {
+   "status": "done",
+   "run": "49982342482",
+   "started": "2026-12-17T05:18:34+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Nbh-p6LGvVg",
+     "publish": "2027-01-24T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Gvoep2WKFPg",
+     "publish": "2027-01-25T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "0tP3OZfL8Lw",
+     "publish": "2027-01-26T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-17T06:06:19+00:00",
+   "title": "HAZ ESTO UNA SOLA VEZ Y DESPIERTA EN ÉL UN INTERÉS QUE NO ESPERABA | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 25/153 (pexels calls 26, match score 0.394)",
+    "  clips 50/153 (pexels calls 51, match score 0.387)",
+    "  clips 75/153 (pexels calls 76, match score 0.385)",
+    "  clips 100/153 (pexels calls 101, match score 0.391)",
+    "  clips 125/153 (pexels calls 126, match score 0.391)",
+    "  clips 150/153 (pexels calls 174, match score 0.391)",
+    "  average match score 0.390",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (16.9 min)",
+    "  main: 153 scenes, 16.9 min, 4 at a time (superfast)",
+    "  main: 40/153 scenes ready",
+    "  main: 80/153 scenes ready",
+    "  main: 120/153 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 10 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 10 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (711 MB)",
+    "  upload 2%",
+    "  upload 14%",
+    "  upload 25%",
+    "  upload 35%",
+    "  upload 47%",
+    "  upload 58%",
+    "  upload 68%",
+    "  upload 80%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/Nbh-p6LGvVg (public at 2027-01-24 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (41 MB)",
+    "  upload 40%",
+    "  upload 81%",
+    "  uploaded https://youtu.be/Gvoep2WKFPg (public at 2027-01-25 10:23 UTC)",
+    "  uploading short_2.mp4 (25 MB)",
+    "  upload 66%",
+    "  uploaded https://youtu.be/0tP3OZfL8Lw (public at 2027-01-26 10:23 UTC)"
    ]
   }
  }
