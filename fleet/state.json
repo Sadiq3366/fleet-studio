@@ -5032,6 +5032,73 @@
     "  upload 66%",
     "  uploaded https://youtu.be/0tP3OZfL8Lw (public at 2027-01-26 10:23 UTC)"
    ]
+  },
+  "1a7d5728f23d": {
+   "status": "done",
+   "run": "49982933911",
+   "started": "2026-12-17T06:09:32+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "VUgQIlCKTcU",
+     "publish": "2027-01-24T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "ggQoIkBf7vc",
+     "publish": "2027-01-25T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "WL0ss9qBibs",
+     "publish": "2027-01-26T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-17T08:29:34+00:00",
+   "title": "LO QUE TODO HOMBRE DESEA EN SILENCIO Y POCAS MUJERES COMPRENDEN | NILDA CHIARAVIGLIO",
+   "log": [
+    "== 4. video 16:9 (viral look) with subtitles + avatar (62.3 min)",
+    "  main: 421 scenes, 62.3 min, 4 at a time (superfast)",
+    "  main: 40/421 scenes ready",
+    "  main: 80/421 scenes ready",
+    "  main: 120/421 scenes ready",
+    "  main: 160/421 scenes ready",
+    "  main: 200/421 scenes ready",
+    "  main: 240/421 scenes ready",
+    "  main: 280/421 scenes ready",
+    "  main: 320/421 scenes ready",
+    "  main: 360/421 scenes ready",
+    "  main: 400/421 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 5 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 5 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2435 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/VUgQIlCKTcU (public at 2027-01-24 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (27 MB)",
+    "  upload 62%",
+    "  uploaded https://youtu.be/ggQoIkBf7vc (public at 2027-01-25 10:23 UTC)",
+    "  uploading short_2.mp4 (33 MB)",
+    "  upload 50%",
+    "  uploaded https://youtu.be/WL0ss9qBibs (public at 2027-01-26 10:23 UTC)"
+   ]
   }
  }
 }
