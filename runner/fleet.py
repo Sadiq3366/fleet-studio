@@ -280,6 +280,83 @@ def next_slot(st, gap_h):
     return (max(t, last + dt.timedelta(hours=gap_h)) if last else t).replace(second=0, microsecond=0)
 
 
+def produce_sims(it, c, work, log):
+    """Satisfying physics simulations: no audio, no reference - every video is new (runner/sims)."""
+    from sims import make as sims_make
+    seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    r = sims_make.produce(os.path.join(work, "sims"), minutes=it.get("minutes") or c.get("minutes"), seed=seed,
+                          fps=int(it.get("fps") or c.get("fps") or 60), shorts=2 if it.get("shorts", True) else 0,
+                          watermark=(c.get("watermark") if c.get("watermark") is not None else c.get("name", "")) or "",
+                          log=log)
+    meta = r["meta"]
+    if it.get("title"):
+        meta["title"] = it["title"]
+    log(f"  title: {meta['title']}")
+    thumb = repo_file(it.get("thumb"))
+    thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1])) if thumb else r["thumb"]
+    return r["main"], r["shorts"], meta, thumb
+
+
+STYLES_3D = ("marble", "space")                       # runner/studio3d (Blender)
+AUTO_STYLES = ("sims",) + STYLES_3D                     # need no reference video -> autopilot queues them itself
+
+
+def settings_3d(it, c):
+    """dashboard settings of a 3D video: the queue item overrides the channel."""
+    def g(k, d=None):
+        for src in (it, c):
+            if src.get(k) not in (None, ""):
+                return src[k]
+        return d
+    opts = {k: g(k) for k in ("theme", "count", "speed", "camera", "light", "stars", "scenes", "loops", "background") if g(k) not in (None, "")}
+    return {"category": it.get("style") or c.get("style"), "minutes": g("minutes"), "fps": int(g("fps", 30)),
+            "res": g("res", "1080p"), "aspect": g("aspect", "16:9"),
+            "shorts": int(g("shorts3d", 1)) if it.get("shorts", True) else 0,
+            "music": g("music", True) not in (False, "off", "0", 0), "opts": opts, "seed": it.get("seed")}
+
+
+def plan_3d(it, c, work, log=print):
+    from studio3d import make as m3
+    s = settings_3d(it, c)
+    seed = s["seed"] or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    return m3.plan(s["category"], work, s["minutes"], seed, s["fps"], s["res"], s["aspect"], s["opts"], s["shorts"],
+                   music=s["music"], log=log)
+
+
+def produce_3d(it, c, work, log):
+    """Marble Run / Space & Universe. GitHub: the frames were rendered by the render3d.yml machines and are only
+    joined here (STUDIO3D_WORK). On a PC: everything is rendered here (needs Blender)."""
+    from studio3d import make as m3
+    pre = os.environ.get("STUDIO3D_WORK")
+    if pre:
+        r = m3.finish(m3.load_plan(pre), pre, log)
+    else:
+        w = os.path.join(work, "studio3d")
+        P = plan_3d(it, c, w, log)
+        for ch in P["chunks"]:
+            m3.render_chunk(P, ch["id"], w, log)
+        r = m3.finish(P, w, log)
+    meta = r["meta"]
+    if it.get("title"):
+        meta["title"] = it["title"]
+    log(f"  title: {meta['title']}")
+    thumb = repo_file(it.get("thumb"))
+    thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1])) if thumb else r["thumb"]
+    return r["main"], r["shorts"], meta, thumb
+
+
+def dispatch_3d(it, res, log, extra=()):
+    """One GitHub machine cannot render minutes of 3D: render3d.yml splits the frames over up to 20 machines and
+    calls `fleet.py finish3d` at the end (join + upload)."""
+    ref = os.environ.get("GITHUB_REF_NAME") or "main"
+    cmd = ["gh", "workflow", "run", "render3d.yml", "--ref", ref, "-f", f"item={it['id']}", *extra]
+    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if p.returncode:
+        raise RuntimeError("could not start the 3D render: " + (p.stderr or p.stdout)[:300])
+    res.update(status="rendering", dispatched=iso(now()), error=None)
+    log("== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done")
+
+
 def produce(it, c, state):
     cs = state["channels"].setdefault(c["id"], {})
     res = state["items"].setdefault(it["id"], {})
@@ -293,168 +370,181 @@ def produce(it, c, state):
 
     res.update(status="running", run=os.environ.get("GITHUB_RUN_ID"), started=iso(now()), error=None)
     try:
+        style0 = it.get("style") or c.get("style")
+        if style0 in STYLES_3D and os.environ.get("GITHUB_ACTIONS") and not os.environ.get("STUDIO3D_WORK"):
+            dispatch_3d(it, res, log)
+            return True
         yt = youtube(c["id"]) if (it.get("upload") or it.get("video_id")) else None
-        aspect = it.get("aspect", "16:9")
-        ref = {"title": it.get("title") or "", "description": "", "tags": []}
-        if it.get("video_id") and yt:
-            ref = video_meta(yt, it["video_id"])
-        log(f"== reference: {ref['title'] or it['id']}")
-        audio = repo_file(it.get("audio"))
-        if not audio:
-            log("== getting audio from the reference video")
-            audio = ytdlp(it["ref_url"], work, "audio", log)
-        total = render.audio_length(audio, log)
-        if total < 1:
-            raise RuntimeError("the audio file is empty or broken")
-        avatar = repo_file(it.get("speaker")) or repo_file(c.get("avatar"))
-        if avatar and (it.get("style") or c.get("style") or "viral") != "documentary":
-            avatar = render.cutout(avatar, work, log)                 # transparent avatar, no background box
-
-        log("== 1. speech to text")
-        segments, lang = speech.transcribe(audio, total, log, SECRETS.get("GROQ_API_KEY"))
-        # voice only: no music-only intro/outro (Content ID claims), and long videos lose ~2.5 min of whole paragraphs
-        cut = it.get("cut_seconds", c.get("cut_seconds", 150))
-        keep = speech.plan_cuts(segments, total, cut_middle=float(cut or 0), log=log)
-        if keep != [(0.0, total)]:
-            audio = render.cut_audio(audio, keep, os.path.join(work, "voice_edit.m4a"), log)
-            segments = speech.shift_segments(segments, keep)
-            total = render.audio_length(audio, log)
-        transcript = " ".join(s["text"] for s in segments)
-
-        log("== 2. new title, description, tags, hashtags (AI)")
-        meta = ai.metadata(ref, transcript, segments, total, lang, SECRETS, log)
-        if it.get("title"):
-            meta["title"] = it["title"]
-        suffix = (c.get("title_suffix") or c.get("speaker") or "").strip()
-        if suffix and suffix.lower() not in meta["title"].lower():      # "... | Walter Riso"
-            meta["title"] = f"{meta['title'][:100 - len(suffix) - 3].rstrip(' |-')} | {suffix}"
-        log(f"  title: {meta['title']}")
-        log(f"  thumbnail text: {meta['thumbnail_text']}")
-
-        mode = it.get("background") or "pexels"
-        px = broll.Pexels(SECRETS["PEXELS_API_KEY"], os.path.join(work, "clips"), log) if SECRETS.get("PEXELS_API_KEY") else None
-        if mode == "pexels" and not px:
-            log("  no PEXELS_API_KEY secret -> plain dark background (add the free key in Settings)")
-        topic_q = meta.get("thumb_query") or "cinematic nature"
-        scenes = speech.scenes_from(segments, total)
-        # never the reference channel's thumbnail in our video (it is their artwork -> copyright claims)
-        still = render._blank(work, 1920, 1080)
-        if mode == "video" and it.get("ref_url"):
-            try:
-                bgv = ytdlp(it["ref_url"], work, "video", log)
-                for sc in scenes:
-                    sc.update(clip=bgv, clip_dur=total * 10, offset=sc["start"])
-            except Exception as e:                   # noqa: BLE001
-                log(f"  reference video blocked ({str(e)[:120]}) - using Pexels/thumbnail")
-                mode = "pexels"
-        style = it.get("style") or c.get("style") or "viral"
-        # look: documentary -> "dossier" (prints on a desk, new) or "classic" (full-screen photos);
-        #       viral/motivational -> "viral" (push-in, punch on every cut, cinematic grade) or "classic"
-        look = it.get("look") or c.get("look") or ("dossier" if style == "documentary" else "viral")
-        if look == "classic":
-            look = None
-        elif style == "documentary" and look != "dossier":
-            look = "dossier"
-        elif style != "documentary":
-            look = "viral"
-        documentary.PRINTS = look == "dossier"
-        music = repo_file(c.get("music"))                # channel music (any style), ducked under the voice
-        mvol = 0.06
-        if music and render.has_background(audio, total):
-            log("  the narration already has background music/sound -> no extra music added")
-            music = None
-        elif music:
-            mvol = render.music_volume(audio, music)
-            log(f"  background music volume {mvol:.3f} (about 24 dB under the voice)")
-        portrait, credits = None, []
-        queries, per, info = None, None, {}
-        if style == "documentary":
-            avatar = None                                  # documentaries: subtitles only, no avatar
-            log(f"== 3. documentary: real archive photos & film for {len(scenes)} sentences")
-            info = ai.documentary_info(transcript, it.get("subject") or c.get("subject") or "", SECRETS, log)
-            log(f"  subject: {info.get('subject')} ({info.get('subject_type')}, {info.get('years', '')}); "
-                f"other people: {', '.join(info.get('people', [])[:6]) or '-'}")
-            per = ai.documentary_scenes(scenes, info, SECRETS, log)
-            os.environ["FLEET_WORK"] = work
-            scenes, credits, portrait = documentary.plan(scenes, info, per, px, aspect, log,
-                                                         report=os.path.join(work, "clip_matches.txt"))
-        elif mode == "pexels" and px:
-            log(f"== 3. stock clips for {len(scenes)} scenes (Pexels)")
-            queries, english = ai.scene_queries(scenes, meta["title"], SECRETS, log)
-            if not english:
-                px.locale = LOCALES.get(lang)
-            broll.plan(scenes, queries, topic_q, px, aspect, log, report=os.path.join(work, "clip_matches.txt"))
-
-        broll.fill_gaps(scenes, log)                       # no empty/black scene anywhere in the video
-        sfx, seed = None, sum(map(ord, it["id"])) % 997 + 1
-        if look == "dossier":
-            log("== 3b. dossier desk: prints, labels, date cards, camera path, sound effects")
-            events = dossier.prepare(scenes, per, info, aspect, seed, log)
-            sfx = dossier.sfx_track(events, total, os.path.join(work, "sfx.wav"), render.mean_db(audio, 0, 600), log)
-        log(f"== 4. video {aspect} ({look or 'classic'} look) with subtitles{' + avatar' if avatar else ''}"
-            f"{' + music' if music else ''}{' + sound effects' if sfx else ''} ({total / 60:.1f} min)")
-        main = broll.compose(work, scenes, segments, audio, os.path.join(work, "video.mp4"), aspect, still, avatar,
-                             log=log, px=px, music=music, music_vol=mvol, look=look, sfx=sfx, desk_seed=seed)
-        if credits:
-            meta["description"] += "\n\n" + documentary.credits_text(credits)
-
-        log("== 5. thumbnail")
-        thumb = repo_file(it.get("thumb"))
-        if thumb:
-            thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1]))
+        if style0 == "sims":
+            main, shorts, meta, thumb = produce_sims(it, c, work, log)
+            suffix = (c.get("title_suffix") or "").strip()
+            transcript, info, lang = meta["description"], {}, "en"
+        elif style0 in STYLES_3D:
+            main, shorts, meta, thumb = produce_3d(it, c, work, log)
+            suffix = (c.get("title_suffix") or "").strip()
+            transcript, info, lang = meta["description"], {}, "en"
         else:
-            photo = None
-            if portrait:                                   # documentary: best real portrait of the subject
-                tmp = {"image": portrait}
-                photo = tmp["image_file"] if broll._fetch_image(tmp, os.path.join(work, "x")) else None
-            if not photo and px:
-                photo = px.photo(topic_q)
-            if style != "documentary":                 # reference style: avatar left, hook sentence right, name
-                thumb = render.thumbnail_v2(work, meta["thumbnail_text"], avatar, (c.get("speaker") or "").strip() or None,
-                                            log=log, seed=it["id"])
-            else:                                      # documentary: 2-3 big words + the person + story background
-                words = (meta.get("thumb_words") or " ".join((info.get("subject") or meta["title"]).split()[-2:]))
-                bgp = px.photo(meta.get("thumb_scene") or info.get("topic_stock") or "dark dramatic sky") if px else None
-                if not bgp:                            # no stock photo -> the biggest archive photo of the film itself
-                    best = 0
-                    for f in glob.glob(os.path.join(work, "photos", "*.img")):
-                        try:
-                            with Image.open(f) as im:
-                                if im.width > im.height and im.width > best:
-                                    bgp, best = f, im.width
-                        except Exception:              # noqa: BLE001
-                            pass
-                log(f"  thumbnail words: {words}")
-                thumb = render.thumbnail_doc(work, words, photo if portrait else None, bgp, log=log, seed=it["id"])
+            aspect = it.get("aspect", "16:9")
+            ref = {"title": it.get("title") or "", "description": "", "tags": []}
+            if it.get("video_id") and yt:
+                ref = video_meta(yt, it["video_id"])
+            log(f"== reference: {ref['title'] or it['id']}")
+            audio = repo_file(it.get("audio"))
+            if not audio:
+                log("== getting audio from the reference video")
+                audio = ytdlp(it["ref_url"], work, "audio", log)
+            total = render.audio_length(audio, log)
+            if total < 1:
+                raise RuntimeError("the audio file is empty or broken")
+            avatar = repo_file(it.get("speaker")) or repo_file(c.get("avatar"))
+            if avatar and (it.get("style") or c.get("style") or "viral") != "documentary":
+                avatar = render.cutout(avatar, work, log)                 # transparent avatar, no background box
 
-        shorts = []
-        if it.get("shorts"):
-            log("== 6. vertical Shorts")
-            # search words per sentence: viral = the clip queries, documentary = the stock words of each sentence
-            sq = queries or ([[x for x in (q.get("stock"), q.get("archive")) if x] for q in per] if per else None)
-            for n, (a, b) in enumerate(broll.pick_short_windows(segments, total)):
-                idx = [k for k, sc in enumerate(scenes) if sc["end"] > a and sc["start"] < b]
-                sscenes = [dict(scenes[k]) for k in idx]
-                if style == "documentary":            # the same real archive photos/films as the long video
-                    log(f"  short {n + 1}: the long video's archive pictures for {len(sscenes)} sentences")
-                elif px and sq:                       # viral: own VERTICAL HD videos matching each sentence
-                    log(f"  short {n + 1}: vertical HD videos for {len(sscenes)} sentences")
-                    plan_s = [dict(sc, clip=None, image=None, pexels=None) for sc in sscenes]
-                    broll.plan(plan_s, [sq[k] for k in idx], topic_q, px, "9:16", log)
-                    # Pexels search limit used up -> keep the long video's clip for that sentence
-                    sscenes = [p if (p.get("clip") or p.get("image")) else o for p, o in zip(plan_s, sscenes)]
-                broll.fill_gaps(sscenes, log)
-                s_sfx = None
-                if look == "dossier":                 # vertical desk: its own camera path for 1080x1920
-                    sper = [per[k] for k in idx] if per else None
-                    ev = dossier.prepare(sscenes, sper, info, "9:16", seed + n + 1, log)
-                    s_sfx = dossier.sfx_track(ev, total, os.path.join(work, f"sfx_short{n + 1}.wav"),
-                                              render.mean_db(audio, 0, 600), log)
-                shorts.append(broll.compose(work, sscenes, segments, audio, os.path.join(work, f"short_{n + 1}.mp4"),
-                                            "9:16", still, None, a, b, log, tag=f"short{n + 1}", px=px,
-                                            music=music, music_vol=mvol, look=look, sfx=s_sfx,
-                                            desk_seed=seed + n + 1))   # Shorts: no avatar
-        shutil.rmtree(os.path.join(work, "clips"), ignore_errors=True)
+            log("== 1. speech to text")
+            segments, lang = speech.transcribe(audio, total, log, SECRETS.get("GROQ_API_KEY"))
+            # voice only: no music-only intro/outro (Content ID claims), and long videos lose ~2.5 min of whole paragraphs
+            cut = it.get("cut_seconds", c.get("cut_seconds", 150))
+            keep = speech.plan_cuts(segments, total, cut_middle=float(cut or 0), log=log)
+            if keep != [(0.0, total)]:
+                audio = render.cut_audio(audio, keep, os.path.join(work, "voice_edit.m4a"), log)
+                segments = speech.shift_segments(segments, keep)
+                total = render.audio_length(audio, log)
+            transcript = " ".join(s["text"] for s in segments)
+
+            log("== 2. new title, description, tags, hashtags (AI)")
+            meta = ai.metadata(ref, transcript, segments, total, lang, SECRETS, log)
+            if it.get("title"):
+                meta["title"] = it["title"]
+            suffix = (c.get("title_suffix") or c.get("speaker") or "").strip()
+            if suffix and suffix.lower() not in meta["title"].lower():      # "... | Walter Riso"
+                meta["title"] = f"{meta['title'][:100 - len(suffix) - 3].rstrip(' |-')} | {suffix}"
+            log(f"  title: {meta['title']}")
+            log(f"  thumbnail text: {meta['thumbnail_text']}")
+
+            mode = it.get("background") or "pexels"
+            px = broll.Pexels(SECRETS["PEXELS_API_KEY"], os.path.join(work, "clips"), log) if SECRETS.get("PEXELS_API_KEY") else None
+            if mode == "pexels" and not px:
+                log("  no PEXELS_API_KEY secret -> plain dark background (add the free key in Settings)")
+            topic_q = meta.get("thumb_query") or "cinematic nature"
+            scenes = speech.scenes_from(segments, total)
+            # never the reference channel's thumbnail in our video (it is their artwork -> copyright claims)
+            still = render._blank(work, 1920, 1080)
+            if mode == "video" and it.get("ref_url"):
+                try:
+                    bgv = ytdlp(it["ref_url"], work, "video", log)
+                    for sc in scenes:
+                        sc.update(clip=bgv, clip_dur=total * 10, offset=sc["start"])
+                except Exception as e:                   # noqa: BLE001
+                    log(f"  reference video blocked ({str(e)[:120]}) - using Pexels/thumbnail")
+                    mode = "pexels"
+            style = it.get("style") or c.get("style") or "viral"
+            # look: documentary -> "dossier" (prints on a desk, new) or "classic" (full-screen photos);
+            #       viral/motivational -> "viral" (push-in, punch on every cut, cinematic grade) or "classic"
+            look = it.get("look") or c.get("look") or ("dossier" if style == "documentary" else "viral")
+            if look == "classic":
+                look = None
+            elif style == "documentary" and look != "dossier":
+                look = "dossier"
+            elif style != "documentary":
+                look = "viral"
+            documentary.PRINTS = look == "dossier"
+            music = repo_file(c.get("music"))                # channel music (any style), ducked under the voice
+            mvol = 0.06
+            if music and render.has_background(audio, total):
+                log("  the narration already has background music/sound -> no extra music added")
+                music = None
+            elif music:
+                mvol = render.music_volume(audio, music)
+                log(f"  background music volume {mvol:.3f} (about 24 dB under the voice)")
+            portrait, credits = None, []
+            queries, per, info = None, None, {}
+            if style == "documentary":
+                avatar = None                                  # documentaries: subtitles only, no avatar
+                log(f"== 3. documentary: real archive photos & film for {len(scenes)} sentences")
+                info = ai.documentary_info(transcript, it.get("subject") or c.get("subject") or "", SECRETS, log)
+                log(f"  subject: {info.get('subject')} ({info.get('subject_type')}, {info.get('years', '')}); "
+                    f"other people: {', '.join(info.get('people', [])[:6]) or '-'}")
+                per = ai.documentary_scenes(scenes, info, SECRETS, log)
+                os.environ["FLEET_WORK"] = work
+                scenes, credits, portrait = documentary.plan(scenes, info, per, px, aspect, log,
+                                                             report=os.path.join(work, "clip_matches.txt"))
+            elif mode == "pexels" and px:
+                log(f"== 3. stock clips for {len(scenes)} scenes (Pexels)")
+                queries, english = ai.scene_queries(scenes, meta["title"], SECRETS, log)
+                if not english:
+                    px.locale = LOCALES.get(lang)
+                broll.plan(scenes, queries, topic_q, px, aspect, log, report=os.path.join(work, "clip_matches.txt"))
+
+            broll.fill_gaps(scenes, log)                       # no empty/black scene anywhere in the video
+            sfx, seed = None, sum(map(ord, it["id"])) % 997 + 1
+            if look == "dossier":
+                log("== 3b. dossier desk: prints, labels, date cards, camera path, sound effects")
+                events = dossier.prepare(scenes, per, info, aspect, seed, log)
+                sfx = dossier.sfx_track(events, total, os.path.join(work, "sfx.wav"), render.mean_db(audio, 0, 600), log)
+            log(f"== 4. video {aspect} ({look or 'classic'} look) with subtitles{' + avatar' if avatar else ''}"
+                f"{' + music' if music else ''}{' + sound effects' if sfx else ''} ({total / 60:.1f} min)")
+            main = broll.compose(work, scenes, segments, audio, os.path.join(work, "video.mp4"), aspect, still, avatar,
+                                 log=log, px=px, music=music, music_vol=mvol, look=look, sfx=sfx, desk_seed=seed)
+            if credits:
+                meta["description"] += "\n\n" + documentary.credits_text(credits)
+
+            log("== 5. thumbnail")
+            thumb = repo_file(it.get("thumb"))
+            if thumb:
+                thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1]))
+            else:
+                photo = None
+                if portrait:                                   # documentary: best real portrait of the subject
+                    tmp = {"image": portrait}
+                    photo = tmp["image_file"] if broll._fetch_image(tmp, os.path.join(work, "x")) else None
+                if not photo and px:
+                    photo = px.photo(topic_q)
+                if style != "documentary":                 # reference style: avatar left, hook sentence right, name
+                    thumb = render.thumbnail_v2(work, meta["thumbnail_text"], avatar, (c.get("speaker") or "").strip() or None,
+                                                log=log, seed=it["id"])
+                else:                                      # documentary: 2-3 big words + the person + story background
+                    words = (meta.get("thumb_words") or " ".join((info.get("subject") or meta["title"]).split()[-2:]))
+                    bgp = px.photo(meta.get("thumb_scene") or info.get("topic_stock") or "dark dramatic sky") if px else None
+                    if not bgp:                            # no stock photo -> the biggest archive photo of the film itself
+                        best = 0
+                        for f in glob.glob(os.path.join(work, "photos", "*.img")):
+                            try:
+                                with Image.open(f) as im:
+                                    if im.width > im.height and im.width > best:
+                                        bgp, best = f, im.width
+                            except Exception:              # noqa: BLE001
+                                pass
+                    log(f"  thumbnail words: {words}")
+                    thumb = render.thumbnail_doc(work, words, photo if portrait else None, bgp, log=log, seed=it["id"])
+
+            shorts = []
+            if it.get("shorts"):
+                log("== 6. vertical Shorts")
+                # search words per sentence: viral = the clip queries, documentary = the stock words of each sentence
+                sq = queries or ([[x for x in (q.get("stock"), q.get("archive")) if x] for q in per] if per else None)
+                for n, (a, b) in enumerate(broll.pick_short_windows(segments, total)):
+                    idx = [k for k, sc in enumerate(scenes) if sc["end"] > a and sc["start"] < b]
+                    sscenes = [dict(scenes[k]) for k in idx]
+                    if style == "documentary":            # the same real archive photos/films as the long video
+                        log(f"  short {n + 1}: the long video's archive pictures for {len(sscenes)} sentences")
+                    elif px and sq:                       # viral: own VERTICAL HD videos matching each sentence
+                        log(f"  short {n + 1}: vertical HD videos for {len(sscenes)} sentences")
+                        plan_s = [dict(sc, clip=None, image=None, pexels=None) for sc in sscenes]
+                        broll.plan(plan_s, [sq[k] for k in idx], topic_q, px, "9:16", log)
+                        # Pexels search limit used up -> keep the long video's clip for that sentence
+                        sscenes = [p if (p.get("clip") or p.get("image")) else o for p, o in zip(plan_s, sscenes)]
+                    broll.fill_gaps(sscenes, log)
+                    s_sfx = None
+                    if look == "dossier":                 # vertical desk: its own camera path for 1080x1920
+                        sper = [per[k] for k in idx] if per else None
+                        ev = dossier.prepare(sscenes, sper, info, "9:16", seed + n + 1, log)
+                        s_sfx = dossier.sfx_track(ev, total, os.path.join(work, f"sfx_short{n + 1}.wav"),
+                                                  render.mean_db(audio, 0, 600), log)
+                    shorts.append(broll.compose(work, sscenes, segments, audio, os.path.join(work, f"short_{n + 1}.mp4"),
+                                                "9:16", still, None, a, b, log, tag=f"short{n + 1}", px=px,
+                                                music=music, music_vol=mvol, look=look, sfx=s_sfx,
+                                                desk_seed=seed + n + 1))   # Shorts: no avatar
+            shutil.rmtree(os.path.join(work, "clips"), ignore_errors=True)
 
         yt_ids = list(res.get("youtube") or [])            # a retry after the daily limit skips what is already up
         done = {y["kind"] for y in yt_ids}
@@ -513,7 +603,7 @@ def produce(it, c, state):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["produce", "autopilot", "import", "test"])
+    ap.add_argument("mode", choices=["produce", "autopilot", "import", "test", "plan3d", "finish3d"])
     ap.add_argument("--item")
     ap.add_argument("--channel")
     ap.add_argument("--handle")
@@ -524,6 +614,59 @@ def main():
     state = rj("state.json", {})
     state.setdefault("channels", {})
     state.setdefault("items", {})
+
+    if a.mode == "test" and os.environ.get("TEST_STYLE") in STYLES_3D:     # 3D sample: rendered by render3d.yml
+        res = state["items"].setdefault("test", {})
+        dispatch_3d({"id": "test"}, res, print, ["-f", f"style={os.environ['TEST_STYLE']}",
+                                                 "-f", f"minutes={os.environ.get('TEST_MINUTES') or '0.6'}"])
+        summary("3D sample started: see the '3D Render' workflow run (its Artifacts hold the video).")
+        return
+
+    if a.mode in ("plan3d", "finish3d"):
+        work3d = os.environ.get("STUDIO3D_WORK") or os.path.join(ROOT, "out3d")
+        if a.item == "test":                               # sample: settings from the workflow inputs, no upload
+            it = {"id": "test", "channel_id": "test", "style": os.environ.get("TEST_STYLE") or "marble",
+                  "minutes": float(os.environ.get("TEST_MINUTES") or 0.6), "shorts": True, "upload": False,
+                  "shorts3d": 1}
+            tc = {"id": "test", "name": "test"}
+        else:
+            it = next((q for q in rj("queue.json", []) if q["id"] == a.item), None)
+            if not it:
+                raise SystemExit(f"queue item {a.item} not found")
+            tc = channels.get(it["channel_id"]) or {"id": it["channel_id"], "name": ""}
+        if a.mode == "plan3d":
+            from studio3d import make as m3
+            P = plan_3d(it, tc, work3d)
+            gh = os.environ.get("GITHUB_OUTPUT")
+            if gh:
+                with open(gh, "a", encoding="utf-8") as f:
+                    f.write("chunks=" + json.dumps([ch["id"] for ch in P["chunks"]]) + "\n")
+            est = m3.estimate_hours(P)
+            summary(f"3D plan: {len(P['clips'])} clips, {sum(cl['frames'] for cl in P['clips'])} frames in "
+                    f"{len(P['chunks'])} chunks - about {est:.1f} h on 20 machines")
+            return
+        os.environ["STUDIO3D_WORK"] = work3d
+        if a.item == "test":
+            ok = produce(it, tc, state)
+            log = state["items"]["test"].get("log", [])
+            summary("3D sample video, Short and thumbnail are in this run's Artifacts.\n\n```\n" + "\n".join(log[-25:]) + "\n```")
+            sys.exit(0 if ok else 1)
+        state = latest_state()
+        state.setdefault("channels", {})
+        state.setdefault("items", {})
+        ok = produce(it, tc, state)
+        state = merge_state(state, it["id"], tc["id"])
+        wj("state.json", state)
+        commit(f"run: {state['items'][it['id']].get('status')} {it['id']}", ["fleet", "inbox"])
+        sys.exit(0 if ok else 1)
+
+    if a.mode == "test" and os.environ.get("TEST_STYLE") == "sims":   # 1.5 min simulation sample + 2 Shorts, no upload
+        it = {"id": "test", "channel_id": "test", "style": "sims", "minutes": 1.5, "shorts": True, "upload": False}
+        tc = dict(channels.get(a.channel) or {"name": "test"}, id="test")
+        ok = produce(it, tc, state)
+        log = state["items"]["test"].get("log", [])
+        summary("Sample video, Shorts and thumbnail are in this run's Artifacts.\n\n```\n" + "\n".join(log[-25:]) + "\n```")
+        sys.exit(0 if ok else 1)
 
     if a.mode == "test":                                  # sample video, no upload: check clip matching quality
         text = a.handle or ("La disciplina es el puente entre tus metas y tus logros. Cada mañana un hombre sale a correr "
@@ -579,6 +722,8 @@ def main():
     if a.mode == "autopilot":
         state = fb_maintenance(state)
     queue = rj("queue.json", [])
+    if a.mode == "autopilot":
+        queue = sims_autoqueue(queue, channels, state)
     if a.mode == "produce":
         todo = [q for q in queue if q["id"] == a.item]
     else:
@@ -587,6 +732,8 @@ def main():
             r = state["items"].get(q["id"], {})
             c = channels.get(q["channel_id"])
             if not c or not c.get("autopilot") or r.get("status") in ("done", "error"):
+                continue
+            if r.get("status") == "rendering" and r.get("dispatched") and parse(r["dispatched"]) > now() - dt.timedelta(hours=30):
                 continue
             if r.get("retry_at") and parse(r["retry_at"]) > now():
                 continue
@@ -611,6 +758,26 @@ def main():
         state = merge_state(state, it["id"], c["id"])
         wj("state.json", state)
         commit(f"run: {state['items'][it['id']].get('status')} {it['id']}", ["fleet", "inbox"])
+
+
+def sims_autoqueue(queue, channels, state):
+    """Simulation / 3D channels need no reference video: with autopilot on, a new item is queued whenever none is waiting."""
+    added = []
+    for c in channels.values():
+        if c.get("style") not in AUTO_STYLES or not c.get("autopilot"):
+            continue
+        waiting = [q for q in queue if q["channel_id"] == c["id"]
+                   and state["items"].get(q["id"], {}).get("status") not in ("done", "error")]
+        if waiting:
+            continue
+        it = {"id": "s" + os.urandom(6).hex(), "channel_id": c["id"], "style": c["style"], "aspect": c.get("aspect") or "16:9",
+              "shorts": c.get("shorts", True), "upload": True, "schedule": c.get("schedule", "auto72"), "created": iso(now())}
+        queue.append(it)
+        added.append(c["name"])
+    if added:
+        wj("queue.json", queue)
+        commit(f"queue new simulation videos: {', '.join(added)}", ["fleet"])
+    return queue
 
 
 def fb_maintenance(state):

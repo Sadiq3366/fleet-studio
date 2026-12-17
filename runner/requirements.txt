@@ -10,3 +10,5 @@ edge-tts
 pynacl
 rembg
 opencv-python-headless
+numpy
+scipy

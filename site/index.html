@@ -82,13 +82,15 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <div class="row">
       <div><label>Format</label><select id="pAspect"><option value="16:9">16:9 full video</option><option value="9:16">9:16 vertical Shorts</option></select></div>
-      <div><label>Video style</label><select id="pStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option></select></div>
+      <div><label>Video style</label><select id="pStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations - new 8-10 min compilation, no audio needed</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (new video every time)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (new video every time)</option></select></div>
+      <div id="pMinBox" class="hide"><label>Length in minutes (empty = random 8-10)</label><input id="pMin" type="number" min="0.5" max="40" step="0.5" placeholder="8-10"></div>
       <div id="pSubjBox" class="hide"><label>Main subject (optional - AI finds it)</label><input id="pSubject" placeholder="Michael Jackson"></div>
       <div id="pBgBox"><label>Background</label><select id="pBg"><option value="pexels">Pexels clips matched to every sentence (recommended)</option><option value="video">Reference video (muted)</option><option value="image">Thumbnail with slow motion</option></select></div>
       <div><label>Publishing schedule</label><select id="pSched">
         <option value="auto48">Auto 2-day gap (48h)</option><option value="auto72" selected>Auto 3-day gap (72h) - recommended</option>
         <option value="auto96">Auto 4-day gap (96h)</option><option value="now">Publish immediately (public)</option></select></div>
     </div>
+    <div id="p3Box" class="hide"></div>
     <label class="chk"><input type="checkbox" id="pShorts" checked>Auto-extract 2 vertical Shorts</label>
     <label class="chk"><input type="checkbox" id="pUpload" checked>Direct upload to YouTube + attach winning high-CTR thumbnail</label>
     <label class="chk"><input type="checkbox" id="pFb">Also post to Facebook (main video + 2 Reels + the week's posts)</label>
@@ -109,7 +111,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <h3>Test clip matching (no upload)</h3>
     <div class="mute">The cloud reads your text with an AI voice, picks a Pexels clip for every sentence, and makes a short test video plus <b>clip_matches.txt</b>, which lists which clip was chosen for which sentence and its match score. Leave the box empty to use a Spanish sample.</div>
     <label>Text (optional)</label><input id="tText" placeholder="Write 4-6 sentences like your videos...">
-    <label>Style</label><select id="tStyle"><option value="viral">Viral (Pexels)</option><option value="documentary">Documentary (real archive)</option></select>
+    <label>Style</label><select id="tStyle"><option value="viral">Viral (Pexels)</option><option value="documentary">Documentary (real archive)</option><option value="sims">Satisfying simulations (1.5 min sample + 2 Shorts)</option><option value="marble">3D Marble Run (short sample, rendered on up to 20 machines)</option><option value="space">3D Space &amp; Universe (short sample, rendered on up to 20 machines)</option></select>
     <label>Voice</label><select id="tVoice"><option value="es-MX-JorgeNeural">Spanish (Mexico) - male</option><option value="es-ES-ElviraNeural">Spanish (Spain) - female</option>
       <option value="en-US-GuyNeural">English - male</option><option value="hi-IN-MadhurNeural">Hindi - male</option><option value="ur-PK-AsadNeural">Urdu - male</option><option value="pt-BR-AntonioNeural">Portuguese - male</option></select>
     <div class="btns"><button class="btn sec" id="tGo">Run test in the cloud</button><span id="tMsg" class="mute"></span></div>
@@ -152,11 +154,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
       <div><label>Owner portal (profile username)</label><input id="cOwner"></div>
     </div>
     <div class="row">
-      <div><label>Channel style</label><select id="cStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option></select></div>
+      <div><label>Channel style</label><select id="cStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations (autopilot makes a new one every slot)</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (autopilot makes a new one every slot)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (autopilot makes a new one every slot)</option></select></div>
       <div><label>Look</label><select id="cLook"><option value="">New look - documentary: prints on a dark desk, typewriter labels, date cards, gliding camera, sound effects / viral: cinematic grade, push-in, punch on every cut</option><option value="classic">Classic - full-screen photos / plain clips (old look)</option></select></div>
       <div><label>Usual documentary subject (optional)</label><input id="cSubject" placeholder="leave empty - AI finds it per video"></div>
       <div><label>Background music (MP3, optional, any style)</label><input type="file" id="cMusic" accept=".mp3,.m4a,.wav,.ogg"><div class="mute" id="cMusicNow"></div></div>
     </div>
+    <div id="c3Box" class="hide"></div>
     <label class="chk"><input type="checkbox" id="cShorts" checked>Auto-extract 2 Shorts for every video</label>
     <h3 style="margin-top:20px">Facebook Page</h3>
     <div class="mute">When on, every video of this channel is also posted to its Facebook Page, spread over the week: day 1 main video, day 3 Reel 1, day 5 Reel 2 (day 0 = YouTube release). Free days get an image post, a fact card and a question post. Never two posts on one day.</div>
@@ -334,7 +337,7 @@ function draw(){
   const ids=new Set(mine().map(c=>c.id)),qc=$("#qChan").value;
   const q=D.queue.filter(x=>ids.has(x.channel_id)&&(!qc||x.channel_id===qc)&&itemState(x).status!=="done");
   $("#qBody").innerHTML=q.map((x,i)=>{const st=itemState(x),s=st.status||"queued";return`<tr><td>${i+1}</td>
-    <td>${esc(x.title||x.ref_url||"(audio file)")}<div class="mute">${x.ref_url?`<a href="${esc(x.ref_url)}" target="_blank">${esc(x.video_id||x.ref_url)}</a>`:""} ${x.audio?"· audio ready":"· audio: cloud download"}</div>${st.error?`<div class="mute" style="color:var(--err)">${esc(st.error)}</div>`:""}</td>
+    <td>${esc(x.title||x.ref_url||(x.style==="sims"?"New satisfying simulations video":x.style==="marble"?"New 3D marble race video":x.style==="space"?"New 3D space video":"(audio file)"))}<div class="mute">${x.ref_url?`<a href="${esc(x.ref_url)}" target="_blank">${esc(x.video_id||x.ref_url)}</a>`:""} ${IS3D(x.style)?`· 3D ${x.style} · ${x.res||"1080p"} ${x.fps||30}fps`+(x.minutes?` · ${x.minutes} min`:"")+(st.status==="rendering"?" · rendering on the cloud machines":""):x.style==="sims"?"· simulations"+(x.minutes?` · ${x.minutes} min`:""):x.audio?"· audio ready":"· audio: cloud download"}</div>${st.error?`<div class="mute" style="color:var(--err)">${esc(st.error)}</div>`:""}</td>
     <td>${esc(chanName(x.channel_id))}</td><td class="mute">${x.aspect}${x.shorts?" + 2 Shorts":""}<br>${x.upload?(x.schedule==="now"?"publish now":x.schedule.replace("auto","")+"h gap"):"no upload"}</td>
     <td><span class="st ${s}">${s}</span></td>
     <td style="white-space:nowrap"><button class="btn sm" onclick="runItem('${x.id}')">Run now</button> <button class="btn sec sm" onclick="qTop('${x.id}')">Top</button> <button class="btn sec sm" onclick="qDel('${x.id}')">×</button></td></tr>`}).join("")||`<tr><td colspan=6 class="mute">Queue is empty.</td></tr>`;
@@ -356,13 +359,46 @@ async function busy(btn,fn){const b=typeof btn==="string"?$(btn):btn;if(b)b.disa
 
 /* produce */
 let bridgeAudio=null;
+/* 3D categories (Marble Run / Space & Universe): one settings panel for the video form and the channel form */
+const IS3D=s=>s==="marble"||s==="space";
+const THEMES3D={marble:[["","Random theme every race"],["garden","Wooden garden"],["neon","Neon night"],["crystal","Crystal studio"],["candy","Candy land"],["chrome","Chrome tower"],["desert","Desert canyon"]],
+  space:[["","Random colours every scene"],["cosmic","Cosmic purple/blue"],["fire","Fire orange"],["ice","Ice blue"],["emerald","Emerald green"],["sunset","Sunset pink"]]};
+const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert","Desert sunset"],["studio","White studio"],["pastel","Pastel studio"],["dark","Dark studio"],["neon","Neon city floor"]],
+  space:[["1","Normal starfield"],["0.4","Few stars"],["1.8","Dense starfield"]]};
+const SCENES3D=[["solar","Solar systems"],["planet","Planets close-up"],["blackhole","Black holes"],["galaxy","Galaxies"],["nebula","Nebulae"],["asteroids","Asteroid belts"]];
+function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");const sp=style==="space";
+  return `<div class="row">
+   ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="40" step="0.5" placeholder="8-10"></div>`:""}
+   <div><label>Resolution</label><select id="${P}Res"><option value="1080p">1080p Full HD (recommended)</option><option value="4k">4K Ultra HD (about 4x slower)</option><option value="720p">720p (fastest)</option></select></div>
+   <div><label>Frames per second</label><select id="${P}Fps"><option value="30">30 fps (recommended)</option><option value="60">60 fps (2x slower)</option></select></div>
+   <div><label>${sp?"Colours":"Theme"}</label><select id="${P}Theme">${o(THEMES3D[style])}</select></div>
+   <div><label>${sp?"Stars / background":"Background"}</label><select id="${P}Bg">${o(BG3D[style])}</select></div></div>
+  <div class="row">
+   <div><label>Animation speed</label><select id="${P}Speed"><option value="">Normal</option><option value="0.75">Slow &amp; relaxing</option><option value="1.25">Fast</option><option value="1.5">Very fast</option></select></div>
+   <div><label>Camera</label><select id="${P}Cam">${sp?o([["","Cinematic (mixed)"],["wide","Wide shots"],["close","Close-ups"]]):o([["","Dynamic (follows the leader)"],["cinematic","Cinematic & smooth"],["tight","Tight action cam"]])}</select></div>
+   <div><label>Lighting</label><select id="${P}Light"><option value="">Normal</option><option value="0.7">Darker / moody</option><option value="1.35">Brighter</option></select></div>
+   <div><label>${sp?"Object amount (stars, rocks, clouds)":"Marbles per race"}</label>${sp?`<select id="${P}Count"><option value="">Normal</option><option value="0.6">Fewer</option><option value="1.6">More</option></select>`:`<input id="${P}Count" type="number" min="2" max="24" placeholder="random 8-14">`}</div>
+   <div><label>Sound</label><select id="${P}Music"><option value="on">Generated music + effects</option><option value="off">Effects only (no music)</option></select></div>
+   <div><label>Shorts per video</label><select id="${P}Shorts"><option value="1">1 vertical Short</option><option value="2">2 Shorts</option><option value="0">No Shorts</option></select></div></div>
+  ${sp?`<div class="mute">Scene types:</div>${SCENES3D.map(([v,t])=>`<label class="chk" style="display:inline-block;margin-right:14px"><input type="checkbox" class="${P}Scene" value="${v}" checked>${t}</label>`).join("")}`:""}
+  <div class="mute">Rendered in Blender on up to 20 free GitHub machines at once: a 1080p 30 fps video of 8-10 minutes takes several hours. Every video is new: new tracks / scenes, new camera moves, new music.</div>`}
+function show3d(P,style){const b=$("#"+P+"Box");const on=IS3D(style);b.classList.toggle("hide",!on);if(on&&b.dataset.s!==style){const keep=b.dataset.s?read3d(P):null;b.innerHTML=box3d(P,style);b.dataset.s=style;if(keep)fill3d(P,keep)}}
+function read3d(P){if(!$("#"+P+"Res"))return {};const v=id=>($("#"+P+id)||{}).value||"";const r={res:v("Res"),fps:+v("Fps")||30,music:v("Music")!=="off",shorts3d:+v("Shorts")};
+  if(v("Theme"))r.theme=v("Theme");if(v("Speed"))r.speed=+v("Speed");if(v("Cam"))r.camera=v("Cam");if(v("Light"))r.light=+v("Light");if(v("Count"))r.count=+v("Count");
+  const bg=v("Bg");if(bg){if($("#"+P+"Box").dataset.s==="space")r.stars=+bg;else r.background=bg}
+  const sc=[...document.querySelectorAll("."+P+"Scene")];if(sc.length){r.scenes=sc.filter(x=>x.checked).map(x=>x.value);if(!r.scenes.length)r.scenes=SCENES3D.map(x=>x[0])}
+  if(P==="c3"&&+v("Min"))r.minutes=+v("Min");return r}
+function fill3d(P,c){const set=(id,val)=>{const e=$("#"+P+id);if(e&&val!==undefined&&val!==null)e.value=String(val)};
+  set("Res",c.res||"1080p");set("Fps",c.fps||30);set("Theme",c.theme||"");set("Speed",c.speed||"");set("Cam",c.camera||"");set("Light",c.light||"");set("Count",c.count||"");
+  set("Music",c.music===false?"off":"on");set("Shorts",c.shorts3d??1);set("Bg",c.stars??c.background??(P&&$("#"+P+"Box").dataset.s==="space"?"1":""));if(P==="c3")set("Min",c.minutes||"");
+  if(c.scenes)document.querySelectorAll("."+P+"Scene").forEach(x=>x.checked=c.scenes.includes(x.value))}
 async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async()=>{try{
   const cid=$("#pChan").value;if(!cid)throw new Error("Add a channel first (Channels tab).");
   const url=$("#pUrl").value.trim(),vid=(url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/)||[])[1]||null,id=rid();
-  const audio=$("#pAudio").files[0]||bridgeAudio;if(!url&&!audio)throw new Error("Give a reference URL or an audio file.");
+  const sims=$("#pStyle").value==="sims"||IS3D($("#pStyle").value);const audio=sims?null:($("#pAudio").files[0]||bridgeAudio);if(!sims&&!url&&!audio)throw new Error("Give a reference URL or an audio file.");
   msg("#pMsg","Uploading files to the cloud...");
   const it={id,channel_id:cid,ref_url:url,video_id:vid,title:$("#pTitle").value.trim(),aspect:$("#pAspect").value,background:$("#pBg").value,style:$("#pStyle").value,subject:$("#pSubject").value.trim(),
-    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,facebook:$("#pFb").checked&&$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
+    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,...(sims&&+$("#pMin").value?{minutes:+$("#pMin").value}:{}),...(IS3D($("#pStyle").value)?read3d("p3"):{}),facebook:$("#pFb").checked&&$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
   const ext=f=>(f.name.match(/\.\w+$/)||[".bin"])[0].toLowerCase();
   if(audio)it.audio=await putFile(`inbox/${id}-audio${ext(audio)}`,audio,`audio for ${id}`);
   if($("#pThumb").files[0])it.thumb=await putFile(`inbox/${id}-thumb${ext($("#pThumb").files[0])}`,$("#pThumb").files[0],`thumbnail for ${id}`);
@@ -373,8 +409,8 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   ["#pUrl","#pTitle"].forEach(s=>$(s).value="");["#pAudio","#pThumb","#pSpeaker"].forEach(s=>$(s).value="");bridgeAudio=null;$("#pBridgeMsg").textContent="";load()}
   catch(e){msg("#pMsg",e.message,1)}})}
 $("#pGo").onclick=()=>produce(1);$("#pAdd").onclick=()=>produce(0);
-$("#pStyle").onchange=()=>{const doc=$("#pStyle").value==="documentary";$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc)};
-$("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts;$("#pFb").checked=!!c.facebook;delete $("#pFb").dataset.t}};
+$("#pStyle").onchange=()=>{const st=$("#pStyle").value,doc=st==="documentary",sims=st==="sims"||IS3D(st);$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc||sims);$("#pMinBox").classList.toggle("hide",!sims);show3d("p3",st)};
+$("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();if(IS3D(c.style))fill3d("p3",c);$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts;$("#pFb").checked=!!c.facebook;delete $("#pFb").dataset.t}};
 $("#pFb").onchange=()=>{$("#pFb").dataset.t=1};
 async function bridgeGet(url){const r=await fetch(`${BRIDGE}/audio?url=${encodeURIComponent(url)}`);if(!r.ok)throw new Error(await r.text()||"bridge error");
   const name=(r.headers.get("X-Filename")||"audio.m4a");return new File([await r.blob()],name)}
@@ -409,10 +445,11 @@ $("#qBridge").onclick=e=>busy(e.target,async()=>{const ids=new Set(mine().map(c=
 /* channels */
 window.setAuto=(id,on)=>busy(null,async()=>{await mutate("fleet/channels.json",[],cs=>{const c=cs.find(x=>x.id===id);if(c)c.autopilot=on},`autopilot ${on?"on":"off"} ${id}`);load()});
 window.editC=id=>{const c=D.channels.find(x=>x.id===id);$("#cFormTitle").textContent="Edit channel";$("#cId").value=c.id;$("#cName").value=c.name;$("#cSpeaker").value=c.speaker||"";
-  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";$("#cLook").value=c.look||"";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";
+  $("#cRef").value=c.reference||"";$("#cSched").value=c.schedule;$("#cAspect").value=c.aspect||"16:9";$("#cCredit").value=c.credit||"";$("#cShorts").checked=!!c.shorts;$("#cOwner").value=c.owner||"";$("#cStyle").value=c.style||"viral";show3d("c3",$("#cStyle").value);if(IS3D(c.style))fill3d("c3",c);$("#cLook").value=c.look||"";$("#cSubject").value=c.subject||"";$("#cMusicNow").textContent=c.music?"Music saved: "+c.music.split("/").pop():"";
   $("#cFb").checked=!!c.facebook;$("#cFbFill").checked=c.fb_fill!==false;$("#cFbTime").value=String(utcToLocal(c.fb_minute??FB_DEFAULT_MIN));$("#cName").focus()};
 window.delC=id=>busy(null,async()=>{if(!confirm("Delete this channel and its queue?"))return;await mutate("fleet/channels.json",[],cs=>cs.filter(x=>x.id!==id),`delete channel ${id}`);
   await mutate("fleet/queue.json",[],q=>q.filter(x=>x.channel_id!==id),`clear queue of ${id}`);await delFile(`fleet/tokens/${id}.txt`,`remove YouTube login ${id}`);await delFile(`fleet/tokens/fb_${id}.txt`,`remove Facebook login ${id}`);load()});
+$("#cStyle").onchange=()=>show3d("c3",$("#cStyle").value);
 $("#cNew").onclick=()=>{$("#cFormTitle").textContent="Add channel";$("#cFb").checked=false;$("#cFbFill").checked=true;$("#cFbTime").value=String(utcToLocal(FB_DEFAULT_MIN));["#cId","#cName","#cSpeaker","#cRef","#cCredit","#cOwner"].forEach(s=>$(s).value="");$("#cAvatar").value=""};
 $("#cSave").onclick=e=>busy(e.target,async()=>{try{const id=$("#cId").value||rid();let avatar=null;
   if($("#cAvatar").files[0])avatar=await putFile(`assets/${id}.png`,$("#cAvatar").files[0],`avatar for ${id}`);
@@ -421,6 +458,7 @@ $("#cSave").onclick=e=>busy(e.target,async()=>{try{const id=$("#cId").value||rid
     Object.assign(c,{name:$("#cName").value.trim()||"My channel",speaker:$("#cSpeaker").value.trim(),reference:$("#cRef").value.trim(),schedule:$("#cSched").value,
       aspect:$("#cAspect").value,credit:$("#cCredit").value.trim(),shorts:$("#cShorts").checked,owner:$("#cOwner").value.trim().toLowerCase()||S.user,style:$("#cStyle").value,look:$("#cLook").value,subject:$("#cSubject").value.trim(),
       facebook:$("#cFb").checked,fb_fill:$("#cFbFill").checked,fb_minute:localToUtc(+$("#cFbTime").value)});
+    if(IS3D(c.style)){["res","fps","theme","speed","camera","light","count","stars","background","music","shorts3d","scenes","minutes"].forEach(k=>delete c[k]);Object.assign(c,read3d("c3"))}
     if(avatar){c.avatar=avatar;c.avv=Date.now()}if(music)c.music=music;},`save channel ${id}`);$("#cId").value=id;msg("#cMsg","Saved.");load()}catch(err){msg("#cMsg",err.message,1)}});
 
 /* Google sign-in -> refresh token -> encrypted GitHub secret YT_TOKEN_<CHANNEL> */

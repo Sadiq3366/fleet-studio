@@ -122,3 +122,45 @@ NOTE: in a public repo everyone can see files in inbox/, assets/ and fleet/
 (audio waits there until it is processed, then it is deleted). Keys and
 YouTube tokens are GitHub secrets and are never visible.
 Only use reference channels whose owner gave you written permission.
+
+SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key needed)
+  Every video is new: 8-10 minutes, about 15-20 simulations in one video, each with a hook line on top,
+  a live counter at the bottom, a big banner at the goal and a note on every bounce (all sound is generated).
+  13 kinds, every one with random colours/sizes/counts/rules from a new seed:
+    split (every bounce doubles / triples / x next number), grow (string art / shrink ball + grow wall),
+    poly (triangle -> circle), rings (escape spinning rings), press (hydraulic press splits balls into 3),
+    sand (rainbow sand: hourglass / jar / funnel), galton (bell curve), war (colours paint the arena),
+    eater (one ball eats 400-1200), blades (balls vs spinning blades), bricks (+1 ball per brick),
+    pendulum (pendulum wave back in sync), spin (balls escape a spinning polygon through a small door)
+  Title like "18 Most Satisfying Physics Simulations (One Ball Becomes 6,561)" with the real final number,
+  description with chapters, tags, thumbnail from the climax frame, 2 vertical Shorts (same sims, 9:16).
+  Website: Channels -> Channel style "Satisfying physics simulations" -> Autopilot ON
+           (the autopilot queues a new video by itself whenever none is waiting), or
+           Produce -> Video style "Satisfying physics simulations" -> optional length -> Produce now.
+  Test: Produce tab -> Test -> Style "Satisfying simulations" (1.5 min sample in the run's Artifacts).
+  On your PC: tools\Make-Sims-Video.bat  (or: python runner\sims\make.py --minutes 9)
+  Cloud time: about 20-40 minutes for a 9-minute 1080p60 video.
+
+3D CATEGORIES: MARBLE RUN + SPACE & UNIVERSE (styles "marble" and "space" - Blender, no AI key needed)
+  Marble Run: realistic 3D marble races (8-14 glossy / glass / metal / swirl marbles) on a new random track every
+    race: spirals, loops, waves, drops, bridges, tunnels, boosters, peg fields, finish arch. Real physics
+    (rolling, banking in curves, collisions). Themes: wooden garden, neon night, crystal studio, candy land,
+    chrome tower, desert canyon. Live leaderboard, 3-2-1-GO, progress bar, winner banner + podium.
+    Sound: glass clacks, rolling, chimes, countdown, crowd cheer + generated race music.
+  Space & Universe: solar systems, alien planets (gas / rocky / ocean / lava / ice, rings, moons, clouds,
+    atmosphere glow), black holes (animated accretion disk + lensed ring), spiral galaxies (150,000 stars),
+    nebula fly-throughs, asteroid belts. Captions, cinematic cameras, bloom + vignette, ambient generated music.
+  Every video is new (new seed -> new tracks / scenes / colours / cameras / music). Title, description with
+  chapters, tags, thumbnail and vertical Shorts are made automatically.
+  Website settings (Produce form and Channel form, when the style is 3D): length, resolution (720p / 1080p / 4K),
+    30 or 60 fps, theme / colours, background, animation speed, camera, lighting, object count, music on/off,
+    Shorts per video, space scene types.
+  How it renders on GitHub: "Cloud Production" starts the workflow "3D Render" (render3d.yml):
+    plan (physics, scenes) -> up to 20 free machines render chunks of frames at once (Blender Cycles) ->
+    finish joins, adds sound, uploads like every other video. The item shows "rendering" meanwhile.
+    1080p 30 fps 8-10 min: several hours. 4K or 60 fps: about 4x / 2x longer.
+    The repository must stay PUBLIC (free unlimited Actions minutes; a private repo would use up its minutes).
+  Test: Produce tab -> Test -> Style "3D Marble Run" or "3D Space" (a short sample, see the "3D Render" run).
+    Or GitHub -> Actions -> "3D Render" -> Run workflow (item: test, style: marble|space, minutes: 0.6).
+  On your PC: tools\Make-3D-Video.bat marble 2     (downloads portable Blender once; renders with the
+    graphics card - a laptop needs hours for long videos)

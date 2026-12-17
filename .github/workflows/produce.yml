@@ -9,7 +9,7 @@ on:
       handle:  { description: "reference channel @handle (import)", default: "" }
       title:   { description: "label for the run list", default: "" }
       voice:   { description: "voice for test mode", default: "" }
-      style:   { description: "viral | documentary (test mode)", default: "" }
+      style:   { description: "viral | documentary | sims | marble | space (test mode)", default: "" }
       subject: { description: "documentary subject (test mode)", default: "" }
   schedule:
     - cron: "17 */2 * * *"          # autopilot every 2 hours

@@ -1,0 +1,335 @@
+"""Neon drawing on black with OpenCV: glow, anti-aliased shapes, hook text with coloured keywords, live counters.
+
+Markup for text:  "Every bounce *DOUBLES* it"  -> *word* uses the accent colour
+                  "{#ff4060}RED{} vs {#40a0ff}BLUE{}"  -> explicit colours
+"""
+import colorsys
+import os
+import re
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHIFT = 4
+ONE = 1 << SHIFT
+
+FONT_PATHS = [os.path.join(HERE, "Anton-Regular.ttf"), "C:/Windows/Fonts/impact.ttf", "C:/Windows/Fonts/arialbd.ttf",
+              "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+
+
+def font_path():
+    for p in FONT_PATHS:
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+_FONTS = {}
+
+
+def font(size):
+    if size not in _FONTS:
+        p = font_path()
+        _FONTS[size] = ImageFont.truetype(p, size) if p else ImageFont.load_default()
+    return _FONTS[size]
+
+
+def hsv(h, s=0.85, v=1.0):
+    r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
+    return (int(r * 255), int(g * 255), int(b * 255))
+
+
+def hsv_arr(h, s=0.85, v=1.0):
+    """vectorised hsv -> uint8 rgb (n, 3)"""
+    h = (np.asarray(h, np.float64) % 1.0) * 6
+    i = np.floor(h).astype(int) % 6
+    f = h - np.floor(h)
+    p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    vv = np.full_like(h, v)
+    r = np.choose(i, [vv, q, p, p, t, vv])
+    g = np.choose(i, [t, vv, vv, q, p, p])
+    b = np.choose(i, [p, p, t, vv, vv, q])
+    return (np.stack([r, g, b], 1) * 255).astype(np.uint8)
+
+
+def hexcol(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+NEON = [(255, 60, 90), (40, 220, 255), (255, 210, 40), (120, 255, 90), (190, 90, 255), (255, 130, 40),
+        (255, 80, 200), (60, 140, 255)]
+
+
+class Layout:
+    def __init__(self, W, H, cx, cy, s, hook_y, hook_size, counter_y, counter_size, maxw):
+        self.W, self.H, self.cx, self.cy, self.s = W, H, cx, cy, s
+        self.hook_y, self.hook_size, self.counter_y, self.counter_size, self.maxw = hook_y, hook_size, counter_y, counter_size, maxw
+
+
+LAYOUTS = {
+    "16:9": Layout(1920, 1080, 960, 560, 1.0, 78, 60, 1022, 56, 1500),
+    "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 74, 1620, 80, 980),
+    "thumb": Layout(1280, 720, 640, 372, 0.66, 0, 0, 0, 0, 1200),
+}
+
+
+def parse(markup, base=(255, 255, 255), accent=(255, 214, 40)):
+    """-> list of (text, colour)"""
+    out = []
+    for tok in re.split(r"(\{#[0-9a-fA-F]{6}\}.*?\{\}|\*[^*]+\*)", markup):
+        if not tok:
+            continue
+        if tok.startswith("{#"):
+            out.append((tok[9:-2], hexcol(tok[2:8])))
+        elif tok.startswith("*") and tok.endswith("*") and len(tok) > 1:
+            out.append((tok[1:-1], accent))
+        else:
+            out.append((tok, base))
+    return out
+
+
+_TEXT = {}
+
+
+def text_image(markup, size, maxw, accent=(255, 214, 40), stroke=None):
+    """RGBA numpy image of (possibly multi-line, word-wrapped) markup, black outline. Cached."""
+    key = (markup, size, maxw, accent)
+    if key in _TEXT:
+        return _TEXT[key]
+    f = font(size)
+    stroke = stroke if stroke is not None else max(2, size // 12)
+    lines, cur, curw = [], [], 0
+    space = f.getlength(" ")
+    for para in markup.split("\n"):
+        words = []
+        for txt, col in parse(para, accent=accent):
+            for w in re.split(r"( )", txt):
+                if w == " ":
+                    words.append((None, col))
+                elif w:
+                    words.append((w, col))
+        cur, curw = [], 0
+        for w, col in words:
+            if w is None:
+                if cur:
+                    cur.append((" ", col))
+                    curw += space
+                continue
+            wl = f.getlength(w)
+            if curw + wl > maxw and cur:
+                while cur and cur[-1][0] == " ":
+                    curw -= space
+                    cur.pop()
+                lines.append((cur, curw))
+                cur, curw = [], 0
+            cur.append((w, col))
+            curw += wl
+        lines.append((cur, curw))
+    asc, desc = f.getmetrics()
+    lh = asc + desc
+    W = int(max([w for _, w in lines] + [1]) + stroke * 2 + 4)
+    H = int(lh * len(lines) + stroke * 2 + 4)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    y = stroke + 2
+    for parts, lw in lines:
+        x = (W - lw) / 2
+        for w, col in parts:
+            d.text((x, y), w, font=f, fill=col + (255,), stroke_width=stroke, stroke_fill=(0, 0, 0, 255))
+            x += f.getlength(w)
+        y += lh
+    arr = np.asarray(im)
+    if len(_TEXT) > 600:
+        _TEXT.clear()
+    _TEXT[key] = arr
+    return arr
+
+
+def blit(dst, src, x, y, alpha=1.0, scale=1.0):
+    """alpha blend RGBA src with its top-left at (x, y) (clipped)."""
+    if scale != 1.0:
+        h, w = src.shape[:2]
+        src = cv2.resize(src, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_LINEAR)
+    h, w = src.shape[:2]
+    H, W = dst.shape[:2]
+    x0, y0 = max(0, x), max(0, y)
+    x1, y1 = min(W, x + w), min(H, y + h)
+    if x1 <= x0 or y1 <= y0:
+        return
+    s = src[y0 - y:y1 - y, x0 - x:x1 - x]
+    a = s[..., 3:4].astype(np.float32) * (alpha / 255.0)
+    region = dst[y0:y1, x0:x1].astype(np.float32)
+    dst[y0:y1, x0:x1] = (region * (1 - a) + s[..., :3].astype(np.float32) * a).astype(np.uint8)
+
+
+class Canvas:
+    def __init__(self, aspect="16:9", bg=(7, 7, 12), watermark=""):
+        self.L = LAYOUTS[aspect]
+        L = self.L
+        self.aspect = aspect
+        yy, xx = np.mgrid[0:L.H, 0:L.W].astype(np.float32)
+        d = np.hypot((xx - L.cx) / L.W, (yy - L.cy) / L.H)
+        glow = np.clip(1.0 - d * 1.6, 0, 1)[..., None]
+        base = np.array(bg, np.float32)
+        self.bg = np.clip(base * (0.55 + 0.9 * glow), 0, 255).astype(np.uint8)
+        self.img = self.bg.copy()
+        self.watermark = watermark
+
+    # -------------------------------------------------- transforms
+    def P(self, x, y):
+        L = self.L
+        return int(round((L.cx + x * L.s) * ONE)), int(round((L.cy + y * L.s) * ONE))
+
+    def Ps(self, pts):
+        L = self.L
+        pts = np.asarray(pts, np.float64)
+        return np.round(np.stack([(L.cx + pts[:, 0] * L.s) * ONE, (L.cy + pts[:, 1] * L.s) * ONE], 1)).astype(np.int32)
+
+    def S(self, r):
+        return r * self.L.s
+
+    def begin(self):
+        np.copyto(self.img, self.bg)
+        if self.watermark:
+            t = text_image(self.watermark, int(26 * self.L.s), 900)
+            blit(self.img, t, int(self.L.cx - t.shape[1] / 2), int(self.L.cy - t.shape[0] / 2), alpha=0.10)
+
+    # -------------------------------------------------- shapes
+    def circle(self, p, r, col, thick=-1):
+        x, y = self.P(*p)
+        rr = int(round(self.S(r) * ONE))
+        if rr <= 0:
+            return
+        t = -1 if thick < 0 else max(1, int(round(self.S(thick))))
+        cv2.circle(self.img, (x, y), rr, tuple(int(c) for c in col), t, cv2.LINE_AA, SHIFT)
+
+    def circles(self, X, R, COL, outline=None):
+        """many balls; tiny ones are stamped as pixels (fast for 40k)."""
+        if not len(R):
+            return
+        L = self.L
+        px = L.cx + X[:, 0] * L.s
+        py = L.cy + X[:, 1] * L.s
+        rs = R * L.s
+        small = rs < 1.6
+        if small.any():
+            xi, yi = px[small].astype(np.int32), py[small].astype(np.int32)
+            ok = (xi >= 1) & (yi >= 1) & (xi < L.W - 1) & (yi < L.H - 1)
+            xi, yi, cc = xi[ok], yi[ok], COL[small][ok]
+            self.img[yi, xi] = cc
+            self.img[yi, xi + 1] = cc
+            self.img[yi + 1, xi] = cc
+            self.img[yi + 1, xi + 1] = cc
+        big = np.nonzero(~small)[0]
+        if len(big):
+            X16 = np.round(px[big] * ONE).astype(np.int64)
+            Y16 = np.round(py[big] * ONE).astype(np.int64)
+            R16 = np.round(rs[big] * ONE).astype(np.int64)
+            cols = COL[big].tolist()
+            img = self.img
+            aa = cv2.LINE_AA if len(big) < 6000 else cv2.LINE_8
+            for k in range(len(big)):
+                cv2.circle(img, (int(X16[k]), int(Y16[k])), int(R16[k]), cols[k], -1, aa, SHIFT)
+            if outline is not None:
+                oc = tuple(int(c) for c in outline)
+                for k in range(len(big)):
+                    if R16[k] > 5 * ONE:
+                        cv2.circle(img, (int(X16[k]), int(Y16[k])), int(R16[k]), oc, 1, cv2.LINE_AA, SHIFT)
+
+    def line(self, a, b, col, thick=2):
+        cv2.line(self.img, self.P(*a), self.P(*b), tuple(int(c) for c in col), max(1, int(round(self.S(thick)))),
+                 cv2.LINE_AA, SHIFT)
+
+    def lines(self, A, B, COL, thick=1):
+        pa, pb = self.Ps(A), self.Ps(B)
+        t = max(1, int(round(self.S(thick))))
+        cols = np.asarray(COL).tolist()
+        for k in range(len(pa)):
+            cv2.line(self.img, (int(pa[k, 0]), int(pa[k, 1])), (int(pb[k, 0]), int(pb[k, 1])), cols[k], t, cv2.LINE_AA, SHIFT)
+
+    def poly(self, pts, col, thick=3, closed=True, fill=False):
+        p = self.Ps(pts).reshape(-1, 1, 2)
+        c = tuple(int(x) for x in col)
+        if fill:
+            cv2.fillPoly(self.img, [p], c, cv2.LINE_AA, SHIFT)
+        else:
+            cv2.polylines(self.img, [p], closed, c, max(1, int(round(self.S(thick)))), cv2.LINE_AA, SHIFT)
+
+    def arc(self, c, R, a0, a1, col, thick=6):
+        """arc from angle a0 to a1 (radians, a1 > a0)."""
+        x, y = self.P(*c)
+        rr = int(round(self.S(R) * ONE))
+        cv2.ellipse(self.img, (x, y), (rr, rr), 0, np.degrees(a0), np.degrees(a1), tuple(int(v) for v in col),
+                    max(1, int(round(self.S(thick)))), cv2.LINE_AA, SHIFT)
+
+    def rect(self, x0, y0, x1, y1, col, thick=-1):
+        a, b = self.P(x0, y0), self.P(x1, y1)
+        t = -1 if thick < 0 else max(1, int(round(self.S(thick))))
+        cv2.rectangle(self.img, a, b, tuple(int(c) for c in col), t, cv2.LINE_AA, SHIFT)
+
+    def trail(self, pts, col, thick=3, fade=True):
+        if len(pts) < 2:
+            return
+        p = self.Ps(pts)
+        n = len(p)
+        col = np.asarray(col, np.float32)
+        t = max(1, int(round(self.S(thick))))
+        for k in range(1, n):
+            f = k / n if fade else 1
+            c = tuple(int(v) for v in col * f)
+            cv2.line(self.img, (int(p[k - 1, 0]), int(p[k - 1, 1])), (int(p[k, 0]), int(p[k, 1])), c, t, cv2.LINE_AA, SHIFT)
+
+    def grid(self, colors, x0, y0, size):
+        """colours (n, m, 3) drawn as cells into the square from world (x0, y0) with world size."""
+        L = self.L
+        X0, Y0 = int(round(L.cx + x0 * L.s)), int(round(L.cy + y0 * L.s))
+        S = int(round(size * L.s))
+        im = cv2.resize(colors.astype(np.uint8), (S, S), interpolation=cv2.INTER_NEAREST)
+        self.img[Y0:Y0 + S, X0:X0 + S] = im
+
+    def label(self, txt, p, size, col=(255, 255, 255)):
+        """small number/label centred on a world point (brick hit points, ball numbers)."""
+        t = text_image(f"{{#{col[0]:02x}{col[1]:02x}{col[2]:02x}}}{txt}{{}}", max(8, int(size * self.L.s)), 4000,
+                       stroke=max(1, int(size * self.L.s) // 10))
+        x, y = self.P(*p)
+        blit(self.img, t, x // ONE - t.shape[1] // 2, y // ONE - t.shape[0] // 2)
+
+    # -------------------------------------------------- post / UI
+    def glow(self, gain=0.9, sigma=7):
+        L = self.L
+        small = cv2.resize(self.img, (L.W // 4, L.H // 4), interpolation=cv2.INTER_AREA)
+        small = cv2.GaussianBlur(small, (0, 0), sigma)
+        big = cv2.resize(small, (L.W, L.H), interpolation=cv2.INTER_LINEAR)
+        cv2.addWeighted(self.img, 1.0, big, gain, 0, dst=self.img)
+
+    def hook(self, markup, accent):
+        L = self.L
+        t = text_image(markup, L.hook_size, L.maxw, accent)
+        blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.hook_y - t.shape[0] // 2)
+
+    def counter(self, markup, accent):
+        L = self.L
+        t = text_image(markup, L.counter_size, L.maxw, accent)
+        blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.counter_y - t.shape[0] // 2)
+
+    def banner(self, markup, accent, age):
+        """big centred text that pops in (scale overshoot) when the sim reaches its goal."""
+        L = self.L
+        k = min(1.0, age / 0.25)
+        scale = 0.4 + 0.6 * k + 0.12 * np.sin(min(age, 0.5) / 0.5 * np.pi)
+        t = text_image(markup, int(L.hook_size * 1.35), L.maxw, accent)
+        if scale != 1.0:
+            t = cv2.resize(t, (max(1, int(t.shape[1] * scale)), max(1, int(t.shape[0] * scale))))
+        blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.cy - t.shape[0] // 2, alpha=min(1.0, age / 0.15))
+
+    def corner(self, txt):
+        L = self.L
+        t = text_image(txt, int(L.counter_size * 0.6), 600)
+        blit(self.img, t, 30, 24, alpha=0.75)
+
+    def fade(self, k):
+        if k < 1:
+            np.multiply(self.img, max(0.0, k), out=self.img, casting="unsafe")
