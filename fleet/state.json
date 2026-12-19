@@ -82,7 +82,8 @@
     "2027-01-21T10:23:00+00:00",
     "2027-01-24T10:23:00+00:00"
    ]
-  }
+  },
+  "f1b495cc2a05": {}
  },
  "items": {
   "e6df1f4602ab": {
@@ -5098,6 +5099,18 @@
     "  uploading short_2.mp4 (33 MB)",
     "  upload 50%",
     "  uploaded https://youtu.be/WL0ss9qBibs (public at 2027-01-26 10:23 UTC)"
+   ]
+  },
+  "4675dc6c8caf": {
+   "status": "error",
+   "run": "50469230763",
+   "started": "2026-12-19T09:13:11+00:00",
+   "error": "slice indices must be integers or None or have an __index__ method",
+   "finished": "2026-12-19T10:07:39+00:00",
+   "retry_at": null,
+   "log": [
+    "== sims: seed 1804957072, target 9.2 min, 3840x2160 60 fps, 4 parallel renders",
+    "  rendering 17 clips: war, sand, fill, destroy, domino, rings, pendulum, press, bricks, eater, press, grow, sand, blades, domino, spin, destroy"
    ]
   }
  }
