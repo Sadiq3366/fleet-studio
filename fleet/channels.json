@@ -72,7 +72,7 @@
  },
  {
   "id": "f1b495cc2a05",
-  "autopilot": false,
+  "autopilot": true,
   "name": "Satisfy Motion",
   "speaker": "",
   "reference": "",
