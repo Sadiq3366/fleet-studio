@@ -84,9 +84,10 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2026-12-19T11:28:00+00:00",
+   "last_slot": "2026-12-22T11:28:00+00:00",
    "slots": [
-    "2026-12-19T11:28:00+00:00"
+    "2026-12-19T11:28:00+00:00",
+    "2026-12-22T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-20",
@@ -94,7 +95,13 @@
     "2026-12-22",
     "2026-12-23",
     "2026-12-24",
-    "2026-12-25"
+    "2026-12-25",
+    "2026-12-26",
+    "2026-12-27",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30",
+    "2026-12-31"
    ]
   }
  },
@@ -5266,6 +5273,148 @@
     "  facebook fact card: scheduled Wed 23 Dec 17:00 UTC (id 1172492845531340)",
     "  facebook Reel 2: scheduled Thu 24 Dec 17:00 UTC (id 1828226084898849)",
     "  facebook question post: scheduled Fri 25 Dec 17:00 UTC (id 1172493005531324)"
+   ]
+  },
+  "3bc0ec1309a5": {
+   "status": "done",
+   "run": "50487708244",
+   "started": "2026-12-19T12:33:37+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "KcLYHHevCjs",
+     "publish": "2026-12-22T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Dffplu_-tEA",
+     "publish": "2026-12-23T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "o7luLx9vZYM",
+     "publish": "2026-12-24T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "KcLYHHevCjs",
+    "youtube_public": "2026-12-22T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2026-12-26T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "What happens when a 1,312-block pyramid meets pure 2D physics?\nEvery bounce in these 17 simulations generates its own note, creating hypnotic visual music.\nWhich of the 17 experiments was the most satisfying to watch?\n\n# #p #h",
+      "title": "17 Hypnotic Physics Simulations Coded From Scratch",
+      "id": "1719025636261464",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2026-12-27T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "A 1,312-block pyramid collapsed entirely by custom code and real-time physics.\n17 simulations designed to test motion, sound, and destruction.\nFull story on our page.\n\n# #p #h",
+      "id": "1172614495519175",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel1",
+      "at": "2026-12-28T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Watch 1,312 blocks collapse in pure 2D physics harmony.\n\n# #p #h",
+      "id": "1007759855350296",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2026-12-29T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Pure code combined with procedural sound. Did the audio make the destruction more satisfying to watch?\n\n# #p #h",
+      "id": "1172614675519157",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel2",
+      "at": "2026-12-30T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Every bounce triggers a musical note. Can you guess the final count before it appears?\n\n# #p #h",
+      "id": "1731810551895378",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2026-12-31T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Drop your best guess in the comments below!\n\n# #p #h",
+      "id": "1172614882185803",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     }
+    ],
+    "comment": "Watch the full video on YouTube:",
+    "card_texts": {
+     "fact": "Every simulation was coded from scratch using real 2D physics, with every bounce generating its own musical note.",
+     "question": "How long can a 1,312-block pyramid survive against physics?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-19T13:27:11+00:00",
+   "title": "17 Most Relaxing 2D Physics Simulations (Destroying a 1,312 Block Pyramid)",
+   "log": [
+    "== vertical Shorts",
+    "  clip 2/2 rings: 40.5s (render 434.9s)",
+    "  clip 1/2 destroy: 36.8s (render 446.2s)",
+    "  title: 17 Most Relaxing 2D Physics Simulations (Destroying a 1,312 Block Pyramid)",
+    "  title: 17 Most Relaxing 2D Physics Simulations (Destroying a 1,312 Block Pyramid)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (730 MB)",
+    "  upload 2%",
+    "  upload 13%",
+    "  upload 25%",
+    "  upload 36%",
+    "  upload 48%",
+    "  upload 59%",
+    "  upload 71%",
+    "  upload 82%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/KcLYHHevCjs (public at 2026-12-22 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (30 MB)",
+    "  upload 56%",
+    "  uploaded https://youtu.be/Dffplu_-tEA (public at 2026-12-23 11:28 UTC)",
+    "  uploading short_2.mp4 (38 MB)",
+    "  upload 43%",
+    "  upload 87%",
+    "  uploaded https://youtu.be/o7luLx9vZYM (public at 2026-12-24 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Sat 26 Dec, image post Sun 27 Dec, Reel 1 Mon 28 Dec, fact card Tue 29 Dec, Reel 2 Wed 30 Dec, question post Thu 31 Dec",
+    "  uploading main video to Facebook (730 MB)",
+    "  facebook upload 10%",
+    "  facebook upload 30%",
+    "  facebook upload 50%",
+    "  facebook upload 70%",
+    "  facebook upload 90%",
+    "  facebook main video: scheduled Sat 26 Dec 17:00 UTC (id 1719025636261464)",
+    "  facebook image post: scheduled Sun 27 Dec 17:00 UTC (id 1172614495519175)",
+    "  facebook Reel 1: scheduled Mon 28 Dec 17:00 UTC (id 1007759855350296)",
+    "  facebook fact card: scheduled Tue 29 Dec 17:00 UTC (id 1172614675519157)",
+    "  facebook Reel 2: scheduled Wed 30 Dec 17:00 UTC (id 1731810551895378)",
+    "  facebook question post: scheduled Thu 31 Dec 17:00 UTC (id 1172614882185803)"
    ]
   }
  }
