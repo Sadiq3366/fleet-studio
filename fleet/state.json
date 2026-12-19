@@ -83,7 +83,20 @@
     "2027-01-24T10:23:00+00:00"
    ]
   },
-  "f1b495cc2a05": {}
+  "f1b495cc2a05": {
+   "last_slot": "2026-12-19T11:28:00+00:00",
+   "slots": [
+    "2026-12-19T11:28:00+00:00"
+   ],
+   "fb_days": [
+    "2026-12-20",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-23",
+    "2026-12-24",
+    "2026-12-25"
+   ]
+  }
  },
  "items": {
   "e6df1f4602ab": {
@@ -5111,6 +5124,148 @@
    "log": [
     "== sims: seed 1804957072, target 9.2 min, 3840x2160 60 fps, 4 parallel renders",
     "  rendering 17 clips: war, sand, fill, destroy, domino, rings, pendulum, press, bricks, eater, press, grow, sand, blades, domino, spin, destroy"
+   ]
+  },
+  "0cbd55f371dd": {
+   "status": "done",
+   "run": "50477031185",
+   "started": "2026-12-19T10:38:19+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "KVVqF3ctJ10",
+     "publish": "2026-12-19T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "-cppIxqbsyQ",
+     "publish": "2026-12-20T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "HGOhdAFlvB4",
+     "publish": "2026-12-21T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "KVVqF3ctJ10",
+    "youtube_public": "2026-12-19T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2026-12-20T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "What happens when 623 dominoes, spinning rings, and 2D physics combine?\nEvery single bounce in these coded simulations generates a musical note to create hypnotic audio-visual patterns.\nCan you guess the final count before it appears?\n\n# #s #a",
+      "title": "17 Satisfying Physics Simulations Where Every Bounce Makes Sound",
+      "id": "1199958772562165",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2026-12-21T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Can a single ball escape 10 spinning rings using real 2D physics?\nWatch 17 oddly satisfying visual experiments built entirely with code.\nFull story on our page\n\n# #s #a",
+      "id": "1172492652198026",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel1",
+      "at": "2026-12-22T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Can one ball escape 10 spinning rings? Watch what happens when 2D physics takes over.\n\n# #s #a",
+      "id": "1021139787219381",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2026-12-23T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "These math-based visuals turn physical algorithms into relaxing soundscapes. Which pattern did you find most satisfying?\n\n# #s #a",
+      "id": "1172492845531340",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel2",
+      "at": "2026-12-24T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "623 dominoes falling in perfect harmony. Turn the sound on and relax.\n\n# #s #a",
+      "id": "1828226084898849",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2026-12-25T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Let us know your guess in the comments!\n\n# #s #a",
+      "id": "1172493005531324",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "Every simulation is coded from scratch with real 2D physics, where every single bounce generates a musical note.",
+     "question": "How many grains of sand do you think can fit in the hourglass?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-19T11:01:50+00:00",
+   "title": "17 Most Satisfying Simulations (623 Dominoes Falling)",
+   "log": [
+    "  clip 16/17 domino: 26.2s (render 196.4s)",
+    "  clip 17/17 sand: 32.4s (render 175.3s)",
+    "== joining the clips",
+    "  video: 17 simulations, 9.6 min",
+    "== vertical Shorts",
+    "  clip 2/2 press: 24.7s (render 95.2s)",
+    "  clip 1/2 domino: 26.2s (render 121.8s)",
+    "  title: 17 Most Satisfying Simulations (623 Dominoes Falling)",
+    "  title: 17 Most Satisfying Simulations (623 Dominoes Falling)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (381 MB)",
+    "  upload 4%",
+    "  upload 17%",
+    "  upload 30%",
+    "  upload 44%",
+    "  upload 57%",
+    "  upload 70%",
+    "  upload 83%",
+    "  upload 96%",
+    "  uploaded https://youtu.be/KVVqF3ctJ10 (public at 2026-12-19 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (6 MB)",
+    "  uploaded https://youtu.be/-cppIxqbsyQ (public at 2026-12-20 11:28 UTC)",
+    "  uploading short_2.mp4 (8 MB)",
+    "  uploaded https://youtu.be/HGOhdAFlvB4 (public at 2026-12-21 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Sun 20 Dec, image post Mon 21 Dec, Reel 1 Tue 22 Dec, fact card Wed 23 Dec, Reel 2 Thu 24 Dec, question post Fri 25 Dec",
+    "  uploading main video to Facebook (381 MB)",
+    "  facebook upload 11%",
+    "  facebook upload 31%",
+    "  facebook upload 51%",
+    "  facebook upload 71%",
+    "  facebook upload 91%",
+    "  facebook main video: scheduled Sun 20 Dec 17:00 UTC (id 1199958772562165)",
+    "  facebook image post: scheduled Mon 21 Dec 17:00 UTC (id 1172492652198026)",
+    "  facebook Reel 1: scheduled Tue 22 Dec 17:00 UTC (id 1021139787219381)",
+    "  facebook fact card: scheduled Wed 23 Dec 17:00 UTC (id 1172492845531340)",
+    "  facebook Reel 2: scheduled Thu 24 Dec 17:00 UTC (id 1828226084898849)",
+    "  facebook question post: scheduled Fri 25 Dec 17:00 UTC (id 1172493005531324)"
    ]
   }
  }
