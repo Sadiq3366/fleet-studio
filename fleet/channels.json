@@ -69,5 +69,25 @@
   "fb_minute": 1140,
   "avatar": "assets/a5e24e5dfa71.png",
   "avv": 1797669328340
+ },
+ {
+  "id": "f1b495cc2a05",
+  "autopilot": false,
+  "name": "Satisfy Motion",
+  "speaker": "",
+  "reference": "",
+  "schedule": "auto72",
+  "aspect": "16:9",
+  "credit": "",
+  "shorts": true,
+  "owner": "sadiqali",
+  "style": "viral",
+  "look": "",
+  "subject": "",
+  "facebook": false,
+  "fb_fill": true,
+  "fb_minute": 1020,
+  "avatar": "assets/f1b495cc2a05.png",
+  "avv": 1797669437086
  }
 ]
