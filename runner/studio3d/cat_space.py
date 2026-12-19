@@ -36,24 +36,28 @@ def audio(clip, work, music=True):
 
 
 def theme_cycle(rng, opts):
-    """a different scene type each time (shuffled), black holes and galaxies first when possible."""
+    """a different scene every time, black holes and galaxies first when possible. Planets come back as another world
+    (gas, rock, ocean, lava, ice). Ends when everything was used: nothing repeats inside a video."""
     kinds = [k for k in (opts.get("scenes") or SP.SCENES) if k in SP.SCENES] or SP.SCENES
     if opts.get("kind") in SP.SCENES:
         kinds = [opts["kind"]]
-    first = True
-    while True:
-        order = list(kinds)
-        rng.shuffle(order)
-        if first:
-            order.sort(key=lambda k: k not in ("blackhole", "galaxy"))
-            first = False
-        for k in order:
-            yield {"kind": k}
+    pals = list(SP.PALETTES)
+    rng.shuffle(pals)
+    worlds = sorted(set(SP.PLANET_KINDS))
+    rng.shuffle(worlds)
+    order = [k for k in kinds if k != "planet"]
+    rng.shuffle(order)
+    order.sort(key=lambda k: k not in ("blackhole", "galaxy"))
+    scenes = [{"kind": k} for k in order]
+    if "planet" in kinds:                                    # spread the planets between the other scenes
+        for i, w in enumerate(worlds):
+            scenes.insert(min(len(scenes), 1 + 2 * i), {"kind": "planet", "world": w})
+    for i, s in enumerate(scenes):
+        yield s if opts.get("theme") in SP.PALETTES else dict(s, theme=pals[i % len(pals)])
 
 
 def title(clips, rng):
-    star = next((c for c in clips if c["scene"]["kind"] == "blackhole"), None) or next(
-        (c for c in clips if c["scene"]["kind"] == "galaxy"), clips[0])
+    star = rng.choice([c for c in clips if c["scene"]["kind"] != "asteroids"] or clips)      # another headline every video
     detail = {"blackhole": "Black Hole Up Close", "galaxy": "Flying Over a Galaxy", "solar": "Alien Solar System",
               "planet": "Alien Worlds", "nebula": "Inside a Nebula", "asteroids": "Asteroid Belt Flythrough"}[star["scene"]["kind"]]
     adj = str(rng.choice(["Breathtaking", "Mind-Blowing", "Stunning", "Relaxing", "Epic"]))

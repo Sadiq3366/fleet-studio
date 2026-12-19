@@ -1,7 +1,7 @@
 """Original, fully synthesized soundtracks for the 3D categories (no samples, no copyright).
 
-marble: rolling rumble that follows the marbles' speed, glass clacks on collisions, chimes on pegs, rim knocks,
-        booster whooshes, countdown beeps, finish fanfare + crowd cheer, over an upbeat generated race loop.
+marble: smooth generated music (electric piano, pads, round bass) with quiet glass taps, chimes on pegs, a soft glide
+        on boosters, countdown and a finish chime. Nothing is made of noise, so there is no hiss.
 space:  slow evolving pads + sub drone + shimmering stars, whooshes on scene changes, deep booms for black holes.
 """
 import math
@@ -55,14 +55,13 @@ def clack(rng, strength):
     base = rng.uniform(2600, 4200)
     for ratio, g in ((1.0, 1.0), (2.32, 0.5), (3.9, 0.3), (5.4, 0.15)):
         y += g * np.sin(2 * np.pi * base * ratio * t + rng.uniform(0, 6)) * np.exp(-t * rng.uniform(60, 110))
-    y += 0.4 * rng.standard_normal(n) * np.exp(-t * 900)
-    return y * (0.25 + 0.75 * strength)
+    return _lp(y, 5200) * np.minimum(1, t / 0.0008) * (0.25 + 0.75 * strength)
 
 
 def knock(rng, strength):
     n = int(SR * 0.12)
     t = np.arange(n) / SR
-    y = np.sin(2 * np.pi * rng.uniform(180, 320) * t) * np.exp(-t * 45) + 0.3 * _lp(rng.standard_normal(n), 2000) * np.exp(-t * 80)
+    y = np.sin(2 * np.pi * rng.uniform(180, 320) * t) * np.exp(-t * 45)
     return y * (0.3 + 0.7 * strength)
 
 
@@ -76,19 +75,12 @@ def beep(f, dur=0.16):
     return (np.sin(2 * np.pi * f * t) + 0.3 * np.sin(4 * np.pi * f * t)) * np.minimum(1, t / 0.005) * np.minimum(1, (dur - t) / 0.03)
 
 
-def cheer(rng, dur=3.5):
-    """crowd: band-passed noise swell + many random claps."""
-    n = int(SR * dur)
+def swoop(rng):
+    """booster: a soft rising glide (tone, not noise)."""
+    n = int(SR * 0.5)
     t = np.arange(n) / SR
-    env = np.minimum(1, t / 0.35) * np.exp(-np.clip(t - 1.0, 0, None) * 1.1)
-    roar = _lp(_hp(rng.standard_normal(n), 400), 2600) * env * 0.5
-    claps = np.zeros(n)
-    m = int(SR * 0.012)
-    for _ in range(int(140 * dur)):
-        o = int(rng.uniform(0, 0.85) ** 1.6 * n)
-        if o + m < n:
-            claps[o:o + m] += _hp(rng.standard_normal(m), 900) * np.exp(-np.arange(m) / SR * 400) * rng.uniform(0.2, 0.6)
-    return roar + claps * env
+    f = rng.uniform(280, 340) * 2 ** (t / t[-1] * 1.2)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / t[-1]) ** 2
 
 
 # ---------------------------------------------------------------- music
@@ -96,19 +88,6 @@ def _kick(n=None):
     n = n or int(SR * 0.35)
     t = np.arange(n) / SR
     return np.sin(2 * np.pi * np.cumsum(45 + 110 * np.exp(-t * 30)) / SR) * np.exp(-t * 9)
-
-
-def _hat(rng, open_=False):
-    n = int(SR * (0.14 if open_ else 0.04))
-    t = np.arange(n) / SR
-    return _hp(rng.standard_normal(n), 7000) * np.exp(-t * (25 if open_ else 110)) * 0.5
-
-
-def _snare(rng):
-    n = int(SR * 0.22)
-    t = np.arange(n) / SR
-    return (0.6 * _lp(_hp(rng.standard_normal(n), 1500), 8000) * np.exp(-t * 18) +
-            0.4 * np.sin(2 * np.pi * 190 * t) * np.exp(-t * 25))
 
 
 def _saw(f, n, detune=0.0):
@@ -120,43 +99,60 @@ def _saw(f, n, detune=0.0):
     return y / 3
 
 
+def _keys(f, n):
+    """soft electric piano: a few pure partials with a slow decay (no noise, no hard attack)."""
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * f * t + 0.6 * np.sin(2 * np.pi * f * t) * np.exp(-t * 3)) * np.exp(-t * 1.6)
+    y += 0.18 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 3.5) + 0.05 * np.sin(2 * np.pi * 4 * f * t) * np.exp(-t * 7)
+    return y * np.minimum(1, t / 0.012) * np.minimum(1, (n - np.arange(n)) / (0.06 * SR))
+
+
+def _pad(f, n):
+    """warm string-like pad: slightly detuned sines, slow swell."""
+    t = np.arange(n) / SR
+    y = sum(g * np.sin(2 * np.pi * f * h * (1 + d) * t) for h, g in ((1, 1.0), (2, 0.25), (3, 0.08)) for d in (-0.0015, 0.0015))
+    return y / 2 * np.minimum(1, t / 0.9) * np.minimum(1, (n - np.arange(n)) / (1.1 * SR))
+
+
 def race_music(duration, rng):
-    """upbeat loop: kick/snare/hats, plucked bass, arpeggio over I-V-vi-IV (random key + tempo)."""
+    """smooth, warm groove: electric piano chords, pads, round bass, soft kick and a gentle melody. Everything is
+    made from clean tones - no hiss. Key, tempo, chords, rhythm and melody are different for every race."""
     n = int(duration * SR)
-    out = np.zeros((n + SR * 2, 2))
-    bpm = float(rng.uniform(112, 128))
-    beat = 60 / bpm
-    root = 45 + int(rng.integers(0, 10))
-    chords = [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]]
-    if rng.random() < 0.4:
-        chords = [[9, 12, 16], [5, 9, 12], [0, 4, 7], [7, 11, 14]]                   # vi-IV-I-V
-    kick, snare = _kick(), _snare(rng)
-    t, b = 0.0, 0
-    while t < duration:
-        bar, pos = divmod(b, 4)
-        ch = chords[bar % 4]
-        _add(out, kick, t, 0.55)
-        if pos in (1, 3):
-            _add(out, snare, t, 0.3, 0.05)
-        _add(out, _hat(rng), t + beat / 2, 0.22, 0.3)
-        _add(out, _hat(rng, pos == 3), t, 0.12, -0.3)
-        # bass (8ths)
-        for h in range(2):
-            m = root + ch[0] - 12 + (12 if (h == 1 and pos % 2) else 0)
-            k = int(beat / 2 * SR)
-            y = _lp(_saw(midi_hz(m), k, 0.003), 600) * _env(k, 0.004, 0.18)
-            _add(out, y, t + h * beat / 2, 0.28)
-        # arpeggio (16ths)
-        for q in range(4):
-            step = [0, 1, 2, 1, 2, 3, 2, 1][(pos * 4 + q) % 8]
-            m = root + 24 + ch[step % 3] + 12 * (step // 3)
-            k = int(beat / 4 * SR * 1.6)
-            y = _lp(_saw(midi_hz(m), k, 0.004), 3500) * _env(k, 0.003, 0.09)
-            _add(out, y, t + q * beat / 4, 0.07, 0.35 * (1 if q % 2 else -1))
-        t += beat
-        b += 1
+    out = np.zeros((n + SR * 6, 2))
+    beat = 60 / float(rng.uniform(92, 106))
+    root = 48 + int(rng.integers(-4, 6))
+    progs = [[(0, 4, 7, 11), (9, 12, 16, 19), (5, 9, 12, 16), (7, 11, 14, 17)],            # Imaj7 vi7 IVmaj7 V7
+             [(9, 12, 16, 19), (5, 9, 12, 16), (0, 4, 7, 11), (7, 11, 14, 16)],
+             [(5, 9, 12, 16), (7, 11, 14, 16), (4, 7, 11, 14), (9, 12, 16, 19)],
+             [(2, 5, 9, 12), (7, 11, 14, 17), (0, 4, 7, 11), (9, 12, 16, 19)]]
+    chords = progs[int(rng.integers(len(progs)))]
+    stabs = [(0.0, 1.5), (0.0, 2.5), (0.0, 1.5, 3.0), (0.0, 2.0)][int(rng.integers(4))]
+    penta = [0, 2, 4, 7, 9, 12, 14, 16]
+    motif = [(float(rng.choice([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5])), int(rng.integers(0, 8))) for _ in range(5)]
+    kick = _lp(_kick(int(SR * 0.3)), 180)
+    bar, i = 4 * beat, 0
+    while i * bar < duration:
+        t0, ch = i * bar, chords[i % 4]
+        for j, m in enumerate(ch):
+            _add(out, _pad(midi_hz(root + 12 + m), int((bar + 1.0) * SR)), t0, 0.05, (j - 1.5) * 0.4)
+            for s in stabs:
+                _add(out, _keys(midi_hz(root + 12 + m), int(beat * 2.2 * SR)), t0 + s * beat + 0.008 * j, 0.1, (j - 1.5) * 0.25)
+        for s, g in ((0.0, 1.0), (1.5, 0.6), (2.0, 0.85), (3.5, 0.5)):
+            k = int(beat * 0.95 * SR)
+            t = np.arange(k) / SR
+            f = midi_hz(root - 12 + ch[0] % 12 + (12 if s == 3.5 else 0))
+            y = (np.sin(2 * np.pi * f * t) + 0.2 * np.sin(4 * np.pi * f * t)) * np.minimum(1, t / 0.01) * np.exp(-t * 2.5)
+            _add(out, y * np.minimum(1, (k - np.arange(k)) / (0.03 * SR)), t0 + s * beat, 0.24 * g)
+        for s in (0, 2):
+            _add(out, kick, t0 + s * beat, 0.3)
+        if i % 4 != 3:                                       # melody rests every fourth bar
+            for s, d in motif:
+                d2 = (d + (i % 4)) % 8
+                _add(out, A.tone("kalimba", root + 24 + penta[d2]), t0 + s * beat, 0.075, 0.3 if d % 2 else -0.3)
+        i += 1
     out = out[:n]
-    fo = int(SR * 2.0)
+    fi, fo = int(SR * 0.6), int(min(n / 3, SR * 2.5))
+    out[:fi] *= np.linspace(0, 1, fi)[:, None]
     out[-fo:] *= np.linspace(1, 0, fo)[:, None]
     return out
 
@@ -225,46 +221,34 @@ def marble_track(sim, seed, duration=None, music=True):
     hold = sim["hold"] / fps
     # countdown
     for j in range(3):
-        _add(out, beep(660), hold * j / 3 + 0.05, 0.35)
-    _add(out, beep(1320, 0.4), hold, 0.4)
-    # rolling rumble from the marbles' speeds
-    pos = sim["pos"]
-    v = np.linalg.norm(np.diff(pos, axis=0), axis=2) * fps          # frames-1 x marbles
-    sp = np.r_[0, np.sqrt((v ** 2).mean(1))]
-    sp_s = np.interp(np.arange(n) / SR, np.arange(N) / fps, sp)[:n]
-    noise = rng.standard_normal(n)
-    rum = _lp(_hp(noise, 60), 420) * 2.2 + _lp(_hp(noise, 900), 2500) * 0.25
-    roll = rum * np.clip(sp_s / 6.0, 0, 1.2) ** 0.8
-    out[:n, 0] += roll * 0.5
-    out[:n, 1] += roll * 0.5
+        _add(out, beep(523), hold * j / 3 + 0.05, 0.2)
+    _add(out, beep(1046, 0.4), hold, 0.22)
     mel = A.Melody(rng)
     last = {}
     for t, kind, g, i, x in sim["events"]:
         if t >= duration:
             continue
-        key = (kind, int(t / 0.025))
-        if last.get(key, 0) >= (3 if kind == "clack" else 2):
+        key = (kind, int(t / {"clack": 0.12, "rim": 0.2, "boost": 1.5}.get(kind, 0.1)))
+        if last.get(key, 0) >= 1:                             # a pack of marbles must not become a rattle
             continue
         last[key] = last.get(key, 0) + 1
         pan = float(np.clip(rng.normal(0, 0.35), -0.8, 0.8))
         if kind == "clack":
-            _add(out, clack(rng, g), t, 0.35, pan)
+            _add(out, clack(rng, g), t, 0.12, pan)
         elif kind == "rim":
-            _add(out, knock(rng, g), t, 0.4, pan)
+            _add(out, knock(rng, g), t, 0.13, pan)
         elif kind == "peg":
-            _add(out, chime(mel.next() + 12, g), t, 0.32, pan)
+            _add(out, chime(mel.next() + 12, g), t, 0.15, pan)
         elif kind == "boost":
-            _add(out, A.sfx("whoosh", int(t * 10)), t, 0.45, pan)
+            _add(out, swoop(rng), t, 0.12, pan)
         elif kind == "finish":
             if g >= 1.0:
-                _add(out, A.sfx("win"), t, 0.6)
-                _add(out, cheer(rng, min(4.0, duration - t + 0.5)), t + 0.05, 0.55)
+                _add(out, A.sfx("win"), t, 0.4)
             else:
-                _add(out, A.sfx("tick"), t, 0.3, pan)
+                _add(out, A.tone("marimba", 79), t, 0.14, pan)
     if music:
         mu = race_music(duration, rng)
-        duck = np.ones(n)
-        out[:n] += mu[:n] * 0.55 * duck[:, None]
+        out[:n] += mu[:n]
     return _master(out[:n], 0.22, 0.9)
 
 
@@ -283,7 +267,7 @@ def space_track(info, seed, duration=None, music=True):
         if kind == "whoosh":
             y = A.sfx("whoosh", int(t * 7))
             y = np.interp(np.arange(len(y) * 3) / 3, np.arange(len(y)), y)       # 3x slower, deeper
-            _add(out, _lp(y, 1500), t, 0.5 * g)
+            _add(out, _lp(_lp(y, 500), 700), t, 0.3 * g)
         elif kind == "boom":
             _add(out, A.sfx("boom", int(t)), t, 0.7 * g)
         elif kind == "rumble":

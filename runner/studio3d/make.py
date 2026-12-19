@@ -82,14 +82,19 @@ def plan(category, work, minutes=None, seed=None, fps=30, res="1080p", aspect="1
     clips, total = [], 0.0
     themes = cat.theme_cycle(rng, opts)
     while not clips or (total < target - 12 and len(clips) < 60):
-        o = dict(opts, **next(themes))
-        c = cat.plan_clip(rng.randrange(1, 2 ** 31), o, fps, work, len(clips))
+        nx = next(themes, None)
+        if nx is None:
+            log(f"  every different scene was used once: the video stays at {total / 60:.1f} min instead of repeating")
+            break
+        o = dict(opts, **nx)
+        c = cat.plan_clip(rng.randrange(1, 2 ** 31), dict(o, _winners=[x.get("winner") for x in clips]), fps, work, len(clips))
         c.update(kind="main", aspect=aspect, res=[W, H], idx=len(clips), opts=o, number=len(clips) + 1)
         clips.append(c)
         total += c["frames"] / fps
         log(f"  clip {len(clips)}: {c['label']}  {c['frames'] / fps:.0f}s")
     for s in range(int(shorts or 0)):
-        o = dict(opts, **next(themes), seconds=float(rng.uniform(28, 36)), short=True)
+        nx = next(themes, None) or next(cat.theme_cycle(rng, opts))      # the Short is a video of its own
+        o = dict(opts, **nx, seconds=float(rng.uniform(28, 36)), short=True)
         c = cat.plan_clip(rng.randrange(1, 2 ** 31), o, fps, work, len(clips))
         if c["frames"] / fps > 59:
             log(f"  short {s + 1}: too long ({c['frames'] / fps:.0f}s) - skipped")
@@ -110,6 +115,8 @@ def plan(category, work, minutes=None, seed=None, fps=30, res="1080p", aspect="1
             chunks.append({"id": len(chunks), "clip": c["idx"], "f0": f0, "f1": min(c["frames"], f0 + chunk_frames)})
     P = {"category": category, "seed": seed, "fps": fps, "engine": engine, "samples": samples, "music": music,
          "clips": clips, "chunks": chunks, "minutes": minutes, "created": time.time()}
+    # the clip that will name the video (same random state as finish()): its chunks also render a 4K thumbnail picture
+    P["star"] = cat.title([c for c in clips if c["kind"] == "main"], random.Random(seed + 1))[1]["idx"]
     with open(os.path.join(work, "plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f, indent=1)
     frames = sum(c["frames"] for c in clips)
@@ -208,7 +215,7 @@ def render_chunk(P, cid, work, log=print, keep_frames=False):
     if hasattr(hud, "seek"):
         hud.seek(ch["f0"])
     enc = encoder(out + ".part.mp4", W, H, P["fps"])
-    best, best_img = -1.0, None
+    best, best_img, best_f = -1.0, None, None
     for f in range(ch["f0"], ch["f1"]):
         img = cv2.imread(os.path.join(frames_dir, f"f_{f:05d}.png"), cv2.IMREAD_COLOR)
         if img is None:
@@ -216,19 +223,42 @@ def render_chunk(P, cid, work, log=print, keep_frames=False):
         if f % 6 == 0 and f >= 0.05 * clip["frames"]:      # thumbnail candidates: clean frames (no HUD)
             sc = frame_score(img) + (hud.thumb_bonus(f) if hasattr(hud, "thumb_bonus") else 0.0)
             if sc > best:
-                best, best_img = sc, (hud.thumb_crop(img, f) if hasattr(hud, "thumb_crop") else img).copy()
+                best, best_img, best_f = sc, (hud.thumb_crop(img, f) if hasattr(hud, "thumb_crop") else img).copy(), f
         img = cv2.cvtColor(grade(img), cv2.COLOR_BGR2RGB)
         hud.draw(img, f)
         enc.stdin.write(img.tobytes())
     enc.stdin.close()
     if enc.wait() != 0:
         raise RuntimeError(f"ffmpeg failed for chunk {cid}")
+    if best_img is not None and P.get("star") == clip["idx"]:
+        big = thumb_still(job, best_f, P, work, log)
+        if big is not None:
+            best_img = hud.thumb_crop(big, best_f) if hasattr(hud, "thumb_crop") else big
     if best_img is not None:
         cv2.imwrite(os.path.join(work, f"climax_{clip['idx']:03d}_{cid:04d}_{int(best * 10):06d}.png"), best_img)
     os.replace(out + ".part.mp4", out)
     if not keep_frames:
         shutil.rmtree(frames_dir, ignore_errors=True)
     return out
+
+
+def thumb_still(job, f, P, work, log):
+    """render one frame again, much larger and cleaner, without motion blur: the source of a sharp thumbnail."""
+    cyc = P["engine"] == "CYCLES"
+    W, H = (3840, 2160) if cyc else (2560, 1440)
+    if job["aspect"] == "9:16":
+        W, H = H, W
+    out = job["out"] + "_thumb"
+    j = dict(job, res=[W, H], out=out, frame_list=[f], tag=job["tag"] + "t", motion_blur=False,
+             samples=48 if cyc else 64)
+    try:
+        run_blender(j, work, log)
+        return cv2.imread(os.path.join(out, f"f_{f:05d}.png"), cv2.IMREAD_COLOR)
+    except Exception as e:                                   # noqa: BLE001 - the normal frame is good enough then
+        log(f"    large thumbnail picture failed ({str(e)[-200:]}) - using the video frame")
+        return None
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
 
 
 def grade(img):
@@ -276,14 +306,18 @@ def thumbnail3d(src_png, words, out, accent=(255, 214, 40)):
     """full-bleed 3D frame, darkened top, huge outlined text."""
     from sims.draw import blit, text_image
     img = cv2.cvtColor(grade(cv2.imread(src_png)), cv2.COLOR_BGR2RGB)      # same colours as the video
-    img = cv2.resize(img, (1280, 720), interpolation=cv2.INTER_AREA if img.shape[1] > 1280 else cv2.INTER_CUBIC)
-    grad = np.clip(1.0 - np.linspace(0, 2.2, 720), 0.0, 1.0)[:, None, None]
+    img = cv2.resize(img, (1920, 1080), interpolation=cv2.INTER_AREA if img.shape[1] > 1920 else cv2.INTER_LANCZOS4)
+    grad = np.clip(1.0 - np.linspace(0, 2.2, 1080), 0.0, 1.0)[:, None, None]
     img = (img * (1 - 0.55 * grad)).astype(np.uint8)
     img = np.clip((img.astype(np.float32) - 128) * 1.12 + 132, 0, 255).astype(np.uint8)      # punchier
-    t = text_image(words, 120, 700, accent, stroke=9)
-    blit(img, t, 40, 30)
-    cv2.imwrite(out, cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    return out
+    t = text_image(words, 200, 1250, accent, stroke=16)
+    blit(img, t, 50, 24)
+    q = 95
+    while True:                                              # YouTube takes thumbnails up to 2 MB
+        cv2.imwrite(out, cv2.cvtColor(img, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, q])
+        if os.path.getsize(out) < 1_900_000 or q <= 70:
+            return out
+        q -= 5
 
 
 def finish(P, work, log=print, keep=False):

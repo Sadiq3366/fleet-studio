@@ -241,6 +241,8 @@ class Race:
         self.ad = np.zeros(n)
         self.k_roll = rng.uniform(0.06, 0.22, n)               # every marble a little different -> unpredictable
         self.c_air = rng.uniform(0.018, 0.034, n)
+        self.form_w = rng.uniform(0.35, 0.8, n)                 # good and bad spells (rad/s): nobody is fastest all race
+        self.form_p = rng.uniform(0, 2 * math.pi, n)
         self.stall = np.zeros(n)
         self.loops = [(f["s0"], f["s1"]) for f in track.features if f["kind"] == "loop"]
         self.finish_t = np.full(n, np.inf)
@@ -271,6 +273,7 @@ class Race:
         gT = T @ G
         sdd = (5 / 7) * gT - self.k_roll * np.tanh(self.sd * 4) - self.c_air * self.sd * np.abs(self.sd)
         add = (5 / 7) * ((ea @ G) - self.sd ** 2 * np.einsum("ij,ij->i", K, ea)) / self.rho - 2.2 * self.ad
+        self._race_craft(sdd, add)
         # boosters: push towards the booster speed
         for b0, b1, vb in tr.boosters:
             m = (self.s > b0) & (self.s < b1 + 0.6) & (self.sd < vb)
@@ -318,6 +321,29 @@ class Race:
             self.finish_t[i] = self.t
             self.events.append((self.t, "finish", 1.0 if self.order_done == 1 else 0.5, int(i), X[i].tolist()))
         self.t += dt
+
+    def _race_craft(self, sdd, add):
+        """what makes a race: slipstream behind another marble, headwind for the leader, changing form, and pulling
+        out sideways to overtake instead of queueing in single file."""
+        run = ~np.isfinite(self.finish_t)
+        if run.sum() < 2:
+            return
+        s = np.where(run, self.s, -np.inf)
+        lead = s.max()
+        gap = np.where(run, lead - self.s, 0.0)
+        sdd += np.where(run, 1.1 * np.tanh(gap / 1.6) + np.minimum(0.12 * gap, 1.6), 0.0)     # the pack sucks stragglers along
+        sdd += np.where(run, 0.75 * np.sin(self.form_w * self.t + self.form_p), 0.0)
+        ds = self.s[None, :] - self.s[:, None]                  # ds[i, j] > 0: j is ahead of i
+        da = self.a[None, :] - self.a[:, None]
+        ahead = (ds > 0.02) & run[None, :] & run[:, None]
+        sdd[(ahead & (ds < 1.3)).any(1)] += 0.8                 # slipstream
+        sdd[int(np.argmax(s))] -= 0.5                           # the leader breaks the wind
+        block = ahead & (ds < 2.6 * self.r) & (np.abs(da) < 2.1 * self.r / self.rho)
+        for i in np.nonzero(block.any(1))[0]:
+            j = int(np.argmin(np.where(block[i], ds[i], np.inf)))
+            side = -np.sign(da[i, j]) if abs(da[i, j]) > 0.03 else (1.0 if (i + j) % 2 else -1.0)
+            add[i] += 17.0 * side                               # pull out and pass
+            sdd[i] += 1.0
 
     def _vel3(self, T, ea):
         return T * self.sd[:, None] + ea * (self.rho * self.ad)[:, None]
@@ -373,7 +399,7 @@ class Race:
             self.ad[i] += side * 0.8 / self.rho
             vn = V[i] @ n
             if vn < -0.2:
-                self._apply_dv(i, -1.7 * vn * n, T, ea)
+                self._apply_dv(i, -1.25 * vn * n, T, ea)
                 self.events.append((self.t, "peg", float(min(1, -vn / 2.5)), int(i), X[i].tolist()))
 
     def _roll(self, dt):
@@ -399,7 +425,7 @@ def simulate(seed, n_marbles, target_seconds, fps, style=None):
     """-> dict with per-frame positions, rotations, standings + events. Deterministic for a seed."""
     rng = np.random.default_rng(seed)
     style = style or {}
-    tr = build_track(rng, target_len=target_seconds * 3.6, style=style)
+    tr = build_track(rng, target_len=target_seconds * 5.8, style=style)
     race = Race(rng, tr, n_marbles)
     sub = 8
     dt = 1.0 / (fps * sub)
@@ -433,23 +459,64 @@ def simulate(seed, n_marbles, target_seconds, fps, style=None):
 
 # ====================================================================== shared by host + Blender
 THEMES = {
-    "garden": dict(label="Wooden Garden Run", track="wood", env="garden", marbles=("swirl", "glossy", "glass")),
+    "garden": dict(label="Wooden Garden Run", track="wood", env="garden", marbles=("swirl", "glossy")),
     "neon": dict(label="Neon Night Run", track="neon", env="neon", marbles=("glossy", "swirl")),
-    "crystal": dict(label="Crystal Studio Run", track="glass", env="studio", marbles=("swirl", "glossy", "metal")),
+    "crystal": dict(label="Crystal Studio Run", track="glass", env="studio", hue=0.5, marbles=("swirl", "glossy")),
     "candy": dict(label="Candy Land Run", track="candy", env="pastel", marbles=("glossy", "swirl")),
-    "chrome": dict(label="Chrome Tower Run", track="chrome", env="studio", marbles=("glossy", "glass", "swirl")),
-    "desert": dict(label="Desert Canyon Run", track="stone", env="desert", marbles=("swirl", "metal", "glossy")),
+    "chrome": dict(label="Chrome Tower Run", track="chrome", env="studio", hue=0.74, marbles=("glossy", "swirl")),
+    "desert": dict(label="Desert Canyon Run", track="stone", env="desert", marbles=("swirl", "glossy")),
+    "midnight": dict(label="Midnight Gold Run", track="gold", env="dark", marbles=("glossy", "swirl")),
+    "ice": dict(label="Frozen Ice Run", track="ice", env="snow", marbles=("glossy", "swirl")),
+    "toy": dict(label="Toy Factory Run", track="toy", env="studio", hue=0.6, marbles=("glossy", "swirl")),
+    "volcano": dict(label="Volcano Run", track="basalt", env="lava", marbles=("glossy", "swirl")),
+    "moon": dict(label="Moon Base Run", track="white", env="moon", marbles=("glossy", "swirl")),
+    "ocean": dict(label="Ocean Pier Run", track="driftwood", env="ocean", marbles=("glossy", "swirl")),
 }
+
+
+def distinct_names(rng, n):
+    """marbles that can't be confused: every next one is among the most different colours left."""
+    def seen(c):                                              # rough perceptual space: light, red-green, yellow-blue
+        r, g, b = c
+        return np.array([0.7 * (0.3 * r + 0.59 * g + 0.11 * b), 1.0 * (r - g), 0.8 * (0.5 * (r + g) - b)])
+    P = {k: seen(COLORS[k]) for k in NAMES}
+    out = [str(rng.choice(NAMES))]
+    while len(out) < n:
+        left = sorted((k for k in NAMES if k not in out), key=lambda k: -min(np.linalg.norm(P[k] - P[o]) for o in out))
+        out.append(str(rng.choice(left[:2])))
+    return [str(x) for x in rng.permutation(out)]
+
+
+def excitement(sim):
+    """how good a race is to watch: lead changes that last, different leaders, a winner who had to fight for it."""
+    o, h, fps = sim["order"], sim["hold"], sim["fps"]
+    fin = np.sort(sim["finish_t"])
+    w = int(np.argmin(sim["finish_t"]))
+    end = max(h + 10, int(fin[0] * fps))
+    held, cur, n = [], None, 0
+    for x in o[h:end, 0]:
+        cur, n = (cur, n + 1) if x == cur else (x, 1)
+        if n == int(0.6 * fps) and (not held or held[-1] != x):
+            held.append(x)
+    rank = lambda f: int(np.nonzero(o[min(len(o) - 1, int(h + (end - h) * f))] == w)[0][0]) + 1      # noqa: E731
+    gap = float(fin[1] - fin[0]) if len(fin) > 1 else 0.0
+    r = {"changes": max(0, len(held) - 1), "leaders": len(set(held)), "rank30": rank(0.3), "rank60": rank(0.6), "gap": gap,
+         "missing": int(np.isinf(fin).sum())}
+    r["score"] = (min(r["changes"], 8) + 1.5 * min(r["leaders"], 5) + 2 * (r["rank30"] > 1) + 3 * (r["rank60"] > 1) -
+                  3 * (gap > 0.8) - 2 * (gap < 0.015) - 2 * max(0, r["missing"] - 1))
+    r["good"] = (r["changes"] >= 4 and r["leaders"] >= 3 and r["rank30"] > 1 and r["rank60"] > 1 and 0.015 <= gap <= 0.8
+                 and r["missing"] <= 1)
+    return r
 
 
 def params(seed, opts):
     """every random choice of a race that the host and Blender must agree on."""
     rng = np.random.default_rng([seed, 7])
     theme = opts.get("theme") if opts.get("theme") in THEMES else str(rng.choice(list(THEMES)))
-    n = int(opts.get("count") or rng.integers(8, 15))
+    n = int(opts.get("count") or rng.integers(7, 11))
     n = max(2, min(n, len(NAMES)))
-    names = [str(x) for x in rng.choice(NAMES, n, replace=False)]
-    return {"theme": theme, "n": n, "names": names, "seconds": float(opts.get("seconds") or rng.uniform(40, 65)),
+    names = distinct_names(rng, n)
+    return {"theme": theme, "n": n, "names": names, "seconds": float(opts.get("seconds") or rng.uniform(46, 62)),
             "speed": float(opts.get("speed") or 1.0), "loops": bool(opts.get("loops", True))}
 
 

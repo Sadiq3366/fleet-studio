@@ -20,7 +20,7 @@ class Scene:
 
 # ---------------------------------------------------------------- materials
 def track_material(kind, rng, accent):
-    if kind == "wood":
+    if kind in ("wood", "driftwood"):
         m = C.mat("TrackWood", (0.4, 0.22, 0.1), rough=0.35, coat=0.5)
         tc = C.node(m, "ShaderNodeTexCoord", (-900, 0))
         mp = C.node(m, "ShaderNodeMapping", (-720, 0))
@@ -33,6 +33,8 @@ def track_material(kind, rng, accent):
         wv.inputs["Detail Scale"].default_value = 2.0
         C.link(m, mp.outputs[0], wv.inputs["Vector"])
         light = tuple(float(x) for x in rng.choice([[0.62, 0.36, 0.16], [0.75, 0.52, 0.28], [0.45, 0.22, 0.1]]))
+        if kind == "driftwood":
+            light = (0.56, 0.5, 0.42)
         dark = tuple(c * 0.55 for c in light)
         cr = C.ramp(m, [(0.0, light), (0.45, dark), (0.6, light), (1.0, tuple(c * 0.8 for c in light))], (-300, 0))
         C.link(m, wv.outputs["Fac"], cr.inputs[0])
@@ -46,14 +48,23 @@ def track_material(kind, rng, accent):
         return C.mat("TrackNeon", (0.015, 0.015, 0.025), metallic=0.6, rough=0.18, coat=1.0)
     if kind == "glass":
         return C.mat("TrackGlass", (0.85, 0.95, 1.0), rough=0.04, transmission=1.0, ior=1.45)
+    if kind == "gold":
+        return C.mat("TrackGold", (0.95, 0.62, 0.2), metallic=1.0, rough=0.16)
+    if kind == "ice":
+        return C.mat("TrackIce", (0.62, 0.86, 1.0), rough=0.1, transmission=0.55, ior=1.31, coat=0.6)
+    if kind == "toy":
+        return C.mat("TrackToy", (0.95, 0.62, 0.02), rough=0.28, coat=0.7)
+    if kind == "white":
+        return C.mat("TrackWhite", (0.82, 0.84, 0.88), metallic=0.2, rough=0.3, coat=0.4)
     if kind == "chrome":
         return C.mat("TrackChrome", (0.95, 0.95, 0.97), metallic=1.0, rough=0.08)
-    if kind == "stone":
+    if kind in ("stone", "basalt"):
         m = C.mat("TrackStone", (0.75, 0.55, 0.38), rough=0.75)
         nz = C.node(m, "ShaderNodeTexNoise", (-500, 0))
         nz.inputs["Scale"].default_value = 18.0
         nz.inputs["Detail"].default_value = 8.0
-        cr = C.ramp(m, [(0.3, (0.3, 0.12, 0.05)), (0.7, (0.6, 0.32, 0.15))], (-300, 0))
+        cr = C.ramp(m, [(0.3, (0.3, 0.12, 0.05)), (0.7, (0.6, 0.32, 0.15))] if kind == "stone" else
+                    [(0.3, (0.1, 0.1, 0.11)), (0.7, (0.26, 0.25, 0.26))], (-300, 0))
         C.link(m, nz.outputs["Fac"], cr.inputs[0])
         C.link(m, cr.outputs[0], C.bsdf(m).inputs["Base Color"])
         bump = C.node(m, "ShaderNodeBump", (-200, -250))
@@ -79,8 +90,8 @@ def marble_material(name, kind, col, rng):
         # coloured core seen through the glass
         return m
     if kind == "metal":
-        return C.mat(f"M_{name}", tuple(0.35 + 0.65 * c for c in col), metallic=1.0, rough=0.12)
-    m = C.mat(f"M_{name}", col, rough=0.08, coat=1.0)
+        return C.mat(f"M_{name}", col, metallic=0.5, rough=0.2, coat=0.5)
+    m = C.mat(f"M_{name}", col, rough=0.16, coat=0.45, spec=0.4)        # glossy, but its own colour always wins
     if kind == "swirl":                                         # cat's-eye swirl -> you can see it roll
         tc = C.node(m, "ShaderNodeTexCoord", (-900, 0))
         wv = C.node(m, "ShaderNodeTexWave", (-700, 0))
@@ -88,20 +99,20 @@ def marble_material(name, kind, col, rng):
         wv.inputs["Distortion"].default_value = float(rng.uniform(4, 9))
         wv.inputs["Detail"].default_value = 2.0
         C.link(m, tc.outputs["Object"], wv.inputs["Vector"])
-        light = tuple(min(1.0, 0.25 + c * 0.6 + 0.35) for c in col)
-        cr = C.ramp(m, [(0.35, col), (0.6, light), (0.75, (1, 1, 1))], (-450, 0))
+        light = tuple(min(1.0, 0.12 + c * 0.9) for c in col)
+        cr = C.ramp(m, [(0.6, col), (0.82, light), (0.94, (0.95, 0.95, 0.95))], (-450, 0))     # thin white swirl
         C.link(m, wv.outputs["Fac"], cr.inputs[0])
         C.link(m, cr.outputs[0], C.bsdf(m).inputs["Base Color"])
     return m
 
 
 # ---------------------------------------------------------------- environment
-def environment(env, rng, ground_z, center, accent):
+def environment(env, rng, ground_z, center, accent, hue=None):
     sc = bpy.context.scene
     if env == "garden":
         el, az = float(rng.uniform(20, 45)), float(rng.uniform(0, 360))
-        C.world_sky(sun_elev=el, sun_rot=az, strength=0.32)
-        C.sun(5.0, elev=el, azim=az + 90, angle=2.0)
+        C.world_sky(sun_elev=el, sun_rot=az, strength=0.2)
+        C.sun(3.4, elev=el, azim=az + 90, angle=2.0)
         gm = C.mat("Grass", (0.12, 0.3, 0.06), rough=0.9)
         nz = C.node(gm, "ShaderNodeTexNoise", (-500, 0))
         C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-750, 0)).outputs["Object"], nz.inputs["Vector"])
@@ -139,9 +150,9 @@ def environment(env, rng, ground_z, center, accent):
             col = accent if k % 2 else C.hsv(rng.random(), 0.8, 1.0)
             C.area((center[0] + 14 * math.cos(a), center[1] + 14 * math.sin(a), center[2] + 6), center, 1800, 6, col)
     elif env == "studio":                                     # coloured studio backdrop: contrast for chrome + glass
-        h = float(rng.choice([0.6, 0.54, 0.72, 0.06, 0.47]))
-        C.world_gradient(C.hsv(h, 0.8, 0.75), C.hsv(h, 0.9, 0.2), 1.0)
-        gm = C.mat("Studio", C.hsv(h, 0.85, 0.28), rough=0.4)
+        h = float(hue if hue is not None else rng.choice([0.6, 0.54, 0.72]))
+        C.world_gradient(C.hsv(h, 0.35, 0.8), C.hsv(h, 0.7, 0.16), 0.9)       # soft tint: marbles keep their colour
+        gm = C.mat("Studio", C.hsv(h, 0.72, 0.2), rough=0.45)
         C.area((center[0] + 10, center[1] - 8, center[2] + 14), center, 4000, 10, (1, 0.97, 0.94))
         C.area((center[0] - 12, center[1] + 6, center[2] + 8), center, 1800, 8, C.hsv(h + 0.5, 0.25, 1.0))
     elif env == "pastel":                                     # candy colours, deep enough for the marbles to pop
@@ -150,6 +161,55 @@ def environment(env, rng, ground_z, center, accent):
         gm = C.mat("Studio", C.hsv(h, 0.85, 0.4), rough=0.35)
         C.area((center[0] + 10, center[1] - 8, center[2] + 14), center, 2600, 8, (1, 0.97, 0.94))
         C.area((center[0] - 12, center[1] + 6, center[2] + 8), center, 900, 8, (0.9, 0.95, 1))
+    elif env == "snow":
+        C.world_gradient((0.25, 0.45, 0.8), (0.6, 0.75, 0.95), 0.7)
+        C.sun(3.2, elev=28, azim=float(rng.uniform(0, 360)), color=(1.0, 0.93, 0.85), angle=2.0)
+        gm = C.mat("Snow", (0.55, 0.68, 0.85), rough=0.8)
+        nz = C.node(gm, "ShaderNodeTexNoise", (-500, 0))
+        nz.inputs["Scale"].default_value = 0.8
+        nz.inputs["Detail"].default_value = 8.0
+        C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-750, 0)).outputs["Object"], nz.inputs["Vector"])
+        bump = C.node(gm, "ShaderNodeBump", (-250, -200))
+        bump.inputs["Strength"].default_value = 0.6
+        C.link(gm, nz.outputs["Fac"], bump.inputs["Height"])
+        C.link(gm, bump.outputs[0], C.bsdf(gm).inputs["Normal"])
+    elif env == "lava":
+        C.world_gradient((0.22, 0.16, 0.17), (0.4, 0.14, 0.06), 1.0)
+        gm = C.mat("LavaRock", (0.025, 0.02, 0.02), rough=0.8)
+        vo = C.node(gm, "ShaderNodeTexVoronoi", (-600, 0), feature="DISTANCE_TO_EDGE")
+        vo.inputs["Scale"].default_value = 0.55
+        C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-850, 0)).outputs["Object"], vo.inputs["Vector"])
+        cr = C.ramp(gm, [(0.0, (1.0, 0.35, 0.03)), (0.05, (0.8, 0.08, 0.0)), (0.1, (0, 0, 0))], (-350, 0))
+        C.link(gm, vo.outputs["Distance"], cr.inputs[0])
+        C.link(gm, cr.outputs[0], C.bsdf(gm).inputs["Emission Color"])
+        C.bsdf(gm).inputs["Emission Strength"].default_value = 3.0
+        C.area((center[0] + 9, center[1] - 7, center[2] + 13), center, 9500, 10, (1, 0.95, 0.9))
+        C.area((center[0] - 11, center[1] + 7, center[2] + 7), center, 4500, 9, (1, 0.72, 0.5))
+    elif env == "moon":
+        C.world_gradient((0.004, 0.005, 0.012), (0.03, 0.035, 0.06), 1.0)
+        C.sun(4.2, elev=34, azim=float(rng.uniform(0, 360)), color=(1.0, 0.97, 0.92), angle=0.6)
+        C.area((center[0] - 11, center[1] + 7, center[2] + 9), center, 1500, 9, (0.55, 0.7, 1.0))
+        gm = C.mat("MoonDust", (0.2, 0.2, 0.21), rough=0.95)
+        nz = C.node(gm, "ShaderNodeTexNoise", (-500, 0))
+        nz.inputs["Scale"].default_value = 0.5
+        nz.inputs["Detail"].default_value = 12.0
+        C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-750, 0)).outputs["Object"], nz.inputs["Vector"])
+        bump = C.node(gm, "ShaderNodeBump", (-250, -200))
+        bump.inputs["Strength"].default_value = 1.0
+        C.link(gm, nz.outputs["Fac"], bump.inputs["Height"])
+        C.link(gm, bump.outputs[0], C.bsdf(gm).inputs["Normal"])
+    elif env == "ocean":
+        C.world_gradient((0.12, 0.35, 0.75), (0.75, 0.82, 0.9), 0.8)
+        C.sun(4.0, elev=40, azim=float(rng.uniform(0, 360)), color=(1.0, 0.95, 0.86), angle=1.5)
+        gm = C.mat("Water", (0.005, 0.12, 0.2), rough=0.08)
+        nz = C.node(gm, "ShaderNodeTexNoise", (-500, 0))
+        nz.inputs["Scale"].default_value = 1.1
+        nz.inputs["Detail"].default_value = 5.0
+        C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-750, 0)).outputs["Object"], nz.inputs["Vector"])
+        bump = C.node(gm, "ShaderNodeBump", (-250, -200))
+        bump.inputs["Strength"].default_value = 0.45
+        C.link(gm, nz.outputs["Fac"], bump.inputs["Height"])
+        C.link(gm, bump.outputs[0], C.bsdf(gm).inputs["Normal"])
     else:                                                     # dark studio with spot lights
         C.world_gradient((0.16, 0.17, 0.21), (0.02, 0.02, 0.03), 1.0)
         gm = C.mat("DarkFloor", (0.05, 0.05, 0.06), metallic=0.0, rough=0.3)
@@ -363,6 +423,12 @@ def plan_camera(sim, rng, fps, n_marb, shots=None, sides=None):
     Z = np.array([0, 0, 1.0])
     in_loop = np.zeros(N, bool)
     loops = [(f["s0"] - 0.5, f["s1"] + 0.5) for f in tr.features if f["kind"] == "loop"]
+    # the camera follows the front of the pack, not marble number one: the lead changes all the time
+    w = np.exp((svals - svals.max(1, keepdims=True)) / 0.45)
+    w /= w.sum(1, keepdims=True)
+    foc = (svals * w).sum(1)
+    g = np.exp(-0.5 * (np.arange(-fps, fps + 1) / (0.2 * fps)) ** 2)
+    foc = np.convolve(np.pad(foc, fps, mode="edge"), g / g.sum(), "valid")
     cams, tgts = np.zeros((N, 3)), np.zeros((N, 3))
     lens, fst, tgt_s = np.zeros(N), np.zeros(N), np.zeros(N)
     cuts = []
@@ -390,10 +456,9 @@ def plan_camera(sim, rng, fps, n_marb, shots=None, sides=None):
         cuts.append(a)
         fixed = None
         for fr in range(a, b):
-            lead = order[fr][0]
-            x = pos[fr, lead]
-            s = svals[fr, lead]
+            s = float(foc[fr])
             P, T, U, S, K = tr.frame_at(s)
+            x = P - U * sim["race"].rho
             lp = any(l0 < s < l1 for l0, l1 in loops)
             k = "side" if lp and kind in ("chase", "close", "top", "front", "pack", "follow") else kind
             if k == "start":
@@ -402,8 +467,7 @@ def plan_camera(sim, rng, fps, n_marb, shots=None, sides=None):
                 tgt = pos[fr].mean(0)
                 L_, F_ = 28, 11.0
             elif k == "follow":                                       # behind + above the leading group
-                top = order[fr][:min(3, n_marb)]
-                grp = 0.5 * x + 0.5 * pos[fr, top].mean(0)
+                grp = x
                 cam = grp - T * 1.35 + Z * 1.25 + U * 0.2            # high enough that chasers pass below
                 tgt = grp + T * 0.45
                 L_, F_ = 34, 16.0
@@ -436,7 +500,7 @@ def plan_camera(sim, rng, fps, n_marb, shots=None, sides=None):
                 tgt = x
                 L_, F_ = 36, 11.0
             elif k == "pack":
-                grp = pos[fr, order[fr][:min(5, n_marb)]].mean(0)
+                grp = x - T * 0.3
                 cam = grp - T * 1.4 + U * 0.5 + Z * 2.2               # high: the chasers roll by underneath
                 tgt = grp
                 L_, F_ = 32, 11.0
@@ -572,8 +636,9 @@ def build(job):
                                     [0.0, 0.08, 0.13, 0.5, 0.55, 0.62, 0.78, 0.88])), 0.97 if neon else 0.85, 1.0)
     ground_z = float(tr.P[:, 2].min() - 1.2)
     center = tr.P.mean(0)
-    env = opts.get("background") if opts.get("background") in ("garden", "desert", "studio", "pastel", "dark", "neon") else theme["env"]
-    environment(env, rng, ground_z, center, accent)
+    env = opts.get("background") if opts.get("background") in ("garden", "desert", "studio", "pastel", "dark", "neon",
+                                                                  "snow", "lava", "moon", "ocean") else theme["env"]
+    environment(env, rng, ground_z, center, accent, theme.get("hue"))
     light = float(opts.get("light") or 1.0)
     bpy.context.scene.view_settings.exposure = float(np.log2(max(0.2, light)))
     tm = build_track(tr, theme, rng, accent)
@@ -650,7 +715,7 @@ def build(job):
 
     objs = []
     for i, nm in enumerate(names):
-        col = ms.COLORS[nm]
+        col = tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in ms.COLORS[nm])    # = leaderboard dot
         kind = str(rng.choice(theme["marbles"]))
         mm = marble_material(nm, kind, col, rng)
         if neon:                                              # marbles glow softly in the dark

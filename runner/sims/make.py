@@ -28,7 +28,7 @@ import audio  # noqa: E402
 import draw  # noqa: E402
 from scenes import SIMS  # noqa: E402
 
-FAVOURITES = ["split", "fill", "domino", "destroy", "sand", "press", "levels", "rings", "eater", "spin", "poly", "blades"]   # best for the title/thumbnail
+FAVOURITES = ["split", "fill", "domino", "destroy", "sand", "press", "levels", "rings", "eater", "spin", "galton", "poly", "blades"]   # best for the title/thumbnail
 ADJ = ["Most Satisfying", "Most Satisfying", "Most Mesmerizing", "Oddly Satisfying", "Most Relaxing"]
 KIND = ["Physics Simulations", "Simulations", "2D Physics Simulations", "Physics Simulations"]
 BASE_TAGS = ["satisfying", "satisfying video", "oddly satisfying", "physics simulation", "satisfying simulations",
@@ -49,6 +49,16 @@ def ffmpeg():
 
 
 # ------------------------------------------------------------------ one clip
+def still(sim):
+    """the simulation as it looks right now, drawn again in 4K without any text: source for a sharp thumbnail."""
+    c = draw.Canvas("16:9", res="4k")
+    c.begin()
+    sim.draw(c)
+    sim.draw_fx(c)
+    c.glow()
+    return c.img
+
+
 def render_clip(job):
     """render one simulation to an mp4 (no sound) + wav; returns what happened in it."""
     key, seed, aspect, fps = job["key"], job["seed"], job["aspect"], job["fps"]
@@ -78,9 +88,9 @@ def render_clip(job):
             sim.draw_fx(cv)
             cv.glow()
             if job.get("grab") and start_img is None and sim.t >= sim.thumb_start:
-                start_img = cv.img.copy()                     # the beginning: left half of the thumbnail
+                start_img = still(sim)                     # the beginning: left half of the thumbnail
             if job.get("grab") and grabbed is None and ((was_live and not sim.live) or (sim.live and sim.thumb_ready())):
-                grabbed = cv.img.copy()                       # the climax, before the banner: thumbnail picture
+                grabbed = still(sim)                          # the climax, before the banner: thumbnail picture
             cv.hook(sim.hook, sim.accent)
             cv.counter(sim.counter(), sim.accent)
             if sim.banner_txt and sim.done_at is not None:
@@ -105,7 +115,7 @@ def render_clip(job):
     audio.write_wav(job["wav"], track)
     if job.get("grab"):
         if grabbed is None:
-            grabbed = cv.img.copy()
+            grabbed = still(sim)
         cv2.imwrite(job["grab"], cv2.cvtColor(grabbed, cv2.COLOR_RGB2BGR))
         if start_img is not None:
             cv2.imwrite(job["grab"].replace(".png", "_start.png"), cv2.cvtColor(start_img, cv2.COLOR_RGB2BGR))
@@ -152,17 +162,13 @@ def run_jobs(jobs, procs, log, deadline=None):
 
 # ------------------------------------------------------------------ planning
 def plan(rng, n, only=None, avoid=()):
-    keys = [k for k in (only or SIMS) if k in SIMS]
-    w = {k: SIMS[k].weight for k in keys}
-    out, used = [], {}
-    cap = max(2, math.ceil(n / max(1, len(keys)) * 1.6))
-    last = list(avoid)
-    for _ in range(n):
-        cand = [k for k in keys if k not in last[-2:] and used.get(k, 0) < cap] or keys
-        k = rng.choices(cand, weights=[w[c] for c in cand])[0]
+    """n different simulation types. A type is never used twice in one video, so this can return fewer than n."""
+    left = [k for k in (only or SIMS) if k in SIMS and k not in avoid]
+    out = []
+    while left and len(out) < n:
+        k = rng.choices(left, weights=[SIMS[c].weight for c in left])[0]
+        left.remove(k)
         out.append(k)
-        used[k] = used.get(k, 0) + 1
-        last.append(k)
     return out
 
 
@@ -172,65 +178,86 @@ def mmss(t):
 
 
 # ------------------------------------------------------------------ thumbnail
-def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
-    """split 'before | after' thumbnail: the same simulation at its start and at its climax, a big count on each."""
-    if before and start_png and os.path.isfile(start_png):
-        W, H = 1280, 720
-        canvas = np.zeros((H, W, 3), np.uint8)
-        for k, (png, txt, col) in enumerate(((start_png, before, (255, 255, 255)), (src_png, words, (255, 214, 40)))):
-            img = cv2.cvtColor(cv2.imread(png), cv2.COLOR_BGR2RGB)
-            h, w = img.shape[:2]
-            q = min(w, h) / 1080.0
-            L = draw.LAYOUTS["16:9"]
-            side = int(2 * 400 * L.s * q * 1.04)                       # the arena square
-            cx, cy = int(L.cx * q), int(L.cy * q)
-            crop = img[max(0, cy - side // 2):cy + side // 2, max(0, cx - side // 2):cx + side // 2]
-            pw = W // 2 - 3
-            sq = cv2.resize(crop, (H, H), interpolation=cv2.INTER_AREA)
-            x0 = (H - pw) // 2
-            panel = sq[:, x0:x0 + pw]
-            panel = np.clip(panel.astype(np.float32) * 1.15 + 6, 0, 255).astype(np.uint8)   # a little brighter
-            canvas[:, k * (W // 2 + 3):k * (W // 2 + 3) + pw] = panel
-            size = 96
-            while size > 50:
-                t = draw.text_image("{" + "#%02x%02x%02x" % col + "}" + txt + "{}", size, pw - 30, stroke=max(6, size // 9))
-                if t.shape[1] <= pw - 30 and t.shape[0] <= 150:
-                    break
-                size -= 6
-            draw.blit(canvas, t, k * (W // 2 + 3) + (pw - t.shape[1]) // 2, 22)
-        cv2.imwrite(out, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 94])
-        return out
-    rng = random.Random(seed)
-    W, H = 1280, 720
-    img = cv2.cvtColor(cv2.imread(src_png), cv2.COLOR_BGR2RGB)
-    h, w = img.shape[:2]
-    q = min(w, h) / 1080.0
+def _arena(png, side):
+    """the round/square playing field of a clean 4K frame, as a sharp side x side picture."""
+    img = cv2.cvtColor(cv2.imread(png), cv2.COLOR_BGR2RGB)
+    q = min(img.shape[:2]) / 1080.0
     L = draw.LAYOUTS["16:9"]
-    side = int(860 * L.s * q)
-    cy, cx = int(L.cy * q), int(L.cx * q)
-    crop = img[max(0, cy - side // 2):cy + side // 2, max(0, cx - side // 2):cx + side // 2]
-    bg = cv2.resize(crop, (W, W))[(W - H) // 2:(W - H) // 2 + H]
-    bg = (cv2.GaussianBlur(bg, (0, 0), 18) * 0.45).astype(np.uint8)
-    sq = cv2.resize(crop, (H - 20, H - 20), interpolation=cv2.INTER_AREA)
-    canvas = bg.copy()
-    x0 = W - sq.shape[1] - 10
-    canvas[10:10 + sq.shape[0], x0:x0 + sq.shape[1]] = np.maximum(canvas[10:10 + sq.shape[0], x0:x0 + sq.shape[1]], sq)
-    accent = draw.hsv(rng.random(), 0.75, 1.0)
-    parts = words.split()
-    if len(parts) >= 2 and len(words) > 9:
-        mid = (len(parts) + 1) // 2
-        markup = " ".join(parts[:mid]) + "\n*" + " ".join(parts[mid:]) + "*"
-    else:
-        markup = f"*{words}*"
-    size = 150
+    h = int(min(L.cy, 1080 - L.cy, 430 * L.s) * q)
+    cx, cy = int(L.cx * q), int(L.cy * q)
+    sq = cv2.resize(img[cy - h:cy + h, cx - h:cx + h], (side, side), interpolation=cv2.INTER_AREA).astype(np.float32)
+    soft = cv2.GaussianBlur(sq, (0, 0), 1.2)
+    sq = np.clip(sq * 1.35 - soft * 0.35, 0, 255)                     # crisp edges
+    grey = sq.mean(2, keepdims=True)
+    return np.clip((grey + (sq - grey) * 1.12) * 1.12, 0, 255)        # richer colours
+
+
+def _over(canvas, pic, x, y):
+    """light pictures on a coloured background: near-black turns transparent, edges fade out."""
+    n = pic.shape[0]
+    r = np.abs(np.linspace(-1, 1, n))
+    edge = np.clip((1 - np.maximum(r[:, None], r[None, :])) / 0.05, 0, 1)[..., None]
+    a = np.clip((pic.max(2, keepdims=True) - 14) / 70, 0, 1) * edge
+    reg = canvas[y:y + n, x:x + n]
+    reg[:] = reg * (1 - a) + pic * a
+
+
+def _fit_text(markup, size, maxw, accent=(255, 214, 40)):
     while size > 60:
-        t = draw.text_image(markup, size, 600, accent, stroke=max(6, size // 10))
-        if t.shape[1] <= 600 and t.shape[0] <= 560:
+        t = draw.text_image(markup, size, 6000, accent, stroke=max(8, size // 11))
+        if t.shape[1] <= maxw:
             break
-        size -= 10
-    draw.blit(canvas, t, 30 + (600 - t.shape[1]) // 2, (H - t.shape[0]) // 2)
-    cv2.imwrite(out, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 92])
-    return out
+        size -= 8
+    on = np.nonzero(t[..., 3].max(1))[0]                              # no empty rows above and below the letters
+    return t[on[0]:on[-1] + 1]
+
+
+def _vivid(png):
+    """how colourful and full a climax picture is (only strong pictures become the thumbnail)."""
+    img = cv2.imread(png) if png else None
+    if img is None:
+        return 0.0
+    hsv = cv2.cvtColor(cv2.resize(img, (320, 180), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2HSV).astype(np.float32)
+    return float((hsv[..., 1] * hsv[..., 2]).mean() / 255)
+
+
+def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
+    """1920x1080: the finished simulation huge on the right; headline + how it started on the left, with an arrow."""
+    W, H = 1920, 1080
+    rng = random.Random(seed)
+    big = _arena(src_png, 1060)
+    lit = big[big.max(2) > 90]
+    hue = float(cv2.cvtColor(np.uint8([[lit.mean(0) if len(lit) else (90, 90, 255)]]), cv2.COLOR_RGB2HSV)[0, 0, 0]) / 180
+    base = np.array(draw.hsv((hue + rng.choice([0.45, 0.5, 0.55])) % 1.0, 0.8, 1.0), np.float32)   # contrast colour
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.hypot((xx - 1370) / W, (yy - 540) / H)[..., None]
+    canvas = base * (0.06 + 0.36 * np.clip(1 - d * 1.25, 0, 1) ** 1.5)
+    _over(canvas, big, W - 1070, 10)
+    two = bool(before and start_png and os.path.isfile(start_png))
+    if two:
+        _over(canvas, _arena(start_png, 600), 110, H - 615)
+    canvas = np.clip(canvas, 0, 255).astype(np.uint8)
+    if two:
+        p = np.array([[690, 735], [800, 735], [800, 685], [900, 770], [800, 855], [800, 805], [690, 805]], np.int32)
+        cv2.polylines(canvas, [p], True, (0, 0, 0), 26, cv2.LINE_AA)
+        cv2.fillPoly(canvas, [p], (255, 214, 40), cv2.LINE_AA)
+        lines = ["{#ffffff}" + before + "{}", "{#ffd628}" + words + "{}"]
+    else:
+        parts = words.split()
+        mid = (len(parts) + 1) // 2
+        lines = ["{#ffffff}" + " ".join(parts[:mid]) + "{}", "{#ffd628}" + " ".join(parts[mid:]) + "{}"] if len(parts) > 1 else ["{#ffd628}" + words + "{}"]
+    ts = [_fit_text(t, 220, 860) for t in lines]
+    gap = 14
+    y = 40 if two else (H - sum(t.shape[0] + gap for t in ts)) // 2
+    for t in ts:
+        draw.blit(canvas, t, max(20, 450 - t.shape[1] // 2), y)
+        y += t.shape[0] + gap
+    q = 96
+    while True:                                                       # YouTube takes thumbnails up to 2 MB
+        cv2.imwrite(out, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, q])
+        if os.path.getsize(out) < 1_900_000 or q <= 70:
+            return out
+        q -= 5
 
 
 # ------------------------------------------------------------------ whole video
@@ -255,6 +282,9 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             break
         n = max(1, math.ceil((target - have) / 34))
         ks = plan(rng, n, only, avoid=keys)
+        if not ks:
+            log(f"  every simulation type was used once: the video stays at {have / 60:.1f} min instead of repeating")
+            break
         jobs = []
         for k in ks:
             i = len(clips) + len(jobs)
@@ -272,8 +302,8 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
 
     # the most impressive clip goes first (it names the video and makes the thumbnail)
     fav = [c for c in clips if c["key"] in FAVOURITES]
-    fav.sort(key=lambda c: FAVOURITES.index(c["key"]) + rng.random() * 3)
-    star = fav[0] if fav else clips[0]
+    fav.sort(key=lambda c: -_vivid(c.get("grab")))
+    star = rng.choice(fav[:5]) if fav else clips[0]         # one of the strongest pictures: another headline every video
     clips.remove(star)
     clips.insert(0, star)
 

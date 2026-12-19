@@ -179,7 +179,8 @@ class MarbleHUD:
                   alpha=0.85, left=True)
         if t > hold and t < self.t_win + 1.0:
             self.name_tags(img, f)
-        self.leaderboard(img, f, t)
+        if not (self.vertical and t > self.t_win + 1.0):
+            self.leaderboard(img, f, t)
         self.progress(img, f)
         for f0, txt in self.moments:                            # "AZURE TAKES THE LEAD!" / "FINAL STRETCH!"
             age = (f - f0) / self.fps
@@ -192,20 +193,23 @@ class MarbleHUD:
             age = t - self.t_win
             nm, col = self.names[self.win], self.label[self.win]
             sz = (120 if self.vertical else 110) * k
-            _text(img, "{" + _hexs(col) + "}" + nm.upper() + "{} WINS!", sz, W / 2, H * (0.42 if self.vertical else 0.36),
+            _text(img, "{" + _hexs(col) + "}" + nm.upper() + "{} WINS!", sz, W / 2, (300 if self.vertical else 130) * k,
                   self.accent, min(1.0, age / 0.15), _pop(age), maxw=int(W * 0.95))
             if age > 1.2:
                 done = np.argsort(self.finish_t)[:3]
                 medals = ["1ST", "2ND", "3RD"]
+                px, py = (W / 2, 440 * k) if self.vertical else (W - 270 * k, H * 0.36)
+                _panel(img, px - 240 * k, py - 44 * k, px + 240 * k, py + 2 * 64 * k + 44 * k,
+                       0.55 * min(1.0, (age - 1.2) / 0.3), int(18 * k))
                 for j, i in enumerate(done):
                     if not np.isfinite(self.finish_t[i]) or self.finish_t[i] > t:
                         continue
                     a = min(1.0, (age - 1.2 - j * 0.25) / 0.3)
                     if a <= 0:
                         continue
-                    y = H * (0.52 if self.vertical else 0.5) + j * 64 * k
+                    y = py + j * 64 * k
                     _text(img, f"{medals[j]}  " + "{" + _hexs(self.label[i]) + "}" + self.names[i].upper() + "{}" +
-                          f"  {self.finish_t[i] - hold:0.2f}s", 52 * k, W / 2, y, alpha=a)
+                          f"  {self.finish_t[i] - hold:0.2f}s", 48 * k, px, y, alpha=a)
 
     def name_tags(self, img, f):
         """name above every visible marble (leaders first, no overlaps), the leader marked in gold."""
@@ -222,6 +226,9 @@ class MarbleHUD:
             if rpx < 3 and rank > 0:
                 continue
             x, y = u / 1000.0 * W, (1 - v / 1000.0) * H - rpx - 26 * k
+            if not self.vertical and (x < 420 * k and y < (110 + 44 * min(10, len(self.names))) * k or
+                                      (y < 210 * k and abs(x - W / 2) < 480 * k)):
+                continue                                     # leaderboard and headlines stay readable
             if any(abs(x - px) < 110 * k and abs(y - py) < 40 * k for px, py in placed):
                 continue
             placed.append((x, y))

@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     <div class="row">
       <div><label>Format</label><select id="pAspect"><option value="16:9">16:9 full video</option><option value="9:16">9:16 vertical Shorts</option></select></div>
       <div><label>Video style</label><select id="pStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations - new 8-10 min compilation, no audio needed</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (new video every time)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (new video every time)</option></select></div>
-      <div id="pMinBox" class="hide"><label>Length in minutes (empty = random 8-10)</label><input id="pMin" type="number" min="0.5" max="40" step="0.5" placeholder="8-10"></div>
+      <div id="pMinBox" class="hide"><label>Length in minutes (empty = random 8-10)</label><input id="pMin" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>
       <div id="pSubjBox" class="hide"><label>Main subject (optional - AI finds it)</label><input id="pSubject" placeholder="Michael Jackson"></div>
       <div id="pBgBox"><label>Background</label><select id="pBg"><option value="pexels">Pexels clips matched to every sentence (recommended)</option><option value="video">Reference video (muted)</option><option value="image">Thumbnail with slow motion</option></select></div>
       <div><label>Publishing schedule</label><select id="pSched">
@@ -361,19 +361,19 @@ async function busy(btn,fn){const b=typeof btn==="string"?$(btn):btn;if(b)b.disa
 let bridgeAudio=null;
 /* 3D categories (Marble Run / Space & Universe): one settings panel for the video form and the channel form */
 const IS3D=s=>s==="marble"||s==="space";const HASBOX=s=>IS3D(s)||s==="sims";
-const THEMES3D={marble:[["","Random theme every race"],["garden","Wooden garden"],["neon","Neon night"],["crystal","Crystal studio"],["candy","Candy land"],["chrome","Chrome tower"],["desert","Desert canyon"]],
+const THEMES3D={marble:[["","A different world every race (no repeats)"],["garden","Wooden garden"],["neon","Neon night"],["crystal","Crystal studio"],["candy","Candy land"],["chrome","Chrome tower"],["desert","Desert canyon"],["midnight","Midnight gold"],["ice","Frozen ice"],["toy","Toy factory"],["volcano","Volcano"],["moon","Moon base"],["ocean","Ocean pier"]],
   space:[["","Random colours every scene"],["cosmic","Cosmic purple/blue"],["fire","Fire orange"],["ice","Ice blue"],["emerald","Emerald green"],["sunset","Sunset pink"]]};
-const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert","Desert sunset"],["studio","White studio"],["pastel","Pastel studio"],["dark","Dark studio"],["neon","Neon city floor"]],
+const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert","Desert sunset"],["studio","White studio"],["pastel","Pastel studio"],["dark","Dark studio"],["neon","Neon city floor"],["snow","Snow"],["lava","Lava field"],["moon","Moon surface"],["ocean","Ocean"]],
   space:[["1","Normal starfield"],["0.4","Few stars"],["1.8","Dense starfield"]]};
 const SCENES3D=[["solar","Solar systems"],["planet","Planets close-up"],["blackhole","Black holes"],["galaxy","Galaxies"],["nebula","Nebulae"],["asteroids","Asteroid belts"]];
 function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");const sp=style==="space";
   if(style==="sims")return `<div class="row">
-   ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="40" step="0.5" placeholder="8-10"></div>`:""}
+   ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD</option><option value="4k">3840x2160 4K (takes several hours)</option></select></div>
    <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps (smoothest, recommended)</option><option value="30">30 fps (faster)</option></select></div></div>
   <div class="mute">Shorts are made in 9:16 at the same quality (1080x1920 / 1440x2560 / 2160x3840).</div>`;
   return `<div class="row">
-   ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="40" step="0.5" placeholder="8-10"></div>`:""}
+   ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD (about 1.8x slower)</option><option value="4k">3840x2160 4K (about 4x slower, short videos)</option><option value="720p">1280x720 (fastest)</option></select></div>
    <div><label>Frames per second</label><select id="${P}Fps"><option value="30">30 fps (recommended)</option><option value="60">60 fps (2x slower)</option></select></div>
    <div><label>${sp?"Colours":"Theme"}</label><select id="${P}Theme">${o(THEMES3D[style])}</select></div>
@@ -386,7 +386,7 @@ function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</op
    <div><label>Sound</label><select id="${P}Music"><option value="on">Generated music + effects</option><option value="off">Effects only (no music)</option></select></div>
    <div><label>Shorts per video</label><select id="${P}Shorts"><option value="1">1 vertical Short</option><option value="2">2 Shorts</option><option value="0">No Shorts</option></select></div></div>
   ${sp?`<div class="mute">Scene types:</div>${SCENES3D.map(([v,t])=>`<label class="chk" style="display:inline-block;margin-right:14px"><input type="checkbox" class="${P}Scene" value="${v}" checked>${t}</label>`).join("")}`:""}
-  <div class="mute">Rendered in Blender on up to 20 free GitHub machines at once: a 1080p 30 fps video of 8-10 minutes takes several hours. Every video is new: new tracks / scenes, new camera moves, new music.</div>`}
+  <div class="mute">Rendered in Blender on up to 20 free GitHub machines at once: a 1080p 30 fps video takes about 2-3 hours for every minute, so start with 1-2 minutes. Nothing repeats inside one video. Every video is new: new tracks / scenes, new camera moves, new music.</div>`}
 function show3d(P,style){const b=$("#"+P+"Box");const on=HASBOX(style);b.classList.toggle("hide",!on);if(on&&b.dataset.s!==style){const keep=b.dataset.s?read3d(P):null;b.innerHTML=box3d(P,style);b.dataset.s=style;if(keep)fill3d(P,keep)}}
 function read3d(P){if(!$("#"+P+"Res"))return {};const v=id=>($("#"+P+id)||{}).value||"";const r={res:v("Res"),fps:+v("Fps")||30,music:v("Music")!=="off",shorts3d:+v("Shorts")};
   if(v("Theme"))r.theme=v("Theme");if(v("Speed"))r.speed=+v("Speed");if(v("Cam"))r.camera=v("Cam");if(v("Light"))r.light=+v("Light");if(v("Count"))r.count=+v("Count");

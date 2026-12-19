@@ -23,7 +23,7 @@ def params(seed, opts, fps):
     kinds = [k for k in (opts.get("scenes") or SCENES) if k in SCENES] or SCENES
     kind = opts.get("kind") if opts.get("kind") in SCENES else r.choice(kinds)
     pal_name = opts.get("theme") if opts.get("theme") in PALETTES else r.choice(list(PALETTES))
-    secs = float(opts.get("seconds") or r.uniform(34, 50))
+    secs = float(opts.get("seconds") or r.uniform(44, 58))
     speed = float(opts.get("speed") or 1.0)
     density = float(opts.get("count") or 1.0)                 # object count multiplier (dashboard "object count")
     p = {"kind": kind, "palette": pal_name, "colors": PALETTES[pal_name], "seconds": secs, "frames": int(secs * fps),
@@ -42,7 +42,7 @@ def params(seed, opts, fps):
         p.update(planets=planets, star_color=star_t, star_size=r.uniform(2.0, 3.0), name=nm,
                  title=f"The {nm} System", sub=f"{n} worlds orbiting one star")
     elif kind == "planet":
-        pk = r.choice(PLANET_KINDS)
+        pk = opts.get("world") if opts.get("world") in PLANET_KINDS else r.choice(PLANET_KINDS)
         p.update(planet={"kind": pk, "size": 3.0, "ring": pk == "gas" and r.random() < 0.6 or r.random() < 0.15,
                          "seed": r.randint(1, 10 ** 6), "spin": r.uniform(0.15, 0.4), "tilt": r.uniform(-0.45, 0.45)},
                  moons=r.randint(0, 3), sun_angle=r.uniform(-1.2, 1.2), name=nm,
