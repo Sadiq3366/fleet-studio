@@ -49,5 +49,25 @@
   "avatar": "assets/31a85b08eecd.png",
   "avv": 1795422465604,
   "yt_title": "Nilda Inspira"
+ },
+ {
+  "id": "a5e24e5dfa71",
+  "autopilot": false,
+  "name": "Satisfy Motion",
+  "speaker": "",
+  "reference": "",
+  "schedule": "auto48",
+  "aspect": "16:9",
+  "credit": "",
+  "shorts": true,
+  "owner": "sadiq",
+  "style": "viral",
+  "look": "",
+  "subject": "",
+  "facebook": true,
+  "fb_fill": true,
+  "fb_minute": 1140,
+  "avatar": "assets/a5e24e5dfa71.png",
+  "avv": 1797669328340
  }
 ]
