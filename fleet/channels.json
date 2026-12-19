@@ -64,7 +64,7 @@
   "style": "viral",
   "look": "",
   "subject": "",
-  "facebook": false,
+  "facebook": true,
   "fb_fill": true,
   "fb_minute": 1020,
   "avatar": "assets/f1b495cc2a05.png",
