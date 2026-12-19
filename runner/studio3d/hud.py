@@ -54,6 +54,13 @@ def _pop(age, dur=0.25):
 
 
 # ====================================================================== marble
+def _readable(c):
+    """same hue, but light enough to read on the dark panel (Indigo, Ruby, Onyx ...)."""
+    lum = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    k = min(0.85, max(0.0, (135 - lum) / (255 - lum)))
+    return tuple(int(x + (255 - x) * k) for x in c)
+
+
 class MarbleHUD:
     def __init__(self, sim, info, W, H, hook, race_no=None, accent=(255, 214, 40)):
         self.sim, self.info, self.W, self.H = sim, info, W, H
@@ -68,7 +75,7 @@ class MarbleHUD:
         self.names = p["names"]
         self.cols = [tuple(int(c * 255) for c in COLORS[n]) for n in self.names]
         # readable label colours (very dark marbles get a light label)
-        self.label = [c if sum(c) > 160 else (200, 200, 210) for c in self.cols]
+        self.label = [_readable(c) for c in self.cols]
         n = len(self.names)
         self.rows_y = np.arange(n, dtype=float)               # animated row position per marble
         self.finish_t = np.asarray(sim["finish_t"], float)
@@ -77,6 +84,58 @@ class MarbleHUD:
         fin_s = sim["track"].finish_s
         self.prog = np.clip(np.asarray(sim["s"]) / fin_s, 0, 1)
         self.last = -1
+        self.tags = None
+        # story moments, worked out from the whole race (same on every chunk machine)
+        fps, order = self.fps, np.asarray(sim["order"])
+        hold = sim["hold"]
+        self.moments = []
+        lead, since, last_pop = int(order[min(hold, len(order) - 1)][0]), hold, -1e9
+        for f in range(hold + int(1.5 * fps), len(order)):
+            ld = int(order[f][0])
+            if ld != lead:
+                lead, since = ld, f
+            elif f - since == int(0.8 * fps) and f - last_pop > 3 * fps and f / fps < self.t_win - 1.5:
+                self.moments.append((since, "{" + _hexs(self.label[ld]) + "}" + self.names[ld].upper() + "{} TAKES THE LEAD!"))
+                last_pop = f
+        lp = self.prog[np.arange(len(order)), order[:, 0]]
+        fs = np.nonzero(lp > 0.85)[0]
+        if len(fs) and fs[0] / fps < self.t_win - 2.0:
+            f0 = int(fs[0])
+            if all(abs(f0 - m[0]) > 2 * fps for m in self.moments):
+                self.moments.append((f0, "{#ffd628}FINAL STRETCH!{}"))
+
+    def set_scene(self, info):
+        tg = info.get("tags")
+        if tg:
+            self.tags = np.asarray(tg, np.int32).reshape(len(tg), -1, 4)
+
+    def thumb_bonus(self, f):
+        """extra thumbnail score: several marbles clearly visible and big (thumb_crop then frames them)."""
+        if self.tags is None or f >= len(self.tags) or f / self.fps > self.t_win + 1:
+            return 0.0
+        u, v, vis, rad = self.tags[f].T
+        ok = (vis > 0) & (u > 60) & (u < 960) & (v > 60) & (v < 940)
+        good = ok
+        size = np.clip(rad[good] / 10000 * 2 / 0.09, 0, 1).sum()           # 9% of the width = full size
+        return 10.0 * min(5, int(good.sum())) + 16.0 * min(4.0, float(size))
+
+    def thumb_crop(self, img, f):
+        """zoom in on the visible marbles and leave the top of the picture free for the headline."""
+        if self.tags is None or f >= len(self.tags) or self.vertical:
+            return img
+        u, v, vis, rad = self.tags[f].T / np.array([[1000.0], [1000.0], [1.0], [10000.0]])
+        ok = (vis > 0) & (u > 0.03) & (u < 0.97) & (v > 0.03) & (v < 0.97)
+        if not ok.any():
+            return img
+        H, W = img.shape[:2]
+        x0, x1 = (u[ok] - rad[ok]).min(), (u[ok] + rad[ok]).max()
+        ry = rad[ok] * W / H
+        y0, y1 = (1 - v[ok] - ry).min(), (1 - v[ok] + ry).max()
+        k = float(np.clip(max((x1 - x0) / 0.8, (y1 - y0) / 0.6), 0.55, 1.0))     # part of the frame that is kept
+        left = float(np.clip((x0 + x1) / 2 - 0.5 * k, 0, 1 - k))
+        top = float(np.clip((y0 + y1) / 2 - 0.64 * k, 0, 1 - k))
+        a, b = int(top * H), int(left * W)
+        return img[a:a + int(k * H), b:b + int(k * W)]
 
     def seek(self, f0):
         """chunks start mid-race: replay the row animation so it matches the previous chunk exactly."""
@@ -118,8 +177,16 @@ class MarbleHUD:
         if self.race_no and not self.vertical:
             _text(img, f"RACE {self.race_no}  ·  {self.info.get('label', '')}", 30 * k, 40 * k, 40 * k,
                   alpha=0.85, left=True)
+        if t > hold and t < self.t_win + 1.0:
+            self.name_tags(img, f)
         self.leaderboard(img, f, t)
         self.progress(img, f)
+        for f0, txt in self.moments:                            # "AZURE TAKES THE LEAD!" / "FINAL STRETCH!"
+            age = (f - f0) / self.fps
+            if 0 <= age < 1.8:
+                a = min(1.0, age / 0.15) * min(1.0, (1.8 - age) / 0.3)
+                y = (420 if self.vertical else 150) * k
+                _text(img, txt, (70 if self.vertical else 60) * k, W / 2, y, self.accent, a, _pop(age), maxw=int(W * 0.92))
         # winner banner + podium
         if t >= self.t_win:
             age = t - self.t_win
@@ -139,6 +206,33 @@ class MarbleHUD:
                     y = H * (0.52 if self.vertical else 0.5) + j * 64 * k
                     _text(img, f"{medals[j]}  " + "{" + _hexs(self.label[i]) + "}" + self.names[i].upper() + "{}" +
                           f"  {self.finish_t[i] - hold:0.2f}s", 52 * k, W / 2, y, alpha=a)
+
+    def name_tags(self, img, f):
+        """name above every visible marble (leaders first, no overlaps), the leader marked in gold."""
+        if self.tags is None or f >= len(self.tags):
+            return
+        k, W, H = self.k, self.W, self.H
+        order = self.sim["order"][min(f, len(self.sim["order"]) - 1)]
+        placed = []
+        for rank, i in enumerate(order[:6 if not self.vertical else 4]):
+            u, v, vis, rad = self.tags[f, i]
+            if not vis or not (30 < u < 970 and 60 < v < 960):
+                continue
+            rpx = rad / 10000.0 * max(W, H)
+            if rpx < 3 and rank > 0:
+                continue
+            x, y = u / 1000.0 * W, (1 - v / 1000.0) * H - rpx - 26 * k
+            if any(abs(x - px) < 110 * k and abs(y - py) < 40 * k for px, py in placed):
+                continue
+            placed.append((x, y))
+            col = (255, 214, 40) if rank == 0 else self.label[i]
+            txt = ("{#ffd628}1ST{} " if rank == 0 else f"{rank + 1} ") + "{" + _hexs(col) + "}" + self.names[i].upper() + "{}"
+            tw = _text(img, txt, 30 * k, -10000, -10000)          # measure
+            _panel(img, x - tw / 2 - 10 * k, y - 20 * k, x + tw / 2 + 10 * k, y + 20 * k, 0.55, int(12 * k))
+            _text(img, txt, 30 * k, x, y)
+            tip = int(y + 20 * k)
+            cv2.fillConvexPoly(img, np.array([[int(x - 8 * k), tip], [int(x + 8 * k), tip], [int(x), int(tip + 10 * k)]]),
+                               (255, 214, 40) if rank == 0 else (230, 230, 230), cv2.LINE_AA)
 
     def leaderboard(self, img, f, t):
         k = self.k

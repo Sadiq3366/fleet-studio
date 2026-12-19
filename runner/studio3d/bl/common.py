@@ -85,8 +85,10 @@ def setup_render(job):
         sa(cy, "volume_step_rate", float(job.get("volume_step_rate", 2.0)))
         sa(r, "use_persistent_data", True)
         sa(cy, "use_auto_tile", False)
+        sa(cy, "filter_width", 1.15)                     # sharper pixels than the 1.5 default
+        sa(r, "filter_size", 1.15)
     r.use_motion_blur = bool(job.get("motion_blur", True))
-    sa(r, "motion_blur_shutter", 0.35)
+    sa(r, "motion_blur_shutter", float(job.get("shutter", 0.22)))   # a touch of blur, details stay crisp
     vs = sc.view_settings
     try:
         vs.view_transform = "AgX"
@@ -444,9 +446,10 @@ def smooth(arr, cuts, alpha):
     return arr
 
 
-def bake_camera(cam, pos, target, lens, fstop, cuts, alpha=0.08, dof=True, roll=None):
-    pos = smooth(pos, cuts, alpha)
-    target = smooth(target, cuts, alpha * 1.4)
+def bake_camera(cam, pos, target, lens, fstop, cuts, alpha=0.08, dof=True, roll=None, tgt_alpha=None, smoothed=False):
+    if not smoothed:
+        pos = smooth(pos, cuts, alpha)
+        target = smooth(target, cuts, tgt_alpha or alpha * 1.4)
     n = len(pos)
     quats = np.zeros((n, 4))
     for f in range(n):

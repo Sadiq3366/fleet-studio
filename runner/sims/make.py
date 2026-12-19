@@ -28,7 +28,7 @@ import audio  # noqa: E402
 import draw  # noqa: E402
 from scenes import SIMS  # noqa: E402
 
-FAVOURITES = ["split", "press", "rings", "poly", "eater", "spin", "sand", "blades"]   # best for the title/thumbnail
+FAVOURITES = ["split", "fill", "domino", "destroy", "sand", "press", "levels", "rings", "eater", "spin", "poly", "blades"]   # best for the title/thumbnail
 ADJ = ["Most Satisfying", "Most Satisfying", "Most Mesmerizing", "Oddly Satisfying", "Most Relaxing"]
 KIND = ["Physics Simulations", "Simulations", "2D Physics Simulations", "Physics Simulations"]
 BASE_TAGS = ["satisfying", "satisfying video", "oddly satisfying", "physics simulation", "satisfying simulations",
@@ -39,7 +39,9 @@ KEY_TAGS = {"split": ["ball multiplies", "every bounce doubles"], "press": ["hyd
             "eater": ["ball eats balls"], "spin": ["spinning hexagon", "balls escape"], "sand": ["rainbow sand", "hourglass"],
             "galton": ["galton board", "bell curve", "plinko"], "war": ["color war", "territory war"],
             "blades": ["survival", "spinning blades"], "bricks": ["brick breaker"], "pendulum": ["pendulum wave"],
-            "grow": ["string art", "growing ball"]}
+            "grow": ["string art", "growing ball"], "fill": ["rainbow balls", "how many balls fit"],
+            "domino": ["dominoes", "domino effect"], "destroy": ["destruction", "castle destruction"],
+            "levels": ["ball levels", "every level doubles"]}
 
 
 def ffmpeg():
@@ -53,15 +55,17 @@ def render_clip(job):
     sim = SIMS[key](seed)
     if job.get("max_seconds"):
         sim.max_t = min(sim.max_t, job["max_seconds"] - sim.hold - 0.6)
-    cv = draw.Canvas(aspect, watermark=job.get("watermark", ""))
+    cv = draw.Canvas(aspect, watermark=job.get("watermark", ""), res=job.get("res", "1080p"))
     L = cv.L
+    # high quality: flat colours + thousands of tiny moving dots need bits (YouTube re-encodes anyway, give it detail)
     cmd = [ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L.W}x{L.H}",
-           "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", job.get("preset", "veryfast"),
-           "-crf", str(job.get("crf", 19)), "-pix_fmt", "yuv420p", "-g", str(fps * 2), "-threads", "2", job["out"]]
+           "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", job.get("preset", "medium"),
+           "-tune", "animation", "-crf", str(job.get("crf", 16)), "-pix_fmt", "yuv420p", "-g", str(fps * 2),
+           "-bf", "2", "-threads", "2", job["out"]]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     dt = 1.0 / fps
     frames, fade_in, tail_n, tail = 0, max(1, int(0.25 * fps)), max(1, int(0.35 * fps)), None
-    grabbed = None
+    grabbed = start_img = None
     limit = int((sim.max_t + sim.hold + 6) * fps)
     t0 = time.time()
     try:
@@ -73,7 +77,9 @@ def render_clip(job):
             sim.draw(cv)
             sim.draw_fx(cv)
             cv.glow()
-            if job.get("grab") and was_live and not sim.live and grabbed is None:
+            if job.get("grab") and start_img is None and sim.t >= sim.thumb_start:
+                start_img = cv.img.copy()                     # the beginning: left half of the thumbnail
+            if job.get("grab") and grabbed is None and ((was_live and not sim.live) or (sim.live and sim.thumb_ready())):
                 grabbed = cv.img.copy()                       # the climax, before the banner: thumbnail picture
             cv.hook(sim.hook, sim.accent)
             cv.counter(sim.counter(), sim.accent)
@@ -101,6 +107,8 @@ def render_clip(job):
         if grabbed is None:
             grabbed = cv.img.copy()
         cv2.imwrite(job["grab"], cv2.cvtColor(grabbed, cv2.COLOR_RGB2BGR))
+        if start_img is not None:
+            cv2.imwrite(job["grab"].replace(".png", "_start.png"), cv2.cvtColor(start_img, cv2.COLOR_RGB2BGR))
     info = sim.info()
     info.update(key=key, seed=seed, frames=frames, duration=dur, out=job["out"], wav=job["wav"], fps=fps,
                 render_s=round(time.time() - t0, 1), grab=job.get("grab"))
@@ -146,14 +154,42 @@ def mmss(t):
 
 
 # ------------------------------------------------------------------ thumbnail
-def thumbnail(src_png, words, out, seed=0):
+def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
+    """split 'before | after' thumbnail: the same simulation at its start and at its climax, a big count on each."""
+    if before and start_png and os.path.isfile(start_png):
+        W, H = 1280, 720
+        canvas = np.zeros((H, W, 3), np.uint8)
+        for k, (png, txt, col) in enumerate(((start_png, before, (255, 255, 255)), (src_png, words, (255, 214, 40)))):
+            img = cv2.cvtColor(cv2.imread(png), cv2.COLOR_BGR2RGB)
+            h, w = img.shape[:2]
+            q = min(w, h) / 1080.0
+            L = draw.LAYOUTS["16:9"]
+            side = int(2 * 400 * L.s * q * 1.04)                       # the arena square
+            cx, cy = int(L.cx * q), int(L.cy * q)
+            crop = img[max(0, cy - side // 2):cy + side // 2, max(0, cx - side // 2):cx + side // 2]
+            pw = W // 2 - 3
+            sq = cv2.resize(crop, (H, H), interpolation=cv2.INTER_AREA)
+            x0 = (H - pw) // 2
+            panel = sq[:, x0:x0 + pw]
+            panel = np.clip(panel.astype(np.float32) * 1.15 + 6, 0, 255).astype(np.uint8)   # a little brighter
+            canvas[:, k * (W // 2 + 3):k * (W // 2 + 3) + pw] = panel
+            size = 96
+            while size > 50:
+                t = draw.text_image("{" + "#%02x%02x%02x" % col + "}" + txt + "{}", size, pw - 30, stroke=max(6, size // 9))
+                if t.shape[1] <= pw - 30 and t.shape[0] <= 150:
+                    break
+                size -= 6
+            draw.blit(canvas, t, k * (W // 2 + 3) + (pw - t.shape[1]) // 2, 22)
+        cv2.imwrite(out, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 94])
+        return out
     rng = random.Random(seed)
     W, H = 1280, 720
     img = cv2.cvtColor(cv2.imread(src_png), cv2.COLOR_BGR2RGB)
     h, w = img.shape[:2]
+    q = min(w, h) / 1080.0
     L = draw.LAYOUTS["16:9"]
-    side = int(860 * L.s)
-    cy, cx = L.cy, L.cx
+    side = int(860 * L.s * q)
+    cy, cx = int(L.cy * q), int(L.cx * q)
     crop = img[max(0, cy - side // 2):cy + side // 2, max(0, cx - side // 2):cx + side // 2]
     bg = cv2.resize(crop, (W, W))[(W - H) // 2:(W - H) // 2 + H]
     bg = (cv2.GaussianBlur(bg, (0, 0), 18) * 0.45).astype(np.uint8)
@@ -180,7 +216,8 @@ def thumbnail(src_png, words, out, seed=0):
 
 
 # ------------------------------------------------------------------ whole video
-def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs=None, only=None, log=print):
+def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs=None, only=None, log=print,
+            res="1080p"):
     """-> {"main", "shorts", "thumb", "meta": {title, description, tags, short_titles, thumbnail_text}, "clips"}"""
     os.makedirs(work, exist_ok=True)
     seed = int(seed if seed is not None else random.SystemRandom().randrange(1, 2 ** 31))
@@ -188,18 +225,19 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
     minutes = float(minutes or rng.uniform(8.2, 9.8))
     target = minutes * 60
     procs = procs or max(1, min(8, os.cpu_count() or 2))
-    log(f"== sims: seed {seed}, target {minutes:.1f} min, {fps} fps, {procs} parallel renders")
+    L = draw.layout("16:9", res)
+    log(f"== sims: seed {seed}, target {minutes:.1f} min, {L.W}x{L.H} {fps} fps, {procs} parallel renders")
     clips, keys = [], []
     for attempt in range(4):
         have = sum(c["duration"] for c in clips)
-        if have >= target - 20:
+        if clips and have >= target - 20:
             break
         n = max(1, math.ceil((target - have) / 34))
         ks = plan(rng, n, only, avoid=keys)
         jobs = []
         for k in ks:
             i = len(clips) + len(jobs)
-            jobs.append({"key": k, "seed": rng.randrange(1, 2 ** 31), "aspect": "16:9", "fps": fps,
+            jobs.append({"key": k, "seed": rng.randrange(1, 2 ** 31), "aspect": "16:9", "fps": fps, "res": res,
                          "out": os.path.join(work, f"clip_{i:03d}.mp4"), "wav": os.path.join(work, f"clip_{i:03d}.wav"),
                          "grab": os.path.join(work, f"climax_{i:03d}.png"), "watermark": watermark, "label": ""})
         log(f"  rendering {len(jobs)} clips: {', '.join(ks)}")
@@ -262,7 +300,8 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             if tg not in tags:
                 tags.append(tg)
     thumb_words = star["thumb"] or head
-    thumb = thumbnail(star["grab"], thumb_words, os.path.join(work, "thumbnail.jpg"), seed)
+    thumb = thumbnail(star["grab"], star.get("thumb_after") or thumb_words, os.path.join(work, "thumbnail.jpg"), seed,
+                      star.get("thumb_before"), star["grab"].replace(".png", "_start.png"))
 
     # Shorts: the same simulations again (same seed = same result), vertical, max 58 s
     short_paths, short_titles = [], []
@@ -279,7 +318,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
                 break
         jobs = []
         for i, c in enumerate(chosen):
-            jobs.append({"key": c["key"], "seed": c["seed"], "aspect": "9:16", "fps": fps, "max_seconds": 58,
+            jobs.append({"key": c["key"], "seed": c["seed"], "aspect": "9:16", "fps": fps, "max_seconds": 58, "res": res,
                          "out": os.path.join(work, f"short_{i + 1}_silent.mp4"),
                          "wav": os.path.join(work, f"short_{i + 1}.wav"), "watermark": watermark, "label": ""})
         for i, r in enumerate(run_jobs(jobs, procs, log)):
@@ -326,6 +365,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--fps", type=int, default=60)
+    ap.add_argument("--res", default="1080p", help="1080p | 1440p | 4k (native rendering)")
     ap.add_argument("--shorts", type=int, default=2)
     ap.add_argument("--procs", type=int, default=None)
     ap.add_argument("--only", default="")
@@ -339,7 +379,7 @@ def main():
         return
     out = os.path.join(a.out, time.strftime("%Y%m%d-%H%M%S"))
     r = produce(out, a.minutes, a.seed, a.fps, a.shorts, a.watermark, a.procs,
-                [k.strip() for k in a.only.split(",") if k.strip()] or None)
+                [k.strip() for k in a.only.split(",") if k.strip()] or None, res=a.res)
     print(json.dumps({k: r[k] for k in ("main", "shorts", "thumb")}, indent=1))
     print(r["meta"]["title"])
 

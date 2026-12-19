@@ -132,6 +132,24 @@ def rmf_frames(P):
     return T, U, S
 
 
+def upright_frames(T, U, s, loops):
+    """RMF frames slowly roll over on downhill spirals (the channel ends up upside down). Untwist them: the open side
+    faces up everywhere, except inside loops, where the frame goes around and the correction is blended through."""
+    up = np.array([0.0, 0.0, 1.0])
+    W = up - T * (T @ up)[:, None]
+    W /= np.linalg.norm(W, axis=1)[:, None] + 1e-9
+    th = np.arctan2(np.einsum("ij,ij->i", np.cross(U, W), T), np.einsum("ij,ij->i", U, W))
+    free = np.ones(len(s), bool)
+    for a, b in loops:
+        free &= ~((s >= a) & (s <= b))
+    idx = np.nonzero(free)[0]
+    th = np.interp(np.arange(len(s)), idx, np.unwrap(th[idx]))      # loops: smooth blend from entry to exit
+    c, si = np.cos(th)[:, None], np.sin(th)[:, None]
+    U2 = U * c + np.cross(T, U) * si
+    U2 /= np.linalg.norm(U2, axis=1)[:, None]
+    return U2, np.cross(T, U2)
+
+
 class Track:
     def __init__(self, pts, tags, features, finish_s, Rc):
         P = np.asarray(pts, float)
@@ -148,6 +166,8 @@ class Track:
         self.s = su
         self.ds = su[1] - su[0]
         self.T, self.U, self.S = rmf_frames(self.P)
+        self.U, self.S = upright_frames(self.T, self.U, self.s,
+                                        [(f["s0"] - 0.3, f["s1"] + 0.3) for f in features if f["kind"] == "loop"])
         K = np.gradient(self.T, self.ds, axis=0)
         self.K = K
         self.features = features
@@ -265,6 +285,7 @@ class Race:
         # anti-stall: a marble stuck for 1.5 s gets a nudge (like a shaking track)
         self.stall = np.where(np.abs(self.sd) < 0.15, self.stall + dt, 0.0)
         sdd[self.stall > 1.5] += 6.0
+        sdd += np.clip(1.4 - self.sd, 0.0, 1.4) * 4.5          # never crawl: dips and pegs slow a marble, not trap it
         # tiny track bumps -> nobody rides exactly the same line
         add += self.rng.normal(0, 1.2, self.n) * (np.abs(self.sd) > 0.5)
         # finished marbles brake and line up in finishing order
@@ -413,10 +434,10 @@ def simulate(seed, n_marbles, target_seconds, fps, style=None):
 # ====================================================================== shared by host + Blender
 THEMES = {
     "garden": dict(label="Wooden Garden Run", track="wood", env="garden", marbles=("swirl", "glossy", "glass")),
-    "neon": dict(label="Neon Night Run", track="neon", env="neon", marbles=("glass", "glossy", "metal")),
+    "neon": dict(label="Neon Night Run", track="neon", env="neon", marbles=("glossy", "swirl")),
     "crystal": dict(label="Crystal Studio Run", track="glass", env="studio", marbles=("swirl", "glossy", "metal")),
     "candy": dict(label="Candy Land Run", track="candy", env="pastel", marbles=("glossy", "swirl")),
-    "chrome": dict(label="Chrome Tower Run", track="chrome", env="dark", marbles=("glossy", "glass", "swirl")),
+    "chrome": dict(label="Chrome Tower Run", track="chrome", env="studio", marbles=("glossy", "glass", "swirl")),
     "desert": dict(label="Desert Canyon Run", track="stone", env="desert", marbles=("swirl", "metal", "glossy")),
 }
 

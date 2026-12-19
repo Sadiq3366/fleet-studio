@@ -69,11 +69,24 @@ class Layout:
         self.hook_y, self.hook_size, self.counter_y, self.counter_size, self.maxw = hook_y, hook_size, counter_y, counter_size, maxw
 
 
-LAYOUTS = {
-    "16:9": Layout(1920, 1080, 960, 560, 1.0, 78, 60, 1022, 56, 1500),
+LAYOUTS = {                                                   # base sizes (1080 on the short side)
+    "16:9": Layout(1920, 1080, 960, 548, 1.14, 50, 56, 1046, 50, 1500),      # arena fills ~85% of the height
     "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 74, 1620, 80, 980),
     "thumb": Layout(1280, 720, 640, 372, 0.66, 0, 0, 0, 0, 1200),
 }
+RES = {"720p": 720, "1080p": 1080, "1440p": 1440, "4k": 2160, "2160p": 2160}
+
+
+def layout(aspect="16:9", res="1080p"):
+    """the base layout scaled so the short side is 720 / 1080 / 1440 / 2160 px: everything is drawn natively at that size."""
+    b = LAYOUTS[aspect]
+    q = RES.get(str(res).lower(), 1080) / 1080.0
+    if q == 1.0:
+        return b
+    r = lambda v: int(round(v * q))                                         # noqa: E731
+    W, H = r(b.W) // 2 * 2, r(b.H) // 2 * 2
+    return Layout(W, H, b.cx * q, b.cy * q, b.s * q, r(b.hook_y), r(b.hook_size), r(b.counter_y), r(b.counter_size),
+                  r(b.maxw))
 
 
 def parse(markup, base=(255, 255, 255), accent=(255, 214, 40)):
@@ -166,15 +179,15 @@ def blit(dst, src, x, y, alpha=1.0, scale=1.0):
 
 
 class Canvas:
-    def __init__(self, aspect="16:9", bg=(7, 7, 12), watermark=""):
-        self.L = LAYOUTS[aspect]
+    def __init__(self, aspect="16:9", bg=(3, 3, 6), watermark="", res="1080p"):
+        self.L = layout(aspect, res)
         L = self.L
         self.aspect = aspect
         yy, xx = np.mgrid[0:L.H, 0:L.W].astype(np.float32)
         d = np.hypot((xx - L.cx) / L.W, (yy - L.cy) / L.H)
         glow = np.clip(1.0 - d * 1.6, 0, 1)[..., None]
         base = np.array(bg, np.float32)
-        self.bg = np.clip(base * (0.55 + 0.9 * glow), 0, 255).astype(np.uint8)
+        self.bg = np.clip(base * (0.6 + 0.6 * glow), 0, 255).astype(np.uint8)        # near-black, deep colours
         self.img = self.bg.copy()
         self.watermark = watermark
 
@@ -233,6 +246,13 @@ class Canvas:
             aa = cv2.LINE_AA if len(big) < 6000 else cv2.LINE_8
             for k in range(len(big)):
                 cv2.circle(img, (int(X16[k]), int(Y16[k])), int(R16[k]), cols[k], -1, aa, SHIFT)
+            shine = np.nonzero(R16 >= 4 * ONE)[0]                 # glossy highlight: they read as real balls
+            if len(shine) and len(shine) < 9000:
+                hc = (COL[big][shine].astype(np.int32) * 55 // 100 + 112).tolist()
+                off = (R16[shine] * 30) // 100
+                rr = (R16[shine] * 28) // 100
+                for j, k in enumerate(shine):
+                    cv2.circle(img, (int(X16[k] - off[j]), int(Y16[k] - off[j])), int(rr[j]), hc[j], -1, aa, SHIFT)
             if outline is not None:
                 oc = tuple(int(c) for c in outline)
                 for k in range(len(big)):
@@ -301,9 +321,12 @@ class Canvas:
     def glow(self, gain=0.9, sigma=7):
         L = self.L
         small = cv2.resize(self.img, (L.W // 4, L.H // 4), interpolation=cv2.INTER_AREA)
-        small = cv2.GaussianBlur(small, (0, 0), sigma)
+        small = cv2.GaussianBlur(small, (0, 0), sigma * min(L.W, L.H) / 1080.0)
         big = cv2.resize(small, (L.W, L.H), interpolation=cv2.INTER_LINEAR)
-        cv2.addWeighted(self.img, 1.0, big, gain, 0, dst=self.img)
+        # screen blend: glow brightens dark surroundings but never bleaches coloured piles to white
+        room = cv2.subtract(np.full_like(self.img, 255), self.img)
+        add = cv2.multiply(big, room, scale=gain / 255.0)
+        cv2.add(self.img, add, dst=self.img)
 
     def hook(self, markup, accent):
         L = self.L
@@ -328,7 +351,7 @@ class Canvas:
     def corner(self, txt):
         L = self.L
         t = text_image(txt, int(L.counter_size * 0.6), 600)
-        blit(self.img, t, 30, 24, alpha=0.75)
+        blit(self.img, t, int(30 * L.s), int(24 * L.s), alpha=0.75)
 
     def fade(self, k):
         if k < 1:

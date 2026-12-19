@@ -53,7 +53,7 @@ def track_material(kind, rng, accent):
         nz = C.node(m, "ShaderNodeTexNoise", (-500, 0))
         nz.inputs["Scale"].default_value = 18.0
         nz.inputs["Detail"].default_value = 8.0
-        cr = C.ramp(m, [(0.3, (0.55, 0.36, 0.22)), (0.7, (0.86, 0.66, 0.46))], (-300, 0))
+        cr = C.ramp(m, [(0.3, (0.3, 0.12, 0.05)), (0.7, (0.6, 0.32, 0.15))], (-300, 0))
         C.link(m, nz.outputs["Fac"], cr.inputs[0])
         C.link(m, cr.outputs[0], C.bsdf(m).inputs["Base Color"])
         bump = C.node(m, "ShaderNodeBump", (-200, -250))
@@ -64,8 +64,8 @@ def track_material(kind, rng, accent):
     # candy: rainbow along the track (vertex attribute "hue")
     m = C.mat("TrackCandy", (1, 1, 1), rough=0.25, coat=0.6)
     at = C.node(m, "ShaderNodeAttribute", (-600, 0), attribute_name="hue")
-    cr = C.ramp(m, [(0.0, (1.0, 0.45, 0.6)), (0.25, (1.0, 0.85, 0.4)), (0.5, (0.5, 0.95, 0.75)),
-                    (0.75, (0.5, 0.7, 1.0)), (1.0, (0.85, 0.55, 1.0))], (-350, 0))
+    cr = C.ramp(m, [(0.0, (0.95, 0.1, 0.28)), (0.25, (1.0, 0.5, 0.04)), (0.5, (0.06, 0.65, 0.32)),
+                    (0.75, (0.06, 0.25, 0.9)), (1.0, (0.5, 0.12, 0.85))], (-350, 0))
     C.link(m, at.outputs["Fac"], cr.inputs[0])
     C.link(m, cr.outputs[0], C.bsdf(m).inputs["Base Color"])
     return m
@@ -100,19 +100,20 @@ def environment(env, rng, ground_z, center, accent):
     sc = bpy.context.scene
     if env == "garden":
         el, az = float(rng.uniform(20, 45)), float(rng.uniform(0, 360))
-        C.world_sky(sun_elev=el, sun_rot=az, strength=0.18)
-        C.sun(4.5, elev=el, azim=az + 90, angle=2.0)
+        C.world_sky(sun_elev=el, sun_rot=az, strength=0.32)
+        C.sun(5.0, elev=el, azim=az + 90, angle=2.0)
         gm = C.mat("Grass", (0.12, 0.3, 0.06), rough=0.9)
         nz = C.node(gm, "ShaderNodeTexNoise", (-500, 0))
-        nz.inputs["Scale"].default_value = 3.0
-        nz.inputs["Detail"].default_value = 10.0
+        C.link(gm, C.node(gm, "ShaderNodeTexCoord", (-750, 0)).outputs["Object"], nz.inputs["Vector"])
+        nz.inputs["Scale"].default_value = 1.6                   # metres: visible patches + fine blades
+        nz.inputs["Detail"].default_value = 12.0
         cr = C.ramp(gm, [(0.35, (0.07, 0.2, 0.03)), (0.65, (0.22, 0.42, 0.08))], (-300, 0))
         C.link(gm, nz.outputs["Fac"], cr.inputs[0])
         C.link(gm, cr.outputs[0], C.bsdf(gm).inputs["Base Color"])
     elif env == "desert":
-        C.world_sky(sun_elev=float(rng.uniform(5, 12)), sun_rot=float(rng.uniform(0, 360)), strength=0.7, dust=3.0)
-        C.sun(4.0, elev=9, azim=float(rng.uniform(0, 360)), color=(1.0, 0.75, 0.5), angle=1.0)
-        gm = C.mat("Sand", (0.8, 0.6, 0.38), rough=0.95)
+        C.world_sky(sun_elev=float(rng.uniform(18, 30)), sun_rot=float(rng.uniform(0, 360)), strength=0.22, dust=1.0)
+        C.sun(4.0, elev=32, azim=float(rng.uniform(0, 360)), color=(1.0, 0.75, 0.5), angle=1.0)
+        gm = C.mat("Sand", (0.62, 0.27, 0.09), rough=0.95)
         nz = C.node(gm, "ShaderNodeTexWave", (-500, 0))
         nz.inputs["Scale"].default_value = 0.6
         nz.inputs["Distortion"].default_value = 3.0
@@ -125,29 +126,43 @@ def environment(env, rng, ground_z, center, accent):
         gm = C.mat("NeonFloor", (0.01, 0.01, 0.015), metallic=0.3, rough=0.12)
         tc = C.node(gm, "ShaderNodeTexCoord", (-900, 0))
         br = C.node(gm, "ShaderNodeTexBrick", (-650, 0))
-        br.inputs["Scale"].default_value = 2.5
-        br.inputs["Mortar Size"].default_value = 0.006
+        br.inputs["Scale"].default_value = 0.7
+        br.inputs["Mortar Size"].default_value = 0.012
         br.inputs["Color1"].default_value = (0, 0, 0, 1)
         br.inputs["Color2"].default_value = (0, 0, 0, 1)
         br.inputs["Mortar"].default_value = (*accent, 1)
         C.link(gm, tc.outputs["Object"], br.inputs["Vector"])
         C.link(gm, br.outputs["Color"], C.bsdf(gm).inputs["Emission Color"])
-        C.bsdf(gm).inputs["Emission Strength"].default_value = 1.1
+        C.bsdf(gm).inputs["Emission Strength"].default_value = 0.35
         for k in range(4):
             a = k * math.pi / 2 + rng.uniform(0, 1)
             col = accent if k % 2 else C.hsv(rng.random(), 0.8, 1.0)
             C.area((center[0] + 14 * math.cos(a), center[1] + 14 * math.sin(a), center[2] + 6), center, 1800, 6, col)
-    elif env == "studio" or env == "pastel":
-        top = (0.95, 0.95, 0.97) if env == "studio" else (1.0, 0.86, 0.92)
-        C.world_gradient(top, tuple(c * 0.8 for c in top), 0.9)
-        gm = C.mat("Studio", (0.85, 0.85, 0.87) if env == "studio" else (0.98, 0.8, 0.88), rough=0.35)
+    elif env == "studio":                                     # coloured studio backdrop: contrast for chrome + glass
+        h = float(rng.choice([0.6, 0.54, 0.72, 0.06, 0.47]))
+        C.world_gradient(C.hsv(h, 0.8, 0.75), C.hsv(h, 0.9, 0.2), 1.0)
+        gm = C.mat("Studio", C.hsv(h, 0.85, 0.28), rough=0.4)
         C.area((center[0] + 10, center[1] - 8, center[2] + 14), center, 4000, 10, (1, 0.97, 0.94))
-        C.area((center[0] - 12, center[1] + 6, center[2] + 8), center, 1800, 8, (0.9, 0.95, 1))
+        C.area((center[0] - 12, center[1] + 6, center[2] + 8), center, 1800, 8, C.hsv(h + 0.5, 0.25, 1.0))
+    elif env == "pastel":                                     # candy colours, deep enough for the marbles to pop
+        h = float(rng.choice([0.92, 0.48, 0.58, 0.76]))
+        C.world_gradient(C.hsv(h, 0.6, 0.6), C.hsv(h, 0.8, 0.2), 0.9)
+        gm = C.mat("Studio", C.hsv(h, 0.85, 0.4), rough=0.35)
+        C.area((center[0] + 10, center[1] - 8, center[2] + 14), center, 2600, 8, (1, 0.97, 0.94))
+        C.area((center[0] - 12, center[1] + 6, center[2] + 8), center, 900, 8, (0.9, 0.95, 1))
     else:                                                     # dark studio with spot lights
-        C.world_gradient((0.03, 0.035, 0.05), (0.005, 0.005, 0.008), 1.0)
-        gm = C.mat("DarkFloor", (0.02, 0.02, 0.025), metallic=0.0, rough=0.25)
-        C.area((center[0] + 8, center[1] - 6, center[2] + 12), center, 3500, 5, (1, 0.95, 0.9))
-        C.area((center[0] - 10, center[1] + 8, center[2] + 6), center, 1500, 6, accent)
+        C.world_gradient((0.16, 0.17, 0.21), (0.02, 0.02, 0.03), 1.0)
+        gm = C.mat("DarkFloor", (0.05, 0.05, 0.06), metallic=0.0, rough=0.3)
+        C.area((center[0] + 8, center[1] - 6, center[2] + 12), center, 7000, 8, (1, 0.95, 0.9))
+        C.area((center[0] - 10, center[1] + 8, center[2] + 6), center, 3500, 8, accent)
+        C.area((center[0], center[1], center[2] + 16), center, 5000, 14, (0.9, 0.93, 1.0))
+        strip = C.emission_mat("Softbox", (1.0, 0.98, 0.95), 4.0)          # long softboxes: bright lines in chrome
+        for k in range(5):
+            a = k * 2 * math.pi / 5 + rng.uniform(0, 0.5)
+            cx, cy = center[0] + 22 * math.cos(a), center[1] + 22 * math.sin(a)
+            ob = C.mesh_obj(f"Softbox{k}", [(-0.6, 0, 0), (0.6, 0, 0), (0.6, 0, 14), (-0.6, 0, 14)], [(0, 1, 2, 3)], strip)
+            ob.location = (cx, cy, ground_z)
+            ob.rotation_euler = (0, 0, a + math.pi / 2)
     size = 400
     g = C.mesh_obj("Ground", [(-size, -size, 0), (size, -size, 0), (size, size, 0), (-size, size, 0)], [(0, 1, 2, 3)], gm)
     g.location = (center[0], center[1], ground_z)
@@ -197,7 +212,7 @@ def build_track(track, theme, rng, accent):
     sweep(track, channel_profile(Rc, th), True, name="Track", material=tm, hue=theme["track"] == "candy")
     # rails along both lips
     e = math.radians(96)
-    rail_mat = (C.emission_mat("Rail", accent, 6.0) if theme["track"] == "neon" else
+    rail_mat = (C.emission_mat("Rail", accent, 1.1) if theme["track"] == "neon" else
                 C.mat("Rail", (0.9, 0.9, 0.92), metallic=1.0, rough=0.15))
     circ = [(0.018 * math.cos(a), 0.018 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 10, endpoint=False)]
     for sg in (-1, 1):
@@ -231,7 +246,7 @@ def supports(track, ground_z, rng, material):
 
 
 def boosters(track, accent):
-    m = C.emission_mat("Booster", accent, 12.0)
+    m = C.emission_mat("Booster", accent, 3.0)
     tor = C.torus_mesh("BoostRing", track.Rc + 0.07, 0.018, m)
     for b0, b1, _ in track.boosters:
         for s in np.arange(b0 + 0.2, b1, 0.45):
@@ -305,7 +320,7 @@ def finish_arch(track, accent):
 
 
 # ---------------------------------------------------------------- camera
-SHOTS = ["chase", "side", "front", "close", "top", "wide", "pack", "chase", "side", "front"]
+SHOTS = ["follow", "follow", "side", "follow", "top", "pack", "follow", "side"]    # calm, readable race coverage
 
 
 def unblock(cams, tgts, tgt_s, tr, ground_z):
@@ -327,7 +342,20 @@ def unblock(cams, tgts, tgt_s, tr, ground_z):
     return cams
 
 
-def plan_camera(sim, rng, fps, n_marb):
+def over_rim(cam, x, P, U, S, Rc, clear=0.16):
+    """a camera beside the channel must look over the near rim (+ rail) to see the marble inside: lift it along U
+    until the sight line to the marble passes `clear` above the rim height."""
+    v, m = cam - P, x - P
+    ds, h = float(v @ S), float(v @ U)
+    ms, mu = float(m @ S), float(m @ U)
+    if abs(ds) <= Rc + 0.02 or abs(ds - ms) < 1e-3:
+        return cam                                            # camera is above the channel itself
+    rim = np.sign(ds) * (Rc + 0.03)
+    need = mu + (clear - mu) * (ds - ms) / (rim - ms)
+    return cam + U * (need - h) if h < need else cam
+
+
+def plan_camera(sim, rng, fps, n_marb, shots=None, sides=None):
     tr = sim["track"]
     pos, svals, order = sim["pos"], sim["s"], sim["order"]
     N = sim["frames"]
@@ -339,10 +367,12 @@ def plan_camera(sim, rng, fps, n_marb):
     lens, fst, tgt_s = np.zeros(N), np.zeros(N), np.zeros(N)
     cuts = []
     first_fin = int(np.nanmin(np.where(np.isfinite(sim["finish_t"]), sim["finish_t"], np.inf)) * fps)
-    shots = []
-    f = 0
-    shots.append(("start", 0, hold + int(2.0 * fps)))
-    f = shots[-1][2]
+    fresh = shots is None
+    shots = [] if fresh else shots
+    f = N
+    if fresh:
+        shots.append(("start", 0, hold + int(2.0 * fps)))
+        f = shots[-1][2]
     while f < N:
         if f >= first_fin - int(2.5 * fps):
             shots.append(("finish", f, N))
@@ -350,13 +380,14 @@ def plan_camera(sim, rng, fps, n_marb):
         k = str(rng.choice(SHOTS))
         if shots and k == shots[-1][0]:
             continue
-        d = int(rng.uniform(3.2, 5.5) * fps)
+        d = int(rng.uniform(5.0, 8.0) * fps)
         end = min(N, f + d, max(f + int(1.5 * fps), first_fin - int(2.5 * fps)))
         shots.append((k, f, end))
         f = end
-    for kind, a, b in shots:
+    if sides is None:
+        sides = [float(rng.choice([-1, 1])) for _ in shots]
+    for (kind, a, b), side in zip(shots, sides):
         cuts.append(a)
-        side = float(rng.choice([-1, 1]))
         fixed = None
         for fr in range(a, b):
             lead = order[fr][0]
@@ -364,20 +395,33 @@ def plan_camera(sim, rng, fps, n_marb):
             s = svals[fr, lead]
             P, T, U, S, K = tr.frame_at(s)
             lp = any(l0 < s < l1 for l0, l1 in loops)
-            k = "side" if lp and kind in ("chase", "close", "top", "front", "pack") else kind
+            k = "side" if lp and kind in ("chase", "close", "top", "front", "pack", "follow") else kind
             if k == "start":
-                P0, T0, U0, S0, _ = tr.frame_at(min(tr.L, svals[fr].max() + 1.4))
-                cam = P0 + U0 * 0.35 + S0 * side * 0.25 + Z * 0.15
+                P0, T0, U0, S0, _ = tr.frame_at(min(tr.L, svals[fr].max() + 1.6))
+                cam = P0 + U0 * 0.8 + S0 * side * 0.3 + Z * 1.2
                 tgt = pos[fr].mean(0)
-                L_, F_ = 45, 2.8
+                L_, F_ = 28, 11.0
+            elif k == "follow":                                       # behind + above the leading group
+                top = order[fr][:min(3, n_marb)]
+                grp = 0.5 * x + 0.5 * pos[fr, top].mean(0)
+                cam = grp - T * 1.35 + Z * 1.25 + U * 0.2            # high enough that chasers pass below
+                tgt = grp + T * 0.45
+                L_, F_ = 34, 16.0
+            elif k == "inside":                                       # low, in the channel: nothing can get in between
+                Pi, Ti, Ui, Si, _ = tr.frame_at(max(0.0, s - 1.0))
+                cam = Pi + Ui * 0.22                              # rides the track's own centre line
+                tgt = x + T * 0.15
+                L_, F_ = 28, 16.0
             elif k == "chase":
-                cam = x - T * 1.4 + U * 0.5 + Z * 0.25
+                cam = x - T * 1.4 + U * 0.4 + Z * 1.3
                 tgt = x + T * 0.7
-                L_, F_ = 32, 4.0
+                L_, F_ = 32, 11.0
             elif k == "side":
-                cam = x + S * side * 1.5 + U * 0.3 + Z * 0.2
-                tgt = x + T * 0.3
-                L_, F_ = 45, 3.2
+                Sh = np.cross(T, Z)
+                Sh = Sh / (np.linalg.norm(Sh) + 1e-9)                # level sideways, also on banked track
+                cam = x + Sh * side * 1.35 + Z * 1.15
+                tgt = x + T * 0.1
+                L_, F_ = 36, 11.0
             elif k == "front":
                 P2, T2, U2, S2, _ = tr.frame_at(min(tr.L, s + 2.6))
                 cam = P2 + U2 * 0.4 + S2 * side * 0.12 + Z * 0.1
@@ -388,14 +432,14 @@ def plan_camera(sim, rng, fps, n_marb):
                 tgt = x + T * 0.15
                 L_, F_ = 60, 1.6
             elif k == "top":
-                cam = x + Z * 3.2 + T * 0.4
+                cam = x + Z * 2.6 - T * 0.5
                 tgt = x
-                L_, F_ = 35, 5.6
+                L_, F_ = 36, 11.0
             elif k == "pack":
                 grp = pos[fr, order[fr][:min(5, n_marb)]].mean(0)
-                cam = grp - T * 2.2 + U * 0.8 + Z * 0.4
+                cam = grp - T * 1.4 + U * 0.5 + Z * 2.2               # high: the chasers roll by underneath
                 tgt = grp
-                L_, F_ = 38, 5.0
+                L_, F_ = 32, 11.0
             elif k == "wide":
                 if fixed is None:
                     Pw, Tw, Uw, Sw, _ = tr.frame_at(min(tr.L, s + 6.0))
@@ -405,15 +449,112 @@ def plan_camera(sim, rng, fps, n_marb):
                 L_, F_ = 40, 8.0
             else:                                                     # finish: fixed beside the finish line
                 if fixed is None:
-                    Pf, Tf, Uf, Sf, _ = tr.frame_at(min(tr.L, tr.finish_s + 1.8))
-                    fixed = Pf + Sf * side * 0.9 + Uf * 0.45 + Z * 0.3
+                    Pf, Tf, Uf, Sf, _ = tr.frame_at(min(tr.L, tr.finish_s + 1.2))
+                    fixed = Pf + Sf * side * 2.2 + Uf * 0.6 + Z * 1.4       # beside + above: whole line in view
                 cam = fixed
                 Pt, *_ = tr.frame_at(tr.finish_s - 0.5)
                 runners = [i for i in order[fr] if svals[fr, i] < tr.finish_s + 0.3]
-                tgt = pos[fr, runners[0]] * 0.5 + Pt * 0.5 if runners else Pt
-                L_, F_ = 40, 4.0
+                tgt = pos[fr, runners[0]] * 0.4 + Pt * 0.6 if runners else Pt
+                L_, F_ = 34, 16.0
+            if not lp and k not in ("top", "inside"):
+                cam = over_rim(cam, x, P, U, S, tr.Rc)
+            if not lp:                                                # always look DOWN at the marbles
+                lift = {"side": 1.0, "follow": 1.2, "pack": 1.2, "chase": 0.8, "finish": 0.8, "start": 0.5}.get(k, 0.0)
+                cam = cam.copy()
+                cam[2] = max(cam[2], x[2] + lift)
             cams[fr], tgts[fr], lens[fr], fst[fr], tgt_s[fr] = cam, tgt, L_, F_, s
-    return cams, tgts, lens, fst, cuts, shots, tgt_s
+    return cams, tgts, lens, fst, cuts, shots, tgt_s, sides
+
+
+FLAGS = {}                                                    # shot -> (first frame, step, hidden? per sample)
+
+
+def _sight(sc, dg, c, x, r):
+    """True when nothing but glass stands between camera c and marble centre x."""
+    d = x - c
+    dist = d.length - r * 1.3
+    if dist <= 0:
+        return True
+    d.normalize()
+    o = c
+    for _ in range(4):
+        hit, loc, nrm, idx, ob, mtx = sc.ray_cast(dg, o, d, distance=dist - (o - c).length)
+        if not hit:
+            return True
+        mat = ob.active_material.name if ob and ob.active_material else ""
+        if not mat.startswith("Tube"):
+            return False
+        o = loc + d * 0.01
+    return True
+
+
+def marble_tags(cps, tgs, lens, sim, r, step=2):
+    """where every marble appears in the picture, per frame, for the name tags drawn on top later:
+    [u*1000, v*1000 (0..1000 = inside, v from the bottom), visible, radius as 1/10000 of the long side]."""
+    sc = bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    pos = sim["pos"]
+    N, n = pos.shape[0], pos.shape[1]
+    W, H = sc.render.resolution_x, sc.render.resolution_y
+    Zw = np.array([0, 0, 1.0])
+    out, vis = [], np.ones(n, bool)
+    for f in range(N):
+        c, dv = cps[f], tgs[f] - cps[f]
+        fw = dv / (np.linalg.norm(dv) + 1e-9)
+        rt = np.cross(fw, Zw)
+        rt = rt / np.linalg.norm(rt) if np.linalg.norm(rt) > 1e-4 else np.array([1.0, 0, 0])
+        up = np.cross(rt, fw)
+        rel = pos[f] - c
+        z = rel @ fw
+        zs = np.maximum(z, 1e-3)
+        k = lens[f] / 36.0
+        u = 0.5 + (rel @ rt) / zs * k * (1.0 if W >= H else H / W)
+        v = 0.5 + (rel @ up) / zs * k * (W / H if W >= H else 1.0)
+        rad = r / zs * k
+        if f % step == 0:
+            vis = np.array([z[i] > 0.05 and _sight(sc, dg, Vector(c), Vector(pos[f, i]), r) for i in range(n)])
+        row = []
+        for i in range(n):
+            row += [int(u[i] * 1000), int(v[i] * 1000), int(bool(vis[i]) and z[i] > 0.05), int(rad[i] * 10000)]
+        out.append(row)
+    return out
+
+
+def blocked_shots(cams, tgts, lens, sim, shots, r, step=3, limit=0.15):
+    """real line-of-sight test against the built scene (track, posts, tunnels, ground; marbles not built yet):
+    returns, per shot, the part of the frames where the leading marble is hidden or outside the picture."""
+    sc = bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get()
+    pos, order = sim["pos"], sim["order"]
+    bad = []
+    for i, (kind, a, b) in enumerate(shots):
+        frames = range(a, b, step)
+        hid, flags = 0, []
+        for fr in frames:
+            flags.append(hid)
+            c, x = Vector(cams[fr]), Vector(pos[fr, order[fr][0]])
+            d = x - c
+            dist = d.length - r * 1.4
+            if dist <= 0:
+                continue
+            half = math.atan(18.0 * 9 / 16 / lens[fr]) * 0.85      # narrow side of the picture, either format
+            if d.angle(Vector(tgts[fr]) - c, 0.0) > half:
+                hid += 1
+                continue
+            d.normalize()
+            o = c
+            for _ in range(4):                                # see through glass tubes
+                hit, loc, nrm, idx, ob, mtx = sc.ray_cast(dg, o, d, distance=dist - (o - c).length)
+                if not hit:
+                    break
+                mat = ob.active_material.name if ob and ob.active_material else ""
+                if not mat.startswith("Tube"):
+                    hid += 1
+                    break
+                o = loc + d * 0.01
+        bad.append(hid / max(1, len(frames)))
+        FLAGS[i] = (a, step, np.diff(np.array(flags + [hid])) > 0)
+    return bad
 
 
 # ---------------------------------------------------------------- build
@@ -426,7 +567,9 @@ def build(job):
     tname, n, names = p["theme"], p["n"], p["names"]
     theme = THEMES[tname]
     tr, race = sim["track"], sim["race"]
-    accent = C.hsv(float(rng.choice([0.0, 0.08, 0.13, 0.5, 0.55, 0.62, 0.78, 0.88])), 0.85, 1.0)
+    neon = theme["track"] == "neon"
+    accent = C.hsv(float(rng.choice([0.5, 0.56, 0.78, 0.86, 0.92, 0.38] if neon else
+                                    [0.0, 0.08, 0.13, 0.5, 0.55, 0.62, 0.78, 0.88])), 0.97 if neon else 0.85, 1.0)
     ground_z = float(tr.P[:, 2].min() - 1.2)
     center = tr.P.mean(0)
     env = opts.get("background") if opts.get("background") in ("garden", "desert", "studio", "pastel", "dark", "neon") else theme["env"]
@@ -441,21 +584,85 @@ def build(job):
     tunnels(tr, rng, accent, theme)
     finish_arch(tr, accent)
 
+    cam = C.make_camera(35)
+    smooth = {"cinematic": 0.05, "tight": 0.22}.get(opts.get("camera"), 0.12)
+    portrait = job.get("aspect") == "9:16"
+    t_alpha = min(0.6, smooth * 3)
+
+    def trial(shots, sides):
+        cams, tgts, lens, fst, cuts, shots, tgt_s, sides = plan_camera(sim, rng, fps, n, shots, sides)
+        low = np.zeros(len(cams), bool)
+        for k, a, b in shots:
+            low[a:b] = k == "inside"
+        free = unblock(cams.copy(), tgts, tgt_s, tr, ground_z)
+        cams = np.where(low[:, None], cams, free)
+        if portrait:
+            lens = lens * 0.62                                # same view width as 16:9
+        # smoothing cuts corners: fine in the open, but the inside camera must stay exactly on the track
+        cams = np.where(low[:, None], cams, C.smooth(cams, cuts, smooth))
+        tgts = np.where(low[:, None], cams + C.smooth(tgts - cams, cuts, 0.35), C.smooth(tgts, cuts, t_alpha))
+        frac = blocked_shots(cams, tgts, lens, sim, shots, race.r)
+        return (cams, tgts, lens, fst, cuts, shots, tgt_s, sides), frac
+
+    plan, frac = trial(None, None)
+    shots, sides = list(plan[5]), list(plan[7])
+    if max(frac) > 0.1:                                       # some shots look at a wall: try every camera type there
+        best = [(f, shots[i][0], sides[i]) for i, f in enumerate(frac)]
+        for kind, sd in (("follow", 1.0), ("side", 1.0), ("side", -1.0), ("top", 1.0), ("pack", 1.0),
+                         ("chase", 1.0), ("inside", 1.0), ("finish", -1.0)):
+            alt = [(kind if kind != "finish" or k == "finish" else k, a, b) for k, a, b in shots]
+            _, fr2 = trial(alt, [sd if kind in ("side", "finish") else s for s in sides])
+            for i, f in enumerate(fr2):
+                if f + 0.05 < best[i][0] and (kind != "finish" or shots[i][0] == "finish"):
+                    best[i] = (f, alt[i][0], sd if kind in ("side", "finish") else sides[i])
+        shots = [(best[i][1], a, b) for i, (k, a, b) in enumerate(shots)]
+        sides = [best[i][2] for i in range(len(shots))]
+        plan, frac = trial(shots, sides)
+    # blocked stretches left inside a shot: cut to the low camera inside the channel just for that moment
+    ns, nd = [], []
+    for i, (k, a, b) in enumerate(shots):
+        f0, st, fl = FLAGS[i]
+        hid = np.nonzero(fl)[0]
+        if k == "inside" or not len(hid):
+            ns.append((k, a, b))
+            nd.append(sides[i])
+            continue
+        h0, h1 = max(a, f0 + hid[0] * st - 6), min(b, f0 + (hid[-1] + 1) * st + 6)
+        need = int(1.4 * fps)
+        if h1 - h0 < need:
+            h0 = max(a, h1 - need)
+            h1 = min(b, h0 + need)
+        if h0 - a < need:
+            h0 = a
+        if b - h1 < need:
+            h1 = b
+        for kk, p0, p1 in ((k, a, h0), ("inside", h0, h1), (k, h1, b)):
+            if p1 > p0:
+                ns.append((kk, int(p0), int(p1)))
+                nd.append(sides[i])
+    if len(ns) != len(shots):
+        shots, sides = ns, nd
+        plan, frac = trial(shots, sides)
+    cams, tgts, lens, fst, cuts, shots, tgt_s, sides = plan
+    print(f"[studio3d] camera: {len(shots)} shots, worst {max(frac):.0%} hidden, "
+          f"{[k for k, a, b in shots]}", flush=True)
+    tags = marble_tags(cams, tgts, lens, sim, race.r)
+
     objs = []
     for i, nm in enumerate(names):
         col = ms.COLORS[nm]
         kind = str(rng.choice(theme["marbles"]))
-        ob = C.uv_sphere(f"Marble_{nm}", race.r, marble_material(nm, kind, col, rng))
+        mm = marble_material(nm, kind, col, rng)
+        if neon:                                              # marbles glow softly in the dark
+            C.bsdf(mm).inputs["Emission Color"].default_value = (*col, 1)
+            C.bsdf(mm).inputs["Emission Strength"].default_value = 0.45
+        ob = C.uv_sphere(f"Marble_{nm}", race.r, mm)
         ob.rotation_mode = "QUATERNION"
         C.bake(ob, "location", sim["pos"][:, i, :])
         C.bake(ob, "rotation_quaternion", sim["rot"][:, i, :])
         objs.append(ob)
 
-    cam = C.make_camera(35)
-    cams, tgts, lens, fst, cuts, shots, tgt_s = plan_camera(sim, rng, fps, n)
-    cams = unblock(cams, tgts, tgt_s, tr, ground_z)
-    smooth = {"cinematic": 0.05, "tight": 0.22}.get(opts.get("camera"), 0.12)
-    cpos, ctgt = C.bake_camera(cam, cams, tgts, lens, fst, cuts, alpha=smooth)
+    cpos, ctgt = C.bake_camera(cam, cams, tgts, lens, fst, cuts, dof=False, smoothed=True)
 
     sc = Scene()
     sc.frames = sim["frames"]
@@ -467,7 +674,7 @@ def build(job):
         "winner": names[int(np.argmin(fin))], "hold": sim["hold"],
         "events": [[float(t), k, float(g), int(i), [float(v) for v in x]] for (t, k, g, i, x) in sim["events"]],
         "cam": np.asarray(cpos)[::2].round(3).tolist(), "cam_step": 2,
-        "shots": [[k, a, b] for k, a, b in shots], "track_len": round(tr.L, 1), "marbles": n,
+        "shots": [[k, a, b] for k, a, b in shots], "track_len": round(tr.L, 1), "marbles": n, "tags": tags,
     }
     sc.update = lambda f: None
     return sc

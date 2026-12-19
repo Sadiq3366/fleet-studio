@@ -95,8 +95,8 @@ def world_space(p, rng):
     nz.inputs["Roughness"].default_value = 0.62
     L.new(tc.outputs["Generated"], nz.inputs["Vector"])
     cols = p["colors"]
-    neb = C.ramp_nodes(nt, [(0.45, (0, 0, 0)), (0.62, tuple(c * 0.008 for c in cols[0])), (0.74, tuple(c * 0.02 for c in cols[1])),
-                            (0.88, tuple(c * 0.035 for c in cols[2]))])
+    neb = C.ramp_nodes(nt, [(0.32, tuple(c * 0.006 for c in cols[1])), (0.48, tuple(c * 0.03 for c in cols[0])),
+                            (0.6, tuple(c * 0.075 for c in cols[1])), (0.74, tuple(c * 0.13 for c in cols[2]))])
     L.new(nz.outputs["Fac"], neb.inputs[0])
     sc = N.new("ShaderNodeCombineColor")
     L.new(total.outputs[0], sc.inputs[0])
@@ -143,15 +143,19 @@ def _math(m, op, a, b=None, val=None):
     return n.outputs[0]
 
 
-def planet_material(kind, seed, name, time_val=None):
+def planet_material(kind, seed, name, time_val=None, size=1.6):
     r = random.Random(seed)
     m = C.mat(f"Planet_{name}", rough=0.85, spec=0.3)
     b = C.bsdf(m)
-    tc = _n(m, "ShaderNodeTexCoord")
+    mp = _n(m, "ShaderNodeMapping")                      # same amount of detail on a moon and on a giant
+    mp.inputs["Scale"].default_value = (1.6 / size,) * 3
+    mp.inputs["Location"].default_value = tuple(r.uniform(-20, 20) for _ in range(3))
+    C.link(m, _n(m, "ShaderNodeTexCoord").outputs["Object"], mp.inputs["Vector"])
+    vec = mp.outputs["Vector"]
     if kind == "gas":
         pal = r.choice(GAS_PAL)
         sep = _n(m, "ShaderNodeSeparateXYZ")
-        C.link(m, tc.outputs["Object"], sep.inputs[0])
+        C.link(m, vec, sep.inputs[0])
         nz = _n(m, "ShaderNodeTexNoise", noise_dimensions="4D")
         nz.inputs["Scale"].default_value = r.uniform(1.8, 3.2)
         nz.inputs["Detail"].default_value = 8.0
@@ -159,7 +163,7 @@ def planet_material(kind, seed, name, time_val=None):
         nz.inputs["W"].default_value = r.uniform(0, 50)
         if time_val is not None:
             C.link(m, time_val, nz.inputs["W"])
-        C.link(m, tc.outputs["Object"], nz.inputs["Vector"])
+        C.link(m, vec, nz.inputs["Vector"])
         z = _math(m, "MULTIPLY", sep.outputs["Z"], r.uniform(5, 11))
         warp = _math(m, "MULTIPLY", nz.outputs["Fac"], r.uniform(1.8, 3.2))
         s = _math(m, "SINE", _math(m, "ADD", z, warp))
@@ -175,15 +179,15 @@ def planet_material(kind, seed, name, time_val=None):
         nz.inputs["Scale"].default_value = r.uniform(2.5, 4.5)
         nz.inputs["Detail"].default_value = 12.0
         nz.inputs["Roughness"].default_value = 0.62
-        C.link(m, tc.outputs["Object"], nz.inputs["Vector"])
+        C.link(m, vec, nz.inputs["Vector"])
         vo = _n(m, "ShaderNodeTexVoronoi")
         vo.inputs["Scale"].default_value = r.uniform(5, 9)
-        C.link(m, tc.outputs["Object"], vo.inputs["Vector"])
+        C.link(m, vec, vo.inputs["Vector"])
         crater = C.ramp(m, [(0.0, (0, 0, 0)), (0.25, (1, 1, 1)), (0.32, (0.6, 0.6, 0.6)), (1.0, (0.55, 0.55, 0.55))])
         C.link(m, vo.outputs["Distance"], crater.inputs[0])
         bump = _n(m, "ShaderNodeBump")
         bump.inputs["Strength"].default_value = 0.45
-        bump.inputs["Distance"].default_value = 0.05
+        bump.inputs["Distance"].default_value = 0.03 * size
         h = _n(m, "ShaderNodeMix")
         h.data_type = "FLOAT"
         h.inputs[0].default_value = 0.5
@@ -206,17 +210,25 @@ def planet_material(kind, seed, name, time_val=None):
         C.link(m, cr.outputs[0], b.inputs["Base Color"])
         if kind in ("lava", "ice"):
             ed = _n(m, "ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
-            ed.inputs["Scale"].default_value = r.uniform(3, 6)
-            C.link(m, tc.outputs["Object"], ed.inputs["Vector"])
-            crack = C.ramp(m, [(0.0, (1, 1, 1)), (0.045, (0, 0, 0))])
+            ed.inputs["Scale"].default_value = r.uniform(1.1, 1.9)
+            wn = _n(m, "ShaderNodeTexNoise")                 # ragged, natural cracks instead of straight cells
+            wn.inputs["Scale"].default_value = 2.2
+            wn.inputs["Detail"].default_value = 8.0
+            C.link(m, vec, wn.inputs["Vector"])
+            wm = _n(m, "ShaderNodeMix", data_type="RGBA", blend_type="LINEAR_LIGHT")
+            wm.inputs[0].default_value = 0.35
+            C.link(m, vec, wm.inputs[6])
+            C.link(m, wn.outputs["Color"], wm.inputs[7])
+            C.link(m, wm.outputs[2], ed.inputs["Vector"])
+            crack = C.ramp(m, [(0.0, (1, 1, 1)), (0.03, (0.35, 0.35, 0.35)), (0.12, (0, 0, 0))])
             C.link(m, ed.outputs["Distance"], crack.inputs[0])
             if kind == "lava":
                 C.link(m, crack.outputs[0], b.inputs["Emission Strength"])
-                b.inputs["Emission Color"].default_value = (1.0, 0.32, 0.04, 1)
+                b.inputs["Emission Color"].default_value = (1.0, 0.2, 0.015, 1)
                 em = _n(m, "ShaderNodeMath")
                 em.operation = "MULTIPLY"
                 C.link(m, crack.outputs[0], em.inputs[0])
-                em.inputs[1].default_value = 9.0
+                em.inputs[1].default_value = 5.0
                 C.link(m, em.outputs[0], b.inputs["Emission Strength"])
                 return m, (1.0, 0.4, 0.1)
             mix = _n(m, "ShaderNodeMix")
@@ -233,7 +245,7 @@ def planet_material(kind, seed, name, time_val=None):
     nz.inputs["Detail"].default_value = 12.0
     nz.inputs["Roughness"].default_value = 0.6
     nz.inputs["W"].default_value = r.uniform(0, 10)
-    C.link(m, tc.outputs["Object"], nz.inputs["Vector"])
+    C.link(m, vec, nz.inputs["Vector"])
     land = C.ramp(m, [(0.5, (0.02, 0.08, 0.3)), (0.52, (0.03, 0.18, 0.35)), (0.535, (0.6, 0.55, 0.35)),
                       (0.58, (0.13, 0.3, 0.08)), (0.7, (0.35, 0.3, 0.15)), (0.8, (0.9, 0.9, 0.92))])
     C.link(m, nz.outputs["Fac"], land.inputs[0])
@@ -244,7 +256,7 @@ def planet_material(kind, seed, name, time_val=None):
     return m, (0.4, 0.65, 1.0)
 
 
-def cloud_material(seed, time_val=None):
+def cloud_material(seed, time_val=None, size=1.6):
     r = random.Random(seed + 1)
     m = bpy.data.materials.new("Clouds")
     C.sa(m, "use_nodes", True)
@@ -254,7 +266,7 @@ def cloud_material(seed, time_val=None):
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nz = nt.nodes.new("ShaderNodeTexNoise")
     nz.noise_dimensions = "4D"
-    nz.inputs["Scale"].default_value = r.uniform(2.5, 4)
+    nz.inputs["Scale"].default_value = r.uniform(2.5, 4) * 1.6 / size
     nz.inputs["Detail"].default_value = 10.0
     nz.inputs["Roughness"].default_value = 0.6
     nz.inputs["Distortion"].default_value = 0.4
@@ -429,21 +441,21 @@ def spin(ob, frames, total_angle, axis=2):
 
 
 def make_planet(name, kind, size, seed, frames, spin_turns, ring=False, tilt=0.0, atmosphere=True, segs=96):
-    mat, atm = planet_material(kind, seed, name)
+    mat, atm = planet_material(kind, seed, name, size=size)
     ob = C.uv_sphere(name, size, mat, segs, segs // 2)
     ob.rotation_mode = "XYZ"
     ob.rotation_euler = (tilt, 0, 0)
     spin(ob, frames, 2 * math.pi * spin_turns)
     if kind == "ocean":
-        cm = cloud_material(seed)
+        cm = cloud_material(seed, size=size)
         tv = time_driver(cm, frames, 0.004)
         nt = cm.node_tree
         nz = [n for n in nt.nodes if n.type == "TEX_NOISE"][0]
         nt.links.new(tv, nz.inputs["W"])
         cl = C.uv_sphere(name + "_clouds", size * 1.012, cm, segs, segs // 2)
         cl.parent = ob
-    if atmosphere and kind in ("ocean", "gas", "ice", "rocky"):
-        strength = {"ocean": 2.5, "gas": 1.2, "ice": 1.8, "rocky": 0.6}[kind]
+    if atmosphere and kind in ("ocean", "gas", "ice", "rocky", "lava"):
+        strength = {"ocean": 2.5, "gas": 1.2, "ice": 1.8, "rocky": 0.6, "lava": 1.2}[kind]
         sh = C.uv_sphere(name + "_atmo", size * 1.02, glow_shell_material(name + "_atm", atm, strength * 0.7, 4.0), segs, segs // 2)
         sh.parent = ob
     if ring:
@@ -462,12 +474,12 @@ def star_object(name, size, color, strength=6.0, cam=None):
     nz = C.node(m, "ShaderNodeTexNoise", (-500, 0))
     nz.inputs["Scale"].default_value = 18.0
     nz.inputs["Detail"].default_value = 6.0
-    cr = C.ramp(m, [(0.35, tuple(c * 0.75 for c in color)), (0.65, tuple(min(1, c * 1.1 + 0.1) for c in color))])
+    cr = C.ramp(m, [(0.36, tuple(c ** 2.2 * 0.35 for c in color)), (0.62, tuple(c ** 1.5 for c in color))])
     C.link(m, nz.outputs["Fac"], cr.inputs[0])
     C.link(m, cr.outputs[0], b.inputs["Emission Color"])
     ob = C.uv_sphere(name, size, m, 64, 32)
     if cam is not None:                                   # soft corona that always faces the camera
-        billboard_glow(name + "_corona", (0, 0, 0), size * 2.6, color, 3.0, cam)
+        billboard_glow(name + "_corona", (0, 0, 0), size * 3.0, tuple(c ** 2 for c in color), 1.3, cam)
     return ob
 
 
@@ -578,14 +590,14 @@ def cam_line(N, a, b, look):
 # ---------------------------------------------------------------- scenes
 def scene_solar(p, r, N, cam):
     sp = p["speed"]
-    star = star_object("Star", p["star_size"], p["star_color"], 2.6, cam)
+    star = star_object("Star", p["star_size"], p["star_color"], 2.0, cam)
     C.point((0, 0, 0), 30000.0 * p["light"], p["star_size"], p["star_color"])
     orbit_m = C.emission_mat("Orbit", (0.55, 0.7, 1.0), 0.22)
     far = 0
     for i, pl in enumerate(p["planets"]):
         piv = C.link_obj(bpy.data.objects.new(f"Pivot{i}", None))
         piv.rotation_euler = (pl["tilt"], 0, pl["phase"])
-        ob = make_planet(f"P{i}", pl["kind"], pl["size"] * 1.3, pl["seed"], N, pl["spin"] * sp * N / p["fps"] / 10, pl["ring"],
+        ob = make_planet(f"P{i}", pl["kind"], min(1.15, max(0.5, pl["size"] * 1.9)), pl["seed"], N, pl["spin"] * sp * N / p["fps"] / 10, pl["ring"],
                          r.uniform(-0.4, 0.4), segs=64)
         ob.parent = piv
         ob.location = (pl["orbit"], 0, 0)
@@ -596,7 +608,8 @@ def scene_solar(p, r, N, cam):
         C.sa(to, "visible_shadow", False)
         far = max(far, pl["orbit"])
     a0 = r.uniform(0, 6.28)
-    pos, tgt = cam_orbit(N, (0, 0, 0), far * 1.55, far * 0.95, far * 0.75, far * 0.22, a0, a0 + r.choice([-1, 1]) * r.uniform(0.6, 1.1))
+    C.sun(1.6 * p["light"], elev=35, azim=math.degrees(a0) + 90, color=(0.8, 0.88, 1.0), angle=8)   # fill: night sides stay readable
+    pos, tgt = cam_orbit(N, (0, 0, 0), far * 1.25, far * 0.8, far * 0.55, far * 0.2, a0, a0 + r.choice([-1, 1]) * r.uniform(0.6, 1.1))
     return pos, tgt, np.full(N, 32.0), False
 
 
@@ -607,6 +620,7 @@ def scene_planet(p, r, N, cam):
     a0 = r.uniform(0, 6.28)
     src = a0 + r.choice([-1, 1]) * r.uniform(0.9, 1.5)             # light from the side: a crisp day/night line
     C.sun(4.2 * p["light"], elev=r.uniform(5, 25), azim=math.degrees(src) + 90, color=(1.0, 0.96, 0.9), angle=0.5)
+    C.sun(0.5 * p["light"], elev=20, azim=math.degrees(a0) + 90, color=tuple(0.4 + 0.6 * c for c in p["colors"][1]), angle=15)
     for k in range(p["moons"]):
         piv = C.link_obj(bpy.data.objects.new(f"MoonPivot{k}", None))
         piv.rotation_euler = (r.uniform(-0.3, 0.3), 0, r.uniform(0, 6.28))
@@ -701,7 +715,7 @@ def disk_material(name, p, frames, inner, outer, lensed=False):
     L.new(u, col.inputs[0])
     em = N_.new("ShaderNodeEmission")
     L.new(col.outputs[0], em.inputs["Color"])
-    L.new(math_("MULTIPLY", inten, 2.2 if not lensed else 1.5), em.inputs["Strength"])
+    L.new(math_("MULTIPLY", inten, 1.25 if not lensed else 0.85), em.inputs["Strength"])
     tr = N_.new("ShaderNodeBsdfTransparent")
     mix = N_.new("ShaderNodeMixShader")
     L.new(math_("MINIMUM", math_("MULTIPLY", inten, 2.5), 1.0), mix.inputs[0])
@@ -730,7 +744,7 @@ def scene_blackhole(p, r, N, cam):
         C.sa(ob, "visible_shadow", False)
     a0 = r.uniform(0, 6.28)
     tilt = p["disk_tilt"]
-    pos, tgt = cam_orbit(N, (0, 0, 0), 24, 13, 24 * tilt * 1.6, 13 * tilt, a0, a0 + r.choice([-1, 1]) * r.uniform(0.4, 0.8))
+    pos, tgt = cam_orbit(N, (0, 0, 0), 17, 10.5, 17 * tilt * 1.9, 10.5 * tilt * 1.3, a0, a0 + r.choice([-1, 1]) * r.uniform(0.4, 0.8))
     return pos, tgt, np.linspace(32, 42, N), False
 
 
@@ -742,25 +756,27 @@ def scene_galaxy(p, r, N, cam):
     arms = p["arms"]
     rr = np.clip(g.exponential(3.2, na) + 0.6, 0.6, 12)
     arm = g.integers(0, arms, na)
-    th = arm * 2 * np.pi / arms + np.log(rr / 0.6) / math.tan(p["pitch"] * math.pi / 2 + 0.25) + g.normal(0, 0.28, na) * (1.2 - rr / 14)
+    th = arm * 2 * np.pi / arms + np.log(rr / 0.6) / math.tan(p["pitch"] * math.pi / 2 + 0.25) + g.normal(0, 0.36, na) * (1.2 - rr / 14)
+    loose = g.random(na) < 0.22                                    # stars between the arms
+    th[loose] = g.uniform(0, 2 * np.pi, int(loose.sum()))
     x, y = rr * np.cos(th), rr * np.sin(th)
     z = g.normal(0, 0.06 + 0.02 * rr, na)
     cols = np.array(p["colors"])
-    armc = np.where(g.random(na)[:, None] < 0.6, np.array([0.55, 0.68, 1.0]), cols[g.integers(0, 3, na)])
+    armc = np.where(g.random(na)[:, None] < 0.6, np.array([0.16, 0.34, 1.0]), cols[g.integers(0, 3, na)] ** 1.6)
     pink = g.random(na) < 0.04
-    armc[pink] = (1.0, 0.35, 0.6)
+    armc[pink] = (1.0, 0.12, 0.35)
     bx = g.normal(0, 1.0, (nb, 3)) * np.array([1.2, 1.2, 0.6]) * (0.4 + p["bulge"] * 2)
-    bc = np.tile(np.array([1.0, 0.82, 0.55]), (nb, 1)) * g.uniform(0.7, 1.1, (nb, 1))
+    bc = np.tile(np.array([1.0, 0.6, 0.25]), (nb, 1)) * g.uniform(0.7, 1.1, (nb, 1))
     P = np.vstack([np.stack([x, y, z], 1), bx])
     COL = np.vstack([armc, bc]) * g.lognormal(0, 0.6, (n, 1)) * 0.9
     RAD = np.r_[g.uniform(0.005, 0.011, na) * np.where(pink, 2.2, 1.0), g.uniform(0.005, 0.009, nb)]
-    gal = points_object("Galaxy", P, COL, RAD, 2.2 * p["light"])
-    core = billboard_glow("Core", (0, 0, 0), 4.5, (1.0, 0.8, 0.55), 3.5 * p["light"], cam)
+    gal = points_object("Galaxy", P, COL, RAD, 1.15 * p["light"])
+    core = billboard_glow("Core", (0, 0, 0), 4.2, (1.0, 0.55, 0.22), 1.0 * p["light"], cam)
     core.parent = gal
     gal.rotation_euler = (r.uniform(-0.2, 0.2), r.uniform(-0.2, 0.2), 0)
     spin(gal, N, -0.25 * p["speed"] * N / p["fps"] / 30)
     a0 = r.uniform(0, 6.28)
-    pos, tgt = cam_orbit(N, (0, 0, 0), 30, 15, 22, 4.5, a0, a0 + r.choice([-1, 1]) * 0.9)
+    pos, tgt = cam_orbit(N, (0, 0, 0), 24, 13, 18, 6.5, a0, a0 + r.choice([-1, 1]) * 0.9)
     return pos, tgt, np.full(N, 35.0), False
 
 
@@ -791,7 +807,7 @@ def nebula_card_material(name, p, seed, dark=False):
     cr = N_.new("ShaderNodeValToRGB")
     e = cr.color_ramp.elements
     e[0].position, e[0].color = 0.2, (0, 0, 0, 1)
-    e[1].position, e[1].color = 0.55, (1, 1, 1, 1)
+    e[1].position, e[1].color = 0.46, (1, 1, 1, 1)
     L.new(dens.outputs[0], cr.inputs[0])
     sep = N_.new("ShaderNodeSeparateColor")
     L.new(cr.outputs[0], sep.inputs[0])
@@ -814,17 +830,17 @@ def nebula_card_material(name, p, seed, dark=False):
         L.new(tc.outputs["Object"], c2.inputs["Vector"])
         pal = N_.new("ShaderNodeValToRGB")
         pe = pal.color_ramp.elements
-        pe[0].position, pe[0].color = 0.35, (*cols[0], 1)
-        pe[1].position, pe[1].color = 0.65, (*cols[1], 1)
+        pe[0].position, pe[0].color = 0.35, (*(c ** 1.5 for c in cols[0]), 1)
+        pe[1].position, pe[1].color = 0.65, (*(c ** 1.5 for c in cols[1]), 1)
         p3 = pe.new(0.5)
-        p3.color = (*cols[2], 1)
+        p3.color = (*(c ** 1.5 for c in cols[2]), 1)
         L.new(c2.outputs["Fac"], pal.inputs[0])
         em = N_.new("ShaderNodeEmission")
         L.new(pal.outputs[0], em.inputs["Color"])
         st = N_.new("ShaderNodeMath")
         st.operation = "MULTIPLY"
         L.new(sep.outputs[0], st.inputs[0])
-        st.inputs[1].default_value = r.uniform(0.12, 0.3) * p["light"]
+        st.inputs[1].default_value = r.uniform(0.22, 0.45) * p["light"]
         L.new(st.outputs[0], em.inputs["Strength"])
         add = N_.new("ShaderNodeAddShader")
         L.new(tr.outputs[0], add.inputs[0])
@@ -885,8 +901,8 @@ def scene_asteroids(p, r, N, cam):
     host = make_planet("Host", p["host"], 40.0, r.randint(1, 10 ** 6), N, 0.02, p["host"] == "gas", 0.2)
     host.location = (r.uniform(-60, 60), 260, r.uniform(-40, 10))
     az = r.uniform(-50, 50)
-    C.sun(3.0 * p["light"], elev=r.uniform(15, 35), azim=az, angle=0.5)
-    C.sun(0.35 * p["light"], elev=-20, azim=az + 180, color=(0.6, 0.75, 1.0), angle=10)      # faint bounce light
+    C.sun(5.0 * p["light"], elev=r.uniform(15, 35), azim=az, color=(1.0, 0.9, 0.76), angle=0.5)
+    C.sun(1.2 * p["light"], elev=-20, azim=az + 180, color=tuple(0.35 + 0.65 * c for c in p["colors"][1]), angle=10)      # faint bounce light
     rm = C.mat("Rock", (0.32, 0.29, 0.26), rough=0.92)
     nz = C.node(rm, "ShaderNodeTexNoise", (-500, 0))
     nz.inputs["Scale"].default_value = 6.0
@@ -895,7 +911,7 @@ def scene_asteroids(p, r, N, cam):
     bump.inputs["Strength"].default_value = 0.9
     C.link(rm, nz.outputs["Fac"], bump.inputs["Height"])
     C.link(rm, bump.outputs[0], C.bsdf(rm).inputs["Normal"])
-    tint = r.choice([(0.16, 0.14, 0.12), (0.2, 0.15, 0.11), (0.14, 0.14, 0.15)])
+    tint = r.choice([(0.42, 0.33, 0.25), (0.5, 0.31, 0.19), (0.34, 0.34, 0.38)])
     cr = C.ramp(rm, [(0.3, tuple(c * 0.5 for c in tint)), (0.7, tint)])
     C.link(rm, nz.outputs["Fac"], cr.inputs[0])
     C.link(rm, cr.outputs[0], C.bsdf(rm).inputs["Base Color"])

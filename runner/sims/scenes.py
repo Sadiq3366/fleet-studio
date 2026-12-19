@@ -110,8 +110,44 @@ class Sim:
             k = np.clip(f.life / f.max, 0, 1)
             cv.circles(f.x, f.r * (0.4 + 0.6 * k), (f.col * k[:, None]).astype(np.uint8))
 
+    # thumbnail = "before | after": when to take the pictures and what to write on them
+    thumb_start = 1.0
+
+    def thumb_ready(self):
+        """True = take the 'after' picture now; default: at the climax (some sims are empty by then)."""
+        k = self.key
+        return ((k == "blades" and self.dead >= 0.4 * self.N) or (k == "bricks" and self.broken >= 0.55 * self.N) or
+                (k == "destroy" and self.lost >= 0.55 * self.total) or
+                (k == "rings" and self.cur >= 0.5 * self.n) or (k == "pendulum" and self.t >= 0.31 * self.Tc))
+
+    def thumb_words(self):
+        k = self.key
+        if k == "grow":
+            return ("1 BOUNCE", f"{self.bounces} BOUNCES") if self.var == "grow" else ("START", f"{self.bounces} BOUNCES")
+        if k == "poly":
+            return "3 SIDES", f"{self.poly.sides} SIDES"
+        if k == "rings":
+            return f"{self.n} RINGS", "ESCAPE!"
+        if k == "galton":
+            return "1 BALL", f"{self.total:,} BALLS"
+        if k == "war":
+            return "START", "WHO WINS?"
+        if k == "eater":
+            return f"{self.N:,} BALLS", "ATE THEM ALL" if not len(self.food) else f"ATE {self.eaten:,}"
+        if k == "blades":
+            return f"{self.N} BALLS", "SURVIVORS?"
+        if k == "bricks":
+            return f"{self.N} BRICKS", "SMASHED"
+        if k == "pendulum":
+            return "IN SYNC", "CHAOS"
+        if k == "spin":
+            return f"{self.N:,} TRAPPED", "ESCAPED!"
+        return None
+
     def info(self):
-        return {"key": self.key, "hook": plain(self.hook), "headline": self.headline, "thumb": self.thumb,
+        w = self.thumb_words()
+        return {**({"thumb_before": w[0], "thumb_after": w[1]} if w else {}),
+                "key": self.key, "hook": plain(self.hook), "headline": self.headline, "thumb": self.thumb,
                 "emoji": self.emoji, "seconds": round(self.t, 2), "climax": round(self.done_at or self.t, 2)}
 
 
@@ -150,6 +186,7 @@ class SplitBounce(Sim):
         self.rmin = max(1.2, rf)
         self.w.b.add([r.uniform(-120, 120), r.uniform(-220, -60)], [r.uniform(-320, 320), 0], self.r0, hsv(self.hue), 0)
         self.cool = r.uniform(17, 21) / self.gens
+        self.confetti = float(r.choice([0.12, 1.0, 1.0]))             # mostly full rainbow confetti
         self.spread = r.uniform(0.25, 0.55)
         self.headline = f"One Ball Becomes {self.cap:,}"
         self.thumb = f"1 → {self.cap:,}"
@@ -185,12 +222,12 @@ class SplitBounce(Sim):
             nv = np.stack([v[:, 0] * ca - v[:, 1] * sa, v[:, 0] * sa + v[:, 1] * ca], 1)
             ng = b.tag[rep] + 1
             nr = np.maximum(self.rmin, self.r0 * self.shrink ** ng)
-            cols = hsv_arr(self.hue + ng * 0.09 + self.rng.uniform(-0.06, 0.06, len(ng)))
+            cols = hsv_arr(self.hue + ng * 0.09 + self.rng.uniform(0, self.confetti, len(ng)))
             new = b.add(b.x[rep], nv, nr, cols, ng)
             b.cool[new] = self.cool * self.rng.uniform(0.85, 1.15, len(new))
             b.tag[idx] += 1
             b.r[idx] = np.maximum(self.rmin, self.r0 * self.shrink ** b.tag[idx])
-            b.col[idx] = hsv_arr(self.hue + b.tag[idx] * 0.09)
+            b.col[idx] = hsv_arr(self.hue + b.tag[idx] * 0.09 + self.rng.uniform(0, self.confetti, len(idx)))
             b.cool[idx] = self.cool * self.rng.uniform(0.85, 1.15, len(idx))
             self.note(float(h.point[:, 0].mean()), 0.75)
         if len(b) >= self.cap:
@@ -204,6 +241,7 @@ class SplitBounce(Sim):
         n = len(self.w.b)
         d["headline"] = f"One Ball Becomes {n:,}"
         d["thumb"] = f"1 → {n:,}"
+        d["thumb_before"], d["thumb_after"] = "1 BALL", f"{n:,} BALLS"
         return d
 
     def draw(self, cv):
@@ -295,6 +333,7 @@ class GrowBall(Sim):
 
 # ====================================================================== 3. polygon gains a side
 class PolyGrow(Sim):
+    thumb_start = 0.1
     key = "poly"
     weight = 1.0
     emoji = "🔺"
@@ -558,6 +597,7 @@ class Press(Sim):
         d = super().info()
         d["headline"] = f"A Hydraulic Press Crushes {self.n0} Balls Into {len(self.w.b):,} Pieces"
         d["thumb"] = f"{len(self.w.b):,} PIECES"
+        d["thumb_before"], d["thumb_after"] = f"{self.n0} BALLS", f"{len(self.w.b):,} PIECES"
         return d
 
 
@@ -633,6 +673,7 @@ class SandFill(Sim):
         n = getattr(self, "final", len(self.w.b))
         d["headline"] = f"{n:,} Grains Of Rainbow Sand"
         d["thumb"] = f"{n:,} GRAINS"
+        d["thumb_before"], d["thumb_after"] = "0 GRAINS", f"{n:,} GRAINS"
         return d
 
 
@@ -906,6 +947,7 @@ class Eater(Sim):
 
 # ====================================================================== 10. spinning blades gauntlet
 class Gauntlet(Sim):
+    thumb_start = 3.0
     key = "blades"
     weight = 1.0
     emoji = "😬"
@@ -1200,6 +1242,429 @@ class SpinEscape(Sim):
     def counter(self):
         return f"Escaped: *{self.esc:,}*/{self.N:,}"
 
+# ====================================================================== 14. fill a container with rainbow balls
+class FillVessel(Sim):
+    key = "fill"
+    weight = 1.4
+    emoji = "🌈"
+    substeps = 3
+
+    def setup(self):
+        r = self.rng
+        self.shape = str(r.choice(["cup", "flask", "hex", "blender"]))
+        if self.shape == "flask":
+            a0 = math.atan2(-119.6 - 110, 70)
+            arc = [(240 * math.cos(a), 110 + 240 * math.sin(a)) for a in np.linspace(a0, math.pi - a0, 40)]
+            self.outline = [(-70, -330), (-70, -120)] + arc[::-1][1:-1] + [(70, -120), (70, -330)]
+            self.hook = "Filling a *flask* with rainbow balls"
+            name = "Flask"
+        elif self.shape == "hex":
+            h = [(260 * math.cos(a), 40 + 260 * math.sin(a)) for a in np.radians([210, 150, 90, 30, -30])]
+            self.outline = [(-150, -330), h[0], h[1], h[2], h[3], h[4], (150, -330)]
+            self.hook = "How many balls fit in the *hexagon*?"
+            name = "Hexagon"
+        else:
+            self.outline = [(-270, -310), (-195, 330), (195, 330), (270, -310)]
+            self.hook = ("Can the *blender* handle all these balls?" if self.shape == "blender" else
+                         "How many balls fit in the *cup*?")
+            name = "Blender" if self.shape == "blender" else "Cup"
+        self.w = World(gravity=(0, 900), collide=True, e_ball=0.12, iters=3, drag=0.5)
+        self.w.walls = [Segment(a, b, 12, e=0.1) for a, b in zip(self.outline[:-1], self.outline[1:])]
+        self.blade = None
+        if self.shape == "blender":
+            om = float(r.choice([-1, 1]) * r.uniform(5, 8))
+            self.blade = Segment((-110, 270), (110, 270), 14, e=0.4, omega=om, pivot=(0, 270))
+            self.w.walls.append(self.blade)
+        self.rb = float(r.uniform(5.5, 9.0))
+        P = np.array(self.outline)
+        area = 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
+        self.cap_est = int(area * 0.72 / (math.pi * self.rb ** 2))
+        self.rim = float(P[:, 1].min())
+        self.mouth = float(min(abs(P[0, 0]), abs(P[-1, 0])))
+        self.spawned, self.acc = 0, 0.0
+        self.band = float(r.uniform(0.6, 1.4)) * self.cap_est
+        self.max_t = float(r.uniform(38, 46))
+        self.headline = f"{name} vs {self.cap_est:,} Rainbow Balls"
+        self.thumb = "FULL!"
+
+    def update(self, dt):
+        b = self.w.b
+        if self.live:
+            rate = self.cap_est / 26.0 * min(1.0, 0.25 + self.t / 8)
+            self.acc += rate * dt
+            k = int(self.acc)
+            if k:
+                self.acc -= k
+                w = max(10.0, min(60.0, self.mouth - 30))
+                xs = self.rng.uniform(-w, w, k)
+                ys = self.rim - 60 - self.rng.uniform(0, 25, k)
+                cols = hsv_arr(self.hue + (self.spawned + np.arange(k)) / self.band, 0.8, 1.0)
+                rs = self.rb * self.rng.uniform(0.9, 1.1, k)
+                b.add(np.stack([xs, ys], 1), np.stack([self.rng.normal(0, 30, k), np.full(k, 260.0)], 1), rs, cols)
+                if (self.spawned + k) // 25 != self.spawned // 25:
+                    self.note(float(xs.mean()), 0.5, self.trk.mel.level(min(1.0, self.spawned / self.cap_est)))
+                self.spawned += k
+            full = len(b) > 40 and (np.abs(b.v[:, 1]) < 60).any() and \
+                ((b.x[:, 1] < self.rim + 2 * self.rb) & (np.abs(b.v[:, 1]) < 80)).sum() > 12
+            if full:
+                self.final = len(b)
+                self.finish(f"*{len(b):,}* BALLS - FULL!")
+        self.w.step(dt)
+        if len(b):
+            out = (np.abs(b.x[:, 0]) > 900) | (b.x[:, 1] > 700)
+            if out.any():
+                b.keep(~out)
+
+    def timeout(self):
+        self.final = len(self.w.b)
+        self.finish(f"*{len(self.w.b):,}* BALLS!")
+
+    def draw(self, cv):
+        cv.poly(self.outline, (16, 20, 30), fill=True)                       # dark glass inside
+        b = self.w.b
+        cv.circles(b.x, b.r, b.col)
+        cv.poly(self.outline, (200, 225, 255), 9, closed=False)
+        if self.blade is not None:
+            cv.line(self.blade.a, self.blade.b, (235, 235, 245), 14)
+            cv.circle(self.blade.pivot, 16, (120, 125, 140))
+
+    def counter(self):
+        return f"Balls: *{len(self.w.b):,}*"
+
+    def info(self):
+        d = super().info()
+        n = getattr(self, "final", len(self.w.b))
+        d["headline"] = self.headline.split(" vs ")[0] + f" vs {n:,} Rainbow Balls"
+        d["thumb"] = f"{n:,} BALLS"
+        d["thumb_before"], d["thumb_after"] = "0 BALLS", f"{n:,} BALLS"
+        return d
+
+
+# ====================================================================== 15. domino spiral
+class Dominoes(Sim):
+    key = "domino"
+    weight = 1.3
+    emoji = "🁢"
+    substeps = 2
+
+    def setup(self):
+        r = self.rng
+        turns = float(r.uniform(4.5, 6.5))
+        a0, sg = r.uniform(0, 2 * math.pi), r.choice([-1, 1])
+        petals, amp = int(r.integers(3, 8)), float(r.choice([0.0, 0.05, 0.09]))
+        u = np.linspace(0, 1, 20000)
+        rad = 385 - 335 * u
+        rad = rad * (1 - amp + amp * np.cos(petals * u * turns * 2 * math.pi))
+        a = a0 + sg * u * turns * 2 * math.pi
+        P = np.stack([rad * np.cos(a), rad * np.sin(a)], 1)
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        gap = float(r.uniform(9, 12))
+        self.n = n = int(s[-1] / gap)
+        q = np.arange(n) * gap
+        self.p = np.stack([np.interp(q, s, P[:, k]) for k in (0, 1)], 1)
+        T = np.gradient(self.p, axis=0)
+        self.T = T / np.linalg.norm(T, axis=1)[:, None]
+        self.Nrm = np.stack([-self.T[:, 1], self.T[:, 0]], 1)
+        self.half = 335 / turns * 0.5 * (0.62 - amp * 1.6)       # half width: never touches the next turn
+        self.h = gap * 2.1                                       # height: reaches over the next domino
+        self.contact = math.asin(gap / self.h)                   # angle at which it touches the next one
+        self.rest = 1.25
+        self.th = np.zeros(n)
+        self.om = np.zeros(n)
+        self.om[0] = 1.0
+        self.down = 0
+        self.col = hsv_arr(self.hue + np.linspace(0, float(r.uniform(1.5, 4)), n), 0.85, 1.0)
+        # the chain speed is set so the whole fall takes about 25-32 s
+        self.k = 1.0
+        per = float(r.uniform(25, 32)) / n
+        self.w0 = self.contact / per
+        self.max_t = 45
+        self.hook = str(r.choice([f"*{n:,}* dominoes, *1* push", "Wait for the *last domino*", f"Will all *{n:,}* fall?"]))
+        self.headline = f"{n:,} Dominoes Falling"
+        self.thumb = f"{n:,} DOMINOES"
+
+    def update(self, dt):
+        mv = self.om > 0
+        self.om[mv] += 6.0 * np.sin(self.th[mv] + 0.2) * dt * self.w0 / 8
+        before = self.th >= self.contact
+        self.th = np.minimum(self.th + self.om * dt, self.rest)
+        self.om[self.th >= self.rest] = 0
+        # a falling domino pushes the next one; overshoot carries over so the wave speed doesn't depend on the fps
+        while self.live:
+            i = self.down
+            if i >= self.n or self.th[i] < self.contact or before[i]:
+                break
+            over = (self.th[i] - self.contact) / self.w0
+            self.down += 1
+            if self.down % 4 == 1:
+                self.note(self.p[i, 0], 0.55)
+            if i + 1 < self.n:
+                sp = self.w0 * (1 + 0.25 * math.sin(self.down / self.n * math.pi))
+                self.om[i + 1] = sp
+                self.th[i + 1] = min(sp * over, self.rest)
+            else:
+                for c in range(6):
+                    self.fx.burst([0, 0], hsv(self.hue + c / 6), n=60, speed=620, r=5, life=1.4, rng=self.rng, spread=20)
+                self.sound("boom", 0, 0.9)
+                self.finish(f"*ALL {self.n:,}* fell!")
+
+    def draw(self, cv):
+        lean = self.h * np.sin(self.th)
+        lit = np.clip(self.th / self.rest, 0, 1)
+        for i in range(self.n - 1, -1, -1):
+            p, t, nn = self.p[i], self.T[i], self.Nrm[i] * self.half
+            f = t * (3.2 + lean[i])
+            c = self.col[i].astype(float)
+            c = c * (0.42 + 0.58 * lit[i])
+            q = [p - nn, p + nn, p + nn + f, p - nn + f]
+            cv.poly(q, tuple(int(x) for x in c), fill=True)
+            if lit[i] > 0:
+                cv.line(q[2], q[3], tuple(int(x) for x in np.minimum(255, c + 70)), 1.5)
+
+    def counter(self):
+        return f"Dominoes: *{self.down:,}* / {self.n:,}"
+
+    def info(self):
+        d = super().info()
+        d["thumb_before"], d["thumb_after"] = "1 PUSH", f"{self.n:,} FALL"
+        return d
+
+
+# ====================================================================== 16. destruction
+class Destruction(Sim):
+    key = "destroy"
+    weight = 1.3
+    emoji = "💥"
+
+    def setup(self):
+        from scipy import ndimage
+        self._label = ndimage.label
+        r = self.rng
+        self.c = c = 12.0
+        W, H = 56, 44
+        g = np.zeros((H, W), bool)
+        kind = str(r.choice(["castle", "towers", "pyramid"]))
+        X = np.arange(W)
+        if kind == "castle":
+            g[18:, 6:50] = True
+            for x0 in (3, 43):
+                g[8:, x0:x0 + 10] = True
+                g[5:8, x0:x0 + 10:2] = True
+            g[15:18, 14:42:3] = True
+            g[30:, 24:32] = False
+        elif kind == "towers":
+            for x0 in range(2, 52, 11):
+                g[int(r.integers(4, 22)):, x0:x0 + 8] = True
+            g[34:, :] = True
+        else:
+            for y in range(H):
+                g[y] = np.abs(X - 27.5) < 2 + y * 0.6
+        self.g = g
+        self.x0, self.y0 = -W * c / 2, 400 - H * c
+        yy = np.linspace(0, 0.75, H)[:, None] + X[None] * 0.004
+        self.cols = hsv_arr((self.hue + yy).ravel(), 0.78, 1.0).reshape(H, W, 3)
+        self.total = int(g.sum())
+        self.lost = 0
+        self.b = World(gravity=(0, 520))
+        self.b.walls = [Segment((-400, -900), (-400, 400), 8, e=1), Segment((400, -900), (400, 400), 8, e=1),
+                        Segment((-400, 400), (400, 400), 8, e=1)]
+        self.R = float(r.uniform(17, 24))
+        self.b.min_speed = 520
+        self.b.b.add([r.uniform(-200, 200), -340], [r.uniform(-220, 220), 60], self.R, (255, 255, 255))
+        self.every = float(r.uniform(2.0, 3.0))
+        self.next = self.every
+        self.deb = World(gravity=(0, 900))                        # crumbs fall out of the picture
+        self.max_t = float(r.uniform(38, 46))
+        name = {"castle": "castle", "towers": "city", "pyramid": "pyramid"}[kind]
+        self.name = name
+        self.hook = str(r.choice([f"How long can the *{name}* survive?", f"*{self.total:,}* blocks, *+1 ball* every *{self.every:.1f}s*"]))
+        self.headline = f"Destroying a {self.total:,} Block {name.title()}"
+        self.thumb = "DESTROYED"
+
+    def crumble(self, m, push):
+        """cells in mask m leave the building and become falling debris."""
+        ys, xs = np.nonzero(m)
+        if not len(ys):
+            return
+        self.g[m] = False
+        self.lost += len(ys)
+        P = np.stack([self.x0 + (xs + 0.5) * self.c, self.y0 + (ys + 0.5) * self.c], 1)
+        V = np.asarray(push) + self.rng.normal(0, 110, (len(ys), 2))
+        self.deb.b.add(P, V, self.c * 0.46, self.cols[ys, xs])
+
+    def update(self, dt):
+        w = self.b
+        w.step(dt)
+        self.deb.step(dt)
+        d = self.deb.b
+        if len(d):
+            d.keep(d.x[:, 1] < 900)
+        if not self.live:
+            return
+        b, c = w.b, self.c
+        sp = np.linalg.norm(b.v, axis=1)
+        b.v *= np.minimum(1, 900 / (sp + 1e-6))[:, None]
+        hit_any = False
+        for i in range(len(b)):
+            R = b.r[i]
+            j0, i0 = int((b.x[i, 0] - R - self.x0) // c), int((b.x[i, 1] - R - self.y0) // c)
+            k = int(2 * R // c) + 2
+            if i0 + k <= 0 or j0 + k <= 0 or i0 >= self.g.shape[0] or j0 >= self.g.shape[1]:
+                continue
+            ys, xs = np.mgrid[max(0, i0):min(self.g.shape[0], i0 + k), max(0, j0):min(self.g.shape[1], j0 + k)]
+            if not ys.size:
+                continue
+            ctr = np.stack([self.x0 + (xs + 0.5) * c, self.y0 + (ys + 0.5) * c], -1)
+            df = b.x[i] - ctr
+            ds = np.linalg.norm(df, axis=-1)
+            t = self.g[ys, xs] & (ds < R + c * 0.5)
+            if not t.any():
+                continue
+            n = df[t].mean(0)
+            n /= np.linalg.norm(n) + 1e-6
+            v0 = b.v[i].copy()
+            vn = v0 @ n
+            if vn < 0:
+                b.v[i] -= 2 * vn * n
+            yy, xx = np.mgrid[:self.g.shape[0], :self.g.shape[1]]
+            cc = np.stack([self.x0 + (xx + 0.5) * c, self.y0 + (yy + 0.5) * c], -1)
+            m = self.g & (np.linalg.norm(cc - b.x[i], axis=-1) < R + c * 2.5)
+            self.crumble(m, v0 * 0.3)
+            hit_any = True
+            self.note(b.x[i, 0], 0.7)
+        if hit_any:                                               # whatever no longer stands on the ground collapses
+            lab, n = self._label(self.g)
+            if n:
+                keep = np.unique(lab[-1])
+                loose = self.g & ~np.isin(lab, keep[keep > 0])
+                if loose.sum() > 25:
+                    self.sound("boom", 0, 0.6)
+                self.crumble(loose, (0, 0))
+        if self.t >= self.next and len(b) < 16:
+            self.next += self.every
+            b.add([self.rng.uniform(-300, 300), -380], [self.rng.uniform(-300, 300), 200], self.R, (255, 255, 255))
+            self.sound("pop", 0, 0.6)
+        if self.lost >= self.total * 0.985:
+            self.finish(f"The {self.name} is *GONE*!")
+
+    def timeout(self):
+        self.finish(f"*{100 * self.lost / self.total:.0f}%* destroyed")
+
+    def draw(self, cv):
+        cv.line((-400, 402), (400, 402), (220, 225, 240), 4)
+        for y, x in zip(*np.nonzero(self.g)):
+            a, b = self.x0 + x * self.c, self.y0 + y * self.c
+            cv.rect(a + 0.7, b + 0.7, a + self.c - 0.7, b + self.c - 0.7, tuple(int(v) for v in self.cols[y, x]))
+        d = self.deb.b
+        if len(d):
+            cv.circles(d.x, d.r, d.col)
+        b = self.b.b
+        cv.circles(b.x, b.r, b.col)
+
+    def counter(self):
+        return f"Destroyed: *{100 * self.lost / self.total:.0f}%*   Balls: *{len(self.b.b)}*"
+
+    def info(self):
+        d = super().info()
+        d["thumb_before"], d["thumb_after"] = f"{self.total:,} BLOCKS", "DESTROYED"
+        return d
+
+
+# ====================================================================== 17. levels
+class Levels(Sim):
+    key = "levels"
+    weight = 1.3
+    emoji = "🏆"
+
+    def setup(self):
+        r = self.rng
+        self.n = n = int(r.integers(6, 9))
+        self.W = 380.0
+        self.ys = np.linspace(-400, 400, n + 1)[1:]               # floor under each level
+        self.dy = 800 / n
+        self.w = World(gravity=(0, 800))
+        self.w.walls = [Segment((-self.W, -700), (-self.W, 400), 8, e=1), Segment((self.W, -700), (self.W, 400), 8, e=1),
+                        Segment((-self.W, 400), (self.W, 400), 8, e=0.8),
+                        Segment((-self.W, -400), (self.W, -400), 8, e=0.8)]
+        self.floors = []
+        for i in range(n - 1):
+            gap = float(np.interp(i, [0, n - 2], [105, 72]) * r.uniform(0.9, 1.15))
+            col = hsv(self.hue + i / n * 0.8, 0.8, 1.0)
+            L, R = (Segment((-self.W, self.ys[i]), (0, self.ys[i]), 8, e=0.97, col=col),
+                    Segment((0, self.ys[i]), (self.W, self.ys[i]), 8, e=0.97, col=col))
+            self.floors.append((L, R, gap, r.uniform(0.35, 0.8), r.uniform(0, 6.28)))
+            self.w.walls += [L, R]
+            if i and r.random() < 0.55:                           # a spinning bar guards this level
+                x, y = r.uniform(-220, 220), self.ys[i] - self.dy / 2
+                ln = self.dy * 0.27
+                self.w.walls.append(Segment((x - ln, y), (x + ln, y), 7, e=1, omega=r.choice([-1, 1]) * r.uniform(2, 4),
+                                            col=(240, 240, 250)))
+        self.place()
+        self.w.min_speed = 190
+        self.rb = float(r.uniform(11, 13.5))
+        self.w.b.add([r.uniform(-250, 250), -385], [r.choice([-1, 1]) * r.uniform(150, 240), 0], self.rb, hsv(self.hue, 0.5, 1.0))
+        self.best = 0
+        self.goal = int(2 ** (n - 1) * 0.12) + 4               # this many balls home = level complete
+        self.home = 0
+        self.max_t = 48
+        self.hook = str(r.choice(["Every level = *2x balls*", f"Can it reach *level {n}*?"]))
+        self.headline = f"{n} Levels, Every Level Doubles the Balls"
+        self.thumb = f"LEVEL {n}"
+
+    def place(self):
+        for L, R, gap, sp, ph in self.floors:
+            x = math.sin(self.t * sp + ph) * (self.W - gap - 20)
+            L.b[0], R.a[0] = x - gap / 2 - 4, x + gap / 2 + 4
+
+    def update(self, dt):
+        self.place()
+        self.w.step(dt)
+        b = self.w.b
+        if not self.live:
+            return
+        lev = np.clip(np.searchsorted(self.ys, b.x[:, 1] - b.r), 0, self.n - 1)
+        new = np.nonzero(lev > b.tag)[0]
+        if len(new):
+            b.tag[new] = lev[new]
+            top = int(lev[new].max())
+            col = hsv_arr(self.hue + lev[new] / self.n * 0.8 + self.rng.uniform(-0.04, 0.04, len(new)), 0.75, 1.0)
+            b.col[new] = col
+            for i in new[:6]:
+                self.note(b.x[i, 0], 0.7)
+            if top > self.best:
+                self.best = top
+                self.sound("pop", 0, 0.8)
+                for i in new[:3]:
+                    self.fx.burst(b.x[i], (255, 255, 255), n=26, speed=300, r=3, life=0.7, rng=self.rng, spread=6)
+            v = b.v[new].copy()
+            v[:, 0] = -v[:, 0] + self.rng.uniform(-60, 60, len(new))
+            b.add(b.x[new], v, self.rb, col, lev[new])
+        self.home = int((b.tag >= self.n - 1).sum())
+        if self.home >= self.goal:
+            self.finish(f"*LEVEL {self.n}* with {len(b):,} balls!")
+
+    def timeout(self):
+        self.finish(f"Stopped at *LEVEL {self.best + 1}*" if self.best < self.n - 1 else f"*LEVEL {self.n}* reached!")
+
+    def draw(self, cv):
+        for i, y in enumerate(self.ys):
+            cv.label(str(i + 1), (-self.W - 28, y - self.dy / 2), 30,
+                     hsv(self.hue + i / self.n * 0.8, 0.8, 1.0) if i <= self.best else (90, 95, 110))
+        for w in self.w.walls:
+            a = np.array([w.a[0], max(w.a[1], -400)])
+            cv.line(a, w.b, w.col or (220, 225, 240), w.thick)
+        b = self.w.b
+        cv.circles(b.x, b.r, b.col)
+
+    def counter(self):
+        return f"Level: *{self.best + 1}* / {self.n}   Balls: *{len(self.w.b):,}*"
+
+    def info(self):
+        d = super().info()
+        d["thumb_before"], d["thumb_after"] = "LEVEL 1", f"LEVEL {self.best + 1}"
+        return d
+
 
 SIMS = {c.key: c for c in (SplitBounce, GrowBall, PolyGrow, EscapeRings, Press, SandFill, Galton, ColorWar, Eater,
-                           Gauntlet, Bricks, Pendulums, SpinEscape)}
+                           Gauntlet, Bricks, Pendulums, SpinEscape, FillVessel, Dominoes,
+                           Destruction, Levels)}

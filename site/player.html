@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video preview player</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #ddd; font: 15px/1.4 system-ui, sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #111; flex-wrap: wrap; }
+  header b { color: #fff; }
+  button, label.btn { background: #2b2b33; color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
+  button:hover, label.btn:hover { background: #3a3a46; }
+  #info { color: #9aa; }
+  #stage { position: absolute; top: 52px; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: center; }
+  video { max-width: 100%; max-height: 100%; background: #000; }
+  video.native { max-width: none; max-height: none; }
+  #stage.scroll { overflow: auto; align-items: flex-start; justify-content: flex-start; }
+  #drop { color: #777; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <b>Preview player</b>
+  <label class="btn">Open video<input id="file" type="file" accept="video/*" hidden></label>
+  <button id="fs">Full screen</button>
+  <button id="px">Actual pixels (1:1)</button>
+  <span id="info">Open a finished video, Short or preview (from the cloud run's artifacts or out\preview).</span>
+</header>
+<div id="stage"><div id="drop">Drop a video file here</div></div>
+<script>
+const stage = document.getElementById("stage"), info = document.getElementById("info");
+let v = null;
+function load(f) {
+  if (!f) return;
+  if (v) URL.revokeObjectURL(v.src);
+  v = document.createElement("video");
+  v.controls = true; v.autoplay = true; v.playsInline = true;
+  v.src = URL.createObjectURL(f);
+  stage.innerHTML = ""; stage.appendChild(v);
+  v.onloadedmetadata = () => {
+    const w = v.videoWidth, h = v.videoHeight;
+    const name = h >= 2160 || w >= 2160 ? "4K" : h >= 1440 || w >= 1440 ? "QHD" : h >= 1080 || w >= 1080 ? "Full HD" : "below Full HD";
+    info.textContent = `${f.name} - ${w}x${h} (${name}, ${w > h ? "16:9" : "9:16"}) - ${v.duration.toFixed(1)} s`;
+  };
+}
+document.getElementById("file").onchange = e => load(e.target.files[0]);
+stage.ondragover = e => e.preventDefault();
+stage.ondrop = e => { e.preventDefault(); load(e.dataTransfer.files[0]); };
+document.getElementById("fs").onclick = () => { if (v) (v.requestFullscreen || v.webkitRequestFullscreen).call(v); };
+document.getElementById("px").onclick = () => {
+  if (!v) return;
+  const on = v.classList.toggle("native");
+  stage.classList.toggle("scroll", on);
+  document.getElementById("px").textContent = on ? "Fit to window" : "Actual pixels (1:1)";
+};
+</script>
+</body>
+</html>

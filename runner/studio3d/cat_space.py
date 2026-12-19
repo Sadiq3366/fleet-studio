@@ -52,10 +52,10 @@ def theme_cycle(rng, opts):
 
 
 def title(clips, rng):
-    star = next((c for c in clips if c["kind"] == "blackhole"), None) or next(
-        (c for c in clips if c["kind"] == "galaxy"), clips[0])
+    star = next((c for c in clips if c["scene"]["kind"] == "blackhole"), None) or next(
+        (c for c in clips if c["scene"]["kind"] == "galaxy"), clips[0])
     detail = {"blackhole": "Black Hole Up Close", "galaxy": "Flying Over a Galaxy", "solar": "Alien Solar System",
-              "planet": "Alien Worlds", "nebula": "Inside a Nebula", "asteroids": "Asteroid Belt Flythrough"}[star["kind"]]
+              "planet": "Alien Worlds", "nebula": "Inside a Nebula", "asteroids": "Asteroid Belt Flythrough"}[star["scene"]["kind"]]
     adj = str(rng.choice(["Breathtaking", "Mind-Blowing", "Stunning", "Relaxing", "Epic"]))
     n = len(clips)
     if n == 1:
@@ -72,8 +72,8 @@ def description(clips, chapters):
 
 def thumb_words(star):
     return {"blackhole": "*BLACK HOLE* UP CLOSE", "galaxy": "INSIDE A *GALAXY*", "solar": "AN ALIEN *SYSTEM*",
-            "planet": "ALIEN *WORLD*", "nebula": "INSIDE A *NEBULA*", "asteroids": "ASTEROID *BELT*"}[star["kind"]]
+            "planet": "ALIEN *WORLD*", "nebula": "INSIDE A *NEBULA*", "asteroids": "ASTEROID *BELT*"}[star["scene"]["kind"]]
 
 
 def short_title(clip, rng):
-    return f"{NICE[clip['kind']]} in 3D 🌌 {clip['label']}"
+    return f"{NICE[clip['scene']['kind']]} in 3D 🌌 {clip['label']}"
