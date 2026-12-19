@@ -85,7 +85,7 @@ def layout(aspect="16:9", res="1080p"):
         return b
     r = lambda v: int(round(v * q))                                         # noqa: E731
     W, H = r(b.W) // 2 * 2, r(b.H) // 2 * 2
-    return Layout(W, H, b.cx * q, b.cy * q, b.s * q, r(b.hook_y), r(b.hook_size), r(b.counter_y), r(b.counter_size),
+    return Layout(W, H, r(b.cx), r(b.cy), b.s * q, r(b.hook_y), r(b.hook_size), r(b.counter_y), r(b.counter_size),
                   r(b.maxw))
 
 
@@ -166,6 +166,7 @@ def blit(dst, src, x, y, alpha=1.0, scale=1.0):
     if scale != 1.0:
         h, w = src.shape[:2]
         src = cv2.resize(src, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_LINEAR)
+    x, y = int(round(x)), int(round(y))
     h, w = src.shape[:2]
     H, W = dst.shape[:2]
     x0, y0 = max(0, x), max(0, y)
@@ -324,7 +325,7 @@ class Canvas:
         small = cv2.GaussianBlur(small, (0, 0), sigma * min(L.W, L.H) / 1080.0)
         big = cv2.resize(small, (L.W, L.H), interpolation=cv2.INTER_LINEAR)
         # screen blend: glow brightens dark surroundings but never bleaches coloured piles to white
-        room = cv2.subtract(np.full_like(self.img, 255), self.img)
+        room = cv2.bitwise_not(self.img)                      # 255 - img
         add = cv2.multiply(big, room, scale=gain / 255.0)
         cv2.add(self.img, add, dst=self.img)
 

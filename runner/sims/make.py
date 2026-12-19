@@ -59,7 +59,7 @@ def render_clip(job):
     L = cv.L
     # high quality: flat colours + thousands of tiny moving dots need bits (YouTube re-encodes anyway, give it detail)
     cmd = [ffmpeg(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{L.W}x{L.H}",
-           "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", job.get("preset", "medium"),
+           "-r", str(fps), "-i", "-", "-an", "-c:v", "libx264", "-preset", job.get("preset") or ("veryfast" if L.W * L.H > 4e6 else "medium"),
            "-tune", "animation", "-crf", str(job.get("crf", 16)), "-pix_fmt", "yuv420p", "-g", str(fps * 2),
            "-bf", "2", "-threads", "2", job["out"]]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -115,11 +115,19 @@ def render_clip(job):
     return info
 
 
-def run_jobs(jobs, procs, log):
+def run_jobs(jobs, procs, log, deadline=None):
+    """render clips in parallel; after `deadline` (time.time()) no new clip is started."""
     if procs <= 1 or len(jobs) == 1:
         res = []
         for j in jobs:
-            res.append(render_clip(j))
+            if deadline and time.time() > deadline and res:
+                log("  time budget used up - finishing with the clips that are ready")
+                break
+            try:
+                res.append(render_clip(j))
+            except Exception as e:                           # noqa: BLE001 - one bad clip must not cost the whole video
+                log(f"  {j['key']} failed, skipped: {e}")
+                continue
             log(f"  {j['label'] or j['key']}: {res[-1]['key']} {res[-1]['duration']:.1f}s (render {res[-1]['render_s']}s)")
         return res
     res = [None] * len(jobs)
@@ -127,9 +135,19 @@ def run_jobs(jobs, procs, log):
         futs = {ex.submit(render_clip, j): i for i, j in enumerate(jobs)}
         for f in as_completed(futs):
             i = futs[f]
-            res[i] = f.result()
+            if f.cancelled():
+                continue
+            if deadline and time.time() > deadline:
+                n = sum(x.cancel() for x in futs)
+                if n:
+                    log(f"  time budget used up - {n} clips not started")
+            try:
+                res[i] = f.result()
+            except Exception as e:                           # noqa: BLE001
+                log(f"  clip {i + 1}/{len(jobs)} {jobs[i]['key']} failed, skipped: {e}")
+                continue
             log(f"  clip {i + 1}/{len(jobs)} {res[i]['key']}: {res[i]['duration']:.1f}s (render {res[i]['render_s']}s)")
-    return res
+    return [r for r in res if r]
 
 
 # ------------------------------------------------------------------ planning
@@ -228,9 +246,12 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
     L = draw.layout("16:9", res)
     log(f"== sims: seed {seed}, target {minutes:.1f} min, {L.W}x{L.H} {fps} fps, {procs} parallel renders")
     clips, keys = [], []
+    # cloud jobs are killed after 6 hours: stop starting clips in time to join, make the Shorts and upload
+    t0, cloud = time.time(), bool(os.environ.get("GITHUB_ACTIONS"))
+    stop_main, stop_shorts = (t0 + 3.6 * 3600, t0 + 4.4 * 3600) if cloud else (None, None)
     for attempt in range(4):
         have = sum(c["duration"] for c in clips)
-        if clips and have >= target - 20:
+        if clips and (have >= target - 20 or (stop_main and time.time() > stop_main)):
             break
         n = max(1, math.ceil((target - have) / 34))
         ks = plan(rng, n, only, avoid=keys)
@@ -241,8 +262,10 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
                          "out": os.path.join(work, f"clip_{i:03d}.mp4"), "wav": os.path.join(work, f"clip_{i:03d}.wav"),
                          "grab": os.path.join(work, f"climax_{i:03d}.png"), "watermark": watermark, "label": ""})
         log(f"  rendering {len(jobs)} clips: {', '.join(ks)}")
-        clips += run_jobs(jobs, procs, log)
+        clips += run_jobs(jobs, procs, log, stop_main)
         keys += ks
+    if not clips:
+        raise RuntimeError("every simulation clip failed to render")
     # trim if far too long (keep whole clips)
     while len(clips) > 3 and sum(c["duration"] for c in clips) - clips[-1]["duration"] >= target + 25:
         clips.pop()
@@ -305,7 +328,9 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
 
     # Shorts: the same simulations again (same seed = same result), vertical, max 58 s
     short_paths, short_titles = [], []
-    if shorts:
+    if shorts and stop_shorts and time.time() > stop_shorts:
+        log("== no time left for Shorts")
+    elif shorts:
         log("== vertical Shorts")
         pick = [star] + sorted(clips[1:], key=lambda c: (c["key"] not in FAVOURITES, rng.random()))
         seen, chosen = set(), []
