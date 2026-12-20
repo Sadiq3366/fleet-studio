@@ -27,13 +27,27 @@ def font_path():
 
 
 _FONTS = {}
+INTER = False                        # the 2D simulations switch this on; the 3D videos keep Anton
+
+
+def use_inter():
+    global INTER
+    INTER = True
 
 
 def font(size):
-    if size not in _FONTS:
+    key = (size, INTER)
+    if key not in _FONTS:
+        f = None
+        if INTER:
+            try:
+                f = ImageFont.truetype(os.path.join(HERE, "Inter.woff2"), size)
+                f.set_variation_by_axes([32, 800])                      # Inter ExtraBold
+            except (OSError, NotImplementedError):                      # no file / Pillow without woff2: the old font
+                f = None
         p = font_path()
-        _FONTS[size] = ImageFont.truetype(p, size) if p else ImageFont.load_default()
-    return _FONTS[size]
+        _FONTS[key] = f or (ImageFont.truetype(p, size) if p else ImageFont.load_default())
+    return _FONTS[key]
 
 
 def hsv(h, s=0.85, v=1.0):
@@ -70,8 +84,8 @@ class Layout:
 
 
 LAYOUTS = {                                                   # base sizes (1080 on the short side)
-    "16:9": Layout(1920, 1080, 960, 548, 1.14, 50, 56, 1046, 50, 1500),      # arena fills ~85% of the height
-    "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 74, 1620, 80, 980),
+    "16:9": Layout(1920, 1080, 960, 540, 1.24, 540, 58, 540, 64, 400),       # arena fills the height, text left and right
+    "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 62, 1640, 66, 980),
     "thumb": Layout(1280, 720, 640, 372, 0.66, 0, 0, 0, 0, 1200),
 }
 RES = {"720p": 720, "1080p": 1080, "1440p": 1440, "4k": 2160, "2160p": 2160}
@@ -109,7 +123,7 @@ _TEXT = {}
 
 def text_image(markup, size, maxw, accent=(255, 214, 40), stroke=None):
     """RGBA numpy image of (possibly multi-line, word-wrapped) markup, black outline. Cached."""
-    key = (markup, size, maxw, accent)
+    key = (markup, size, maxw, accent, stroke, INTER)
     if key in _TEXT:
         return _TEXT[key]
     f = font(size)
@@ -184,6 +198,7 @@ class Canvas:
         self.L = layout(aspect, res)
         L = self.L
         self.aspect = aspect
+        use_inter()
         yy, xx = np.mgrid[0:L.H, 0:L.W].astype(np.float32)
         d = np.hypot((xx - L.cx) / L.W, (yy - L.cy) / L.H)
         glow = np.clip(1.0 - d * 1.6, 0, 1)[..., None]
@@ -220,7 +235,47 @@ class Canvas:
         t = -1 if thick < 0 else max(1, int(round(self.S(thick))))
         cv2.circle(self.img, (x, y), rr, tuple(int(c) for c in col), t, cv2.LINE_AA, SHIFT)
 
-    def circles(self, X, R, COL, outline=None):
+    def sprite(self, im, p, angle=0.0):
+        """painted object (RGBA, already in pixels) centred on a world point."""
+        if angle:
+            import props
+            im = props.spin(im, angle)
+        x, y = self.L.cx + p[0] * self.L.s, self.L.cy + p[1] * self.L.s
+        h, w = im.shape[:2]
+        x, y = int(round(x - w / 2)), int(round(y - h / 2))
+        H, W = self.img.shape[:2]
+        x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+        if x1 <= x0 or y1 <= y0:
+            return
+        s = im[y0 - y:y1 - y, x0 - x:x1 - x]
+        a = s[..., 3:4].astype(np.uint16)
+        reg = self.img[y0:y1, x0:x1]
+        reg[:] = ((reg * (255 - a) + s[..., :3] * a + 127) // 255).astype(np.uint8)
+
+    def ellipse(self, c, rx, ry, angle, col, thick=3):
+        s = self.S
+        cv2.ellipse(self.img, self.P(*c), (int(s(rx) * ONE), int(s(ry) * ONE)), float(np.degrees(angle)), 0, 360,
+                    tuple(int(v) for v in col), max(1, int(round(s(thick)))), cv2.LINE_AA, SHIFT)
+
+    def texture(self, tex, half, clip):
+        """square picture covering [-half, half] in world units, cut to the outline `clip`."""
+        L = self.L
+        n = int(round(2 * half * L.s))
+        x, y = int(round(L.cx - half * L.s)), int(round(L.cy - half * L.s))
+        im = cv2.resize(tex, (n, n), interpolation=cv2.INTER_AREA if n < tex.shape[0] else cv2.INTER_LINEAR)
+        x0, y0, x1, y1 = max(0, x), max(0, y), min(L.W, x + n), min(L.H, y + n)
+        mask = np.zeros((L.H, L.W), np.uint8)
+        cv2.fillPoly(mask, [self.Ps(clip).reshape(-1, 1, 2)], 255, cv2.LINE_AA, SHIFT)
+        sub = im[y0 - y:y1 - y, x0 - x:x1 - x]
+        m = (mask[y0:y1, x0:x1] > 127) & (sub.max(2) > 0)
+        self.img[y0:y1, x0:x1][m] = sub[m]
+
+    def sky(self, top, bottom):
+        t = np.linspace(0, 1, self.L.H, dtype=np.float32)[:, None]
+        c = np.array(top, np.float32) * (1 - t) + np.array(bottom, np.float32) * t
+        self.img[:] = c[:, None, :].astype(np.uint8)
+
+    def circles(self, X, R, COL, outline=None, shine=True):
         """many balls; tiny ones are stamped as pixels (fast for 40k)."""
         if not len(R):
             return
@@ -247,8 +302,9 @@ class Canvas:
             aa = cv2.LINE_AA if len(big) < 6000 else cv2.LINE_8
             for k in range(len(big)):
                 cv2.circle(img, (int(X16[k]), int(Y16[k])), int(R16[k]), cols[k], -1, aa, SHIFT)
-            shine = np.nonzero(R16 >= 4 * ONE)[0]                 # glossy highlight: they read as real balls
-            if len(shine) and len(shine) < 9000:
+            glossy = np.nonzero(R16 >= max(4.0, 9.5 * self.L.s) * ONE)[0] if shine else ()    # glossy highlight: they read as real balls
+            if len(glossy) and len(glossy) < 9000:
+                shine = glossy
                 hc = (COL[big][shine].astype(np.int32) * 55 // 100 + 112).tolist()
                 off = (R16[shine] * 30) // 100
                 rr = (R16[shine] * 28) // 100
@@ -331,20 +387,42 @@ class Canvas:
 
     def hook(self, markup, accent):
         L = self.L
-        t = text_image(markup, L.hook_size, L.maxw, accent)
-        blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.hook_y - t.shape[0] // 2)
+        size = L.hook_size
+        plain = re.sub(r"\{#[0-9a-fA-F]{6}\}|\{\}|\*", "", markup)
+        longest = max(font(size).getlength(w) for w in plain.split() or [""]) + size * 0.2
+        if longest > L.maxw:                                      # the longest word must fit in one line
+            size = int(size * L.maxw / longest)
+        t = text_image(markup, size, L.maxw, accent)
+        x = L.W // 2 if L.H > L.W else int(L.W * 0.112)            # landscape: in the left margin
+        blit(self.img, t, x - t.shape[1] // 2, L.hook_y - t.shape[0] // 2)
 
     def counter(self, markup, accent):
         L = self.L
-        t = text_image(markup, L.counter_size, L.maxw, accent)
-        blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.counter_y - t.shape[0] // 2)
+        if L.H <= L.W and "\n" not in markup:
+            markup = re.sub(r":?\s+(?=[*{])", "\n", markup, count=1)
+        rows = []
+        for line in markup.split("\n"):                           # the number is big, its name small
+            size = int(L.counter_size * (1.45 if "*" in line or "{" in line else 0.85))
+            t = text_image(line, size, 99999, accent)
+            if t.shape[1] > L.maxw:
+                t = text_image(line, max(8, int(size * L.maxw / t.shape[1])), 99999, accent)
+            rows.append(t)
+        x = L.W // 2 if L.H > L.W else int(L.W * 0.888)            # landscape: in the right margin
+        y = L.counter_y - sum(t.shape[0] for t in rows) // 2
+        for t in rows:
+            blit(self.img, t, x - t.shape[1] // 2, y)
+            y += t.shape[0]
 
     def banner(self, markup, accent, age):
         """big centred text that pops in (scale overshoot) when the sim reaches its goal."""
         L = self.L
         k = min(1.0, age / 0.25)
         scale = 0.4 + 0.6 * k + 0.12 * np.sin(min(age, 0.5) / 0.5 * np.pi)
-        t = text_image(markup, int(L.hook_size * 1.35), L.maxw, accent)
+        size = int(min(L.W, L.H) * 0.075)
+        room = int(min(L.W, L.H) * 0.9)
+        t = text_image(markup, size, 99999, accent)
+        if t.shape[1] > room:
+            t = text_image(markup, int(size * room / t.shape[1]), 99999, accent)
         if scale != 1.0:
             t = cv2.resize(t, (max(1, int(t.shape[1] * scale)), max(1, int(t.shape[0] * scale))))
         blit(self.img, t, L.W // 2 - t.shape[1] // 2, L.cy - t.shape[0] // 2, alpha=min(1.0, age / 0.15))
@@ -353,6 +431,41 @@ class Canvas:
         L = self.L
         t = text_image(txt, int(L.counter_size * 0.6), 600)
         blit(self.img, t, int(30 * L.s), int(24 * L.s), alpha=0.75)
+
+    def shatter(self, age, length):
+        """transition: the last picture breaks like glass and the pieces fall away."""
+        L = self.L
+        if not getattr(self, "shards", None):
+            r = np.random.default_rng(L.W + int(self.img[::97, ::97].sum()))
+            div = cv2.Subdiv2D((-9, -9, L.W + 18, L.H + 18))
+            hit = np.array([r.uniform(0.35, 0.65) * L.W, r.uniform(0.35, 0.65) * L.H])
+            a, d = r.uniform(0, 6.28, 75), r.uniform(0.03, 1, 75) ** 1.3 * L.W * 0.62          # small pieces near the impact
+            for x, y in np.stack([hit[0] + np.cos(a) * d, hit[1] + np.sin(a) * d], 1):
+                div.insert((float(np.clip(x, 0, L.W)), float(np.clip(y, 0, L.H))))
+            self.shards, pic = [], self.img.copy()
+            for f in div.getVoronoiFacetList([])[0]:
+                q = np.clip(f, [0, 0], [L.W, L.H]).astype(np.int32)
+                x, y, w, h = cv2.boundingRect(q)
+                x1, y1 = min(L.W, x + w), min(L.H, y + h)
+                if x1 - x < 4 or y1 - y < 4:
+                    continue
+                m = np.zeros((y1 - y, x1 - x), np.uint8)
+                cv2.fillPoly(m, [q - [x, y]], 255, cv2.LINE_AA)
+                im = np.dstack([pic[y:y1, x:x1], m])
+                cv2.polylines(im, [q - [x, y]], True, (215, 235, 255, 255), max(1, L.H // 700), cv2.LINE_AA)
+                c = np.array([(x + x1) / 2, (y + y1) / 2])
+                u = (c - hit) / L.H
+                self.shards.append((im, c, u * r.uniform(1.2, 2.6) * L.H + [0, -0.25 * L.H], r.normal(0, 2.4), 1.5 * np.linalg.norm(u) * 0.08))
+        np.copyto(self.img, self.bg)
+        import props
+        for im, c, v, w, wait in self.shards:
+            t = max(0.0, age - wait)
+            p = c + v * t + [0, 1.9 * L.H * t * t]
+            if p[1] - im.shape[0] > L.H:
+                continue
+            k = max(0.35, 1 - 0.55 * t / length)
+            q = cv2.resize(im, None, fx=k, fy=k, interpolation=cv2.INTER_AREA) if k < 0.99 else im
+            self.sprite(props.spin(q, w * t), ((p[0] - L.cx) / L.s, (p[1] - L.cy) / L.s))
 
     def fade(self, k):
         if k < 1:

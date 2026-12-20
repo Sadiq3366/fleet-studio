@@ -26,9 +26,38 @@ import numpy as np  # noqa: E402
 
 import audio  # noqa: E402
 import draw  # noqa: E402
-from scenes import SIMS  # noqa: E402
+from scenes import SIMS as CLASSIC  # noqa: E402
+from fillers import FILLERS  # noqa: E402
+from fillers2 import FILLERS2  # noqa: E402
+import mixer  # noqa: E402
 
-FAVOURITES = ["split", "fill", "domino", "destroy", "sand", "press", "levels", "rings", "eater", "spin", "galton", "poly", "blades"]   # best for the title/thumbnail
+SIMS = {**CLASSIC, **{c.key: c for c in FILLERS + FILLERS2}}
+# too empty or too slow next to the new ones: never planned, only made on request (--only)
+RETIRED = {"grow", "poly", "sand", "war", "blades", "bricks", "pendulum", "fill", "levels",
+           "rings", "spin", "galton", "press"}
+SECOND = {"eater", "domino", "destroy"}                                                      # older ones: less often
+
+
+
+def new_sim(key, seed):
+    """a hand-made simulation ("saw") or an invented one ("mix|laser|x3|ufo|dice||autumn|octagon")"""
+    return mixer.Mix(key, seed) if key.startswith("mix|") else SIMS[key](seed)
+
+
+def is_star(key):
+    """good enough for title + thumbnail (ends colourful and completely full)"""
+    return key.split("|")[2] != "evolve" if key.startswith("mix|") else key in FAVOURITES
+
+
+def key_tags(key):
+    if not key.startswith("mix|"):
+        return KEY_TAGS.get(key, [])
+    m = mixer.parse(key)
+    return [mixer.MACHINES[m["a"]].name.lower(), mixer.OBJECTS[m["o"]][1]]
+
+
+FAVOURITES = ["saw", "bumper", "laser", "crusher", "flip", "pins", "balloon", "bands", "split", "trillion", "pour", "merge",
+              "paint", "layers", "popcorn"]                  # end completely full: title + thumbnail
 ADJ = ["Most Satisfying", "Most Satisfying", "Most Mesmerizing", "Oddly Satisfying", "Most Relaxing"]
 KIND = ["Physics Simulations", "Simulations", "2D Physics Simulations", "Physics Simulations"]
 BASE_TAGS = ["satisfying", "satisfying video", "oddly satisfying", "physics simulation", "satisfying simulations",
@@ -41,7 +70,14 @@ KEY_TAGS = {"split": ["ball multiplies", "every bounce doubles"], "press": ["hyd
             "blades": ["survival", "spinning blades"], "bricks": ["brick breaker"], "pendulum": ["pendulum wave"],
             "grow": ["string art", "growing ball"], "fill": ["rainbow balls", "how many balls fit"],
             "domino": ["dominoes", "domino effect"], "destroy": ["destruction", "castle destruction"],
-            "levels": ["ball levels", "every level doubles"]}
+            "levels": ["ball levels", "every level doubles"],
+            "saw": ["saw", "1 ball"], "bumper": ["bumpers", "ball doubles"], "laser": ["laser cutting"],
+            "crusher": ["crusher", "crushing balls"], "flip": ["hourglass"], "pins": ["bowling", "strike"],
+            "paint": ["rainbow paint", "100 percent"], "gears": ["gears"], "balloon": ["balloon pop"],
+            "merge": ["merge", "watermelon game"], "cells": ["cells", "bacteria"], "popcorn": ["popcorn"],
+            "bands": ["rubber bands", "watermelon explosion"], "wheel": ["triangle to circle", "wheel"],
+            "pour": ["rainbow balls", "how many balls fit"], "trillion": ["1 trillion", "doubling", "big numbers"],
+            "turf": ["color war", "territory war"], "layers": ["100 layers", "layers"]}
 
 
 def ffmpeg():
@@ -55,14 +91,14 @@ def still(sim):
     c.begin()
     sim.draw(c)
     sim.draw_fx(c)
-    c.glow()
+    c.glow(sim.glow_gain)
     return c.img
 
 
 def render_clip(job):
     """render one simulation to an mp4 (no sound) + wav; returns what happened in it."""
     key, seed, aspect, fps = job["key"], job["seed"], job["aspect"], job["fps"]
-    sim = SIMS[key](seed)
+    sim = new_sim(key, seed)
     if job.get("max_seconds"):
         sim.max_t = min(sim.max_t, job["max_seconds"] - sim.hold - 0.6)
     cv = draw.Canvas(aspect, watermark=job.get("watermark", ""), res=job.get("res", "1080p"))
@@ -74,22 +110,28 @@ def render_clip(job):
            "-bf", "2", "-threads", "2", job["out"]]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     dt = 1.0 / fps
-    frames, fade_in, tail_n, tail = 0, max(1, int(0.25 * fps)), max(1, int(0.35 * fps)), None
+    frames, fade_in, tail_n, tail = 0, max(1, int(0.15 * fps)), max(1, int(0.7 * fps)), None
     grabbed = start_img = None
     limit = int((sim.max_t + sim.hold + 6) * fps)
     t0 = time.time()
     try:
         while True:
-            was_live = sim.live
-            sim.frame(dt)
             frames += 1
+            if tail is not None:                              # the finished picture shatters
+                tail -= 1
+                cv.shatter((tail_n - tail) / fps, tail_n / fps)
+                p.stdin.write(cv.img.tobytes())
+                if tail <= 0:
+                    break
+                continue
+            sim.frame(dt)
             cv.begin()
             sim.draw(cv)
             sim.draw_fx(cv)
-            cv.glow()
+            cv.glow(sim.glow_gain)
             if job.get("grab") and start_img is None and sim.t >= sim.thumb_start:
                 start_img = still(sim)                     # the beginning: left half of the thumbnail
-            if job.get("grab") and grabbed is None and ((was_live and not sim.live) or (sim.live and sim.thumb_ready())):
+            if job.get("grab") and grabbed is None and ((not sim.live and sim.t - sim.done_at >= 1.2) or (sim.live and sim.thumb_ready())):
                 grabbed = still(sim)                          # the climax, before the banner: thumbnail picture
             cv.hook(sim.hook, sim.accent)
             cv.counter(sim.counter(), sim.accent)
@@ -97,21 +139,18 @@ def render_clip(job):
                 cv.banner(sim.banner_txt, sim.accent, sim.t - sim.done_at)
             if job.get("label"):
                 cv.corner(job["label"])
-            k = min(1.0, frames / fade_in)
-            if sim.finished or frames >= limit:
-                tail = tail_n if tail is None else tail - 1
-                k *= tail / tail_n
-            cv.fade(k)
+            cv.fade(min(1.0, frames / fade_in))
             p.stdin.write(cv.img.tobytes())
-            if tail is not None and tail <= 0:
-                break
+            if sim.finished or frames >= limit:
+                tail = tail_n
+                sim.trk.fx(sim.t, "shatter", 0.45, 0.0)
     finally:
         p.stdin.close()
         p.wait()
     if p.returncode:
         raise RuntimeError(f"ffmpeg failed for {key}")
     dur = frames / fps
-    track = audio.render(sim.trk, dur, fade_out=0.35)
+    track = audio.render(sim.trk, dur, fade_out=0.25)
     audio.write_wav(job["wav"], track)
     if job.get("grab"):
         if grabbed is None:
@@ -161,12 +200,23 @@ def run_jobs(jobs, procs, log, deadline=None):
 
 
 # ------------------------------------------------------------------ planning
+def plan_new(rng, n, mem, taken=()):
+    """n simulations nobody has seen: invented ones + (first round) up to 2 hand-made ones, each only once ever."""
+    out = []
+    if not taken:
+        fresh = [k for k in SIMS if k not in RETIRED and "k:" + k not in mem.d["last"]]
+        out = rng.sample(fresh, min(2, len(fresh), n // 4))
+    out += [mixer.key_of(m) for m in mixer.invent(rng, n - len(out), mem, taken)]
+    rng.shuffle(out)
+    return out
+
+
 def plan(rng, n, only=None, avoid=()):
     """n different simulation types. A type is never used twice in one video, so this can return fewer than n."""
-    left = [k for k in (only or SIMS) if k in SIMS and k not in avoid]
+    left = [k for k in (only or SIMS) if k in SIMS and k not in avoid and (only or k not in RETIRED)]
     out = []
     while left and len(out) < n:
-        k = rng.choices(left, weights=[SIMS[c].weight for c in left])[0]
+        k = rng.choices(left, weights=[SIMS[c].weight * (0.5 if c in SECOND else 1.0) for c in left])[0]
         left.remove(k)
         out.append(k)
     return out
@@ -178,36 +228,25 @@ def mmss(t):
 
 
 # ------------------------------------------------------------------ thumbnail
-def _arena(png, side):
-    """the round/square playing field of a clean 4K frame, as a sharp side x side picture."""
+def _half(png, w, h):
+    """the middle of a clean 4K frame, zoomed so the arena fills one half of the thumbnail."""
     img = cv2.cvtColor(cv2.imread(png), cv2.COLOR_BGR2RGB)
-    q = min(img.shape[:2]) / 1080.0
-    L = draw.LAYOUTS["16:9"]
-    h = int(min(L.cy, 1080 - L.cy, 430 * L.s) * q)
-    cx, cy = int(L.cx * q), int(L.cy * q)
-    sq = cv2.resize(img[cy - h:cy + h, cx - h:cx + h], (side, side), interpolation=cv2.INTER_AREA).astype(np.float32)
-    soft = cv2.GaussianBlur(sq, (0, 0), 1.2)
-    sq = np.clip(sq * 1.35 - soft * 0.35, 0, 255)                     # crisp edges
-    grey = sq.mean(2, keepdims=True)
-    return np.clip((grey + (sq - grey) * 1.12) * 1.12, 0, 255)        # richer colours
+    H, W = img.shape[:2]
+    ch = int(H * 0.985)
+    cw = int(ch * w / h)
+    y, x = (H - ch) // 2, (W - cw) // 2
+    q = cv2.resize(img[y:y + ch, x:x + cw], (w, h), interpolation=cv2.INTER_AREA).astype(np.float32)
+    q = np.clip(q * 1.4 - cv2.GaussianBlur(q, (0, 0), 1.2) * 0.4, 0, 255)                   # crisp edges
+    grey = q.mean(2, keepdims=True)
+    return np.clip((grey + (q - grey) * 1.15) * 1.08, 0, 255).astype(np.uint8)               # richer colours
 
 
-def _over(canvas, pic, x, y):
-    """light pictures on a coloured background: near-black turns transparent, edges fade out."""
-    n = pic.shape[0]
-    r = np.abs(np.linspace(-1, 1, n))
-    edge = np.clip((1 - np.maximum(r[:, None], r[None, :])) / 0.05, 0, 1)[..., None]
-    a = np.clip((pic.max(2, keepdims=True) - 14) / 70, 0, 1) * edge
-    reg = canvas[y:y + n, x:x + n]
-    reg[:] = reg * (1 - a) + pic * a
-
-
-def _fit_text(markup, size, maxw, accent=(255, 214, 40)):
+def _fit_text(markup, size, maxw):
     while size > 60:
-        t = draw.text_image(markup, size, 6000, accent, stroke=max(8, size // 11))
+        t = draw.text_image(markup, size, 99999, stroke=max(10, size // 9))
         if t.shape[1] <= maxw:
             break
-        size -= 8
+        size -= 6
     on = np.nonzero(t[..., 3].max(1))[0]                              # no empty rows above and below the letters
     return t[on[0]:on[-1] + 1]
 
@@ -217,41 +256,23 @@ def _vivid(png):
     img = cv2.imread(png) if png else None
     if img is None:
         return 0.0
-    hsv = cv2.cvtColor(cv2.resize(img, (320, 180), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2HSV).astype(np.float32)
+    w = img.shape[1]
+    img = img[:, w // 2 - w // 4:w // 2 + w // 4]
+    hsv = cv2.cvtColor(cv2.resize(img, (200, 220), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2HSV).astype(np.float32)
     return float((hsv[..., 1] * hsv[..., 2]).mean() / 255)
 
 
 def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
-    """1920x1080: the finished simulation huge on the right; headline + how it started on the left, with an arrow."""
+    """1920x1080, two halves: how it started (white words) | how it ended (yellow words)."""
+    draw.use_inter()
     W, H = 1920, 1080
-    rng = random.Random(seed)
-    big = _arena(src_png, 1060)
-    lit = big[big.max(2) > 90]
-    hue = float(cv2.cvtColor(np.uint8([[lit.mean(0) if len(lit) else (90, 90, 255)]]), cv2.COLOR_RGB2HSV)[0, 0, 0]) / 180
-    base = np.array(draw.hsv((hue + rng.choice([0.45, 0.5, 0.55])) % 1.0, 0.8, 1.0), np.float32)   # contrast colour
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    d = np.hypot((xx - 1370) / W, (yy - 540) / H)[..., None]
-    canvas = base * (0.06 + 0.36 * np.clip(1 - d * 1.25, 0, 1) ** 1.5)
-    _over(canvas, big, W - 1070, 10)
-    two = bool(before and start_png and os.path.isfile(start_png))
-    if two:
-        _over(canvas, _arena(start_png, 600), 110, H - 615)
-    canvas = np.clip(canvas, 0, 255).astype(np.uint8)
-    if two:
-        p = np.array([[690, 735], [800, 735], [800, 685], [900, 770], [800, 855], [800, 805], [690, 805]], np.int32)
-        cv2.polylines(canvas, [p], True, (0, 0, 0), 26, cv2.LINE_AA)
-        cv2.fillPoly(canvas, [p], (255, 214, 40), cv2.LINE_AA)
-        lines = ["{#ffffff}" + before + "{}", "{#ffd628}" + words + "{}"]
-    else:
-        parts = words.split()
-        mid = (len(parts) + 1) // 2
-        lines = ["{#ffffff}" + " ".join(parts[:mid]) + "{}", "{#ffd628}" + " ".join(parts[mid:]) + "{}"] if len(parts) > 1 else ["{#ffd628}" + words + "{}"]
-    ts = [_fit_text(t, 220, 860) for t in lines]
-    gap = 14
-    y = 40 if two else (H - sum(t.shape[0] + gap for t in ts)) // 2
-    for t in ts:
-        draw.blit(canvas, t, max(20, 450 - t.shape[1] // 2), y)
-        y += t.shape[0] + gap
+    left = start_png if start_png and os.path.isfile(start_png) else src_png
+    canvas = np.hstack([_half(left, W // 2, H), _half(src_png, W // 2, H)]).copy()
+    a = _fit_text("{#ffffff}" + (before or "START") + "{}", 168, 850)
+    b = _fit_text("{#ffd90a}" + words + "{}", 168, 850)
+    for t, x in ((a, W // 4), (b, 3 * W // 4)):
+        draw.blit(canvas, t, x - t.shape[1] // 2, 130 - t.shape[0] // 2)
+    canvas[:, W // 2 - 5:W // 2 + 5] = 255
     q = 96
     while True:                                                       # YouTube takes thumbnails up to 2 MB
         cv2.imwrite(out, cv2.cvtColor(canvas, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, q])
@@ -262,9 +283,10 @@ def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
 
 # ------------------------------------------------------------------ whole video
 def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs=None, only=None, log=print,
-            res="1080p"):
+            res="1080p", memory=None):
     """-> {"main", "shorts", "thumb", "meta": {title, description, tags, short_titles, thumbnail_text}, "clips"}"""
     os.makedirs(work, exist_ok=True)
+    mem = mixer.Memory(memory)                                # what earlier videos showed: nothing of it comes back
     seed = int(seed if seed is not None else random.SystemRandom().randrange(1, 2 ** 31))
     rng = random.Random(seed)
     minutes = float(minutes or rng.uniform(8.2, 9.8))
@@ -280,8 +302,8 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         have = sum(c["duration"] for c in clips)
         if clips and (have >= target - 20 or (stop_main and time.time() > stop_main)):
             break
-        n = max(1, math.ceil((target - have) / 34))
-        ks = plan(rng, n, only, avoid=keys)
+        n = max(1, math.ceil((target - have) / (28 if only else 26)))
+        ks = plan(rng, n, only, avoid=keys) if only else plan_new(rng, n, mem, keys)
         if not ks:
             log(f"  every simulation type was used once: the video stays at {have / 60:.1f} min instead of repeating")
             break
@@ -301,7 +323,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         clips.pop()
 
     # the most impressive clip goes first (it names the video and makes the thumbnail)
-    fav = [c for c in clips if c["key"] in FAVOURITES]
+    fav = [c for c in clips if is_star(c["key"])]
     fav.sort(key=lambda c: -_vivid(c.get("grab")))
     star = rng.choice(fav[:5]) if fav else clips[0]         # one of the strongest pictures: another headline every video
     clips.remove(star)
@@ -340,7 +362,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         title = f"{n} Satisfying Simulations ({head})"[:100]
     chapters, t = [], 0.0
     for c in clips:
-        chapters.append(f"{mmss(t)} {c['hook']}")
+        chapters.append(f"{mmss(t)} {c['hook'].replace(chr(10), ' - ')}")
         t += c["duration"]
     desc = (f"{n} satisfying physics simulations in one video - every bounce plays a note.\n"
             f"Turn the sound on, relax, and guess the final count before it appears!\n\n"
@@ -349,7 +371,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             "#satisfying #simulation #physics #oddlysatisfying #asmr")
     tags = list(BASE_TAGS)
     for c in clips:
-        for tg in KEY_TAGS.get(c["key"], []):
+        for tg in key_tags(c["key"]):
             if tg not in tags:
                 tags.append(tg)
     thumb_words = star["thumb"] or head
@@ -362,7 +384,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         log("== no time left for Shorts")
     elif shorts:
         log("== vertical Shorts")
-        pick = [star] + sorted(clips[1:], key=lambda c: (c["key"] not in FAVOURITES, rng.random()))
+        pick = [star] + sorted(clips[1:], key=lambda c: (not is_star(c["key"]), rng.random()))
         seen, chosen = set(), []
         for c in pick:
             if c["key"] in seen:
@@ -382,7 +404,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             for f in (r["out"], r["wav"]):
                 os.remove(f)
             short_paths.append(out)
-            short_titles.append(f"{r['hook']} {r['emoji']}"[:90])
+            short_titles.append(f"{r['hook'].replace(chr(10), ' - ')} {r['emoji']}"[:90])
     meta = {"title": title, "description": desc, "tags": tags[:30], "short_titles": short_titles,
             "thumbnail_text": thumb_words, "seed": seed, "chapters": chapters}
     with open(os.path.join(work, "meta.json"), "w", encoding="utf-8") as f:
@@ -398,6 +420,9 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             os.remove(p)
         except OSError:
             pass
+    if not only:
+        mem.add([c["key"] for c in clips])
+        log(f"  memory: {len(mem.d['rules']):,} of {len(mixer.RULES):,} rules used in {mem.d['videos']} videos")
     log(f"  title: {title}")
     return {"main": main, "shorts": short_paths, "thumb": thumb, "meta": meta, "clips": clips}
 
@@ -434,7 +459,8 @@ def main():
         return
     out = os.path.join(a.out, time.strftime("%Y%m%d-%H%M%S"))
     r = produce(out, a.minutes, a.seed, a.fps, a.shorts, a.watermark, a.procs,
-                [k.strip() for k in a.only.split(",") if k.strip()] or None, res=a.res)
+                [k.strip() for k in a.only.split(",") if k.strip()] or None, res=a.res,
+                memory=os.path.join(a.out, "memory.json"))
     print(json.dumps({k: r[k] for k in ("main", "shorts", "thumb")}, indent=1))
     print(r["meta"]["title"])
 

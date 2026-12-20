@@ -36,6 +36,7 @@ class Sim:
     weight = 1.0
     substeps = 4
     emoji = "🤯"
+    glow_gain = 0.45
 
     def __init__(self, seed):
         self.seed = int(seed)

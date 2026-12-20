@@ -124,22 +124,27 @@ YouTube tokens are GitHub secrets and are never visible.
 Only use reference channels whose owner gave you written permission.
 
 SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key needed)
-  Every video is new: 8-10 minutes, about 15-20 simulations in one video, each with a hook line on top,
-  a live counter at the bottom, a big banner at the goal and a note on every bounce (all sound is generated).
-  13 kinds, every one with random colours/sizes/counts/rules from a new seed:
-    split (every bounce doubles / triples / x next number), grow (string art / shrink ball + grow wall),
-    poly (triangle -> circle), rings (escape spinning rings), press (hydraulic press splits balls into 3),
-    sand (rainbow sand: hourglass / jar / funnel), galton (bell curve), war (colours paint the arena),
-    eater (one ball eats 400-1200), blades (balls vs spinning blades), bricks (+1 ball per brick),
-    pendulum (pendulum wave back in sync), spin (balls escape a spinning polygon through a small door)
+  Every video is new: 8-10 minutes, about 18-22 simulations. The program INVENTS the simulations itself:
+  machine (laser, black hole, monster, UFO, volcano ...) + rule (x2, x3, convert, grow, evolve, race) +
+  a second machine that fights back + objects (donuts, frogs, planets ...) + container + world.
+  2,702 different rules. The used ones are remembered in fleet/sims_memory.json (shared by all channels), so
+  no rule comes back in your next 100 videos; after that the oldest ones may return, with other objects and worlds.
+  Do not delete that file. The container always ends completely full.
+  Each clip: the rule on the left, a live counter on the right, the arena ends COMPLETELY FULL, then it shatters.
+  Plus 22 hand-made kinds. Each is used in ONE video only (at most 2 per video):
+    saw, bumper, laser, crusher, flip (hourglass), split, balloon, pins (1 ball -> thousands until it is full),
+    trillion (every bounce x2 up to a billion / trillion / quadrillion), pour, merge, cells, popcorn, gears,
+    bands (rubber bands vs watermelon), paint, turf (colours fight), layers, wheel (3 sides -> 360 sides),
+    domino, eater, destroy.   Older, emptier kinds are only made on request: make.py --only rings,press ...
+  Thumbnail: two halves, "1 BALL" | "3,867 BALLS", taken from the real start and the real end of one clip.
   Title like "18 Most Satisfying Physics Simulations (One Ball Becomes 6,561)" with the real final number,
-  description with chapters, tags, thumbnail from the climax frame, 2 vertical Shorts (same sims, 9:16).
+  description with chapters, tags, 2 vertical Shorts (same sims, 9:16).
   Website: Channels -> Channel style "Satisfying physics simulations" -> Autopilot ON
            (the autopilot queues a new video by itself whenever none is waiting), or
            Produce -> Video style "Satisfying physics simulations" -> optional length -> Produce now.
   Test: Produce tab -> Test -> Style "Satisfying simulations" (1.5 min sample in the run's Artifacts).
   On your PC: tools\Make-Sims-Video.bat  (or: python runner\sims\make.py --minutes 9)
-  Cloud time: about 20-40 minutes for a 9-minute 1080p60 video.
+  Cloud time: about 30-60 minutes for a 9-minute 1080p60 video, 1.5-3 hours in 4K.
 
 3D CATEGORIES: MARBLE RUN + SPACE & UNIVERSE (styles "marble" and "space" - Blender, no AI key needed)
   Marble Run: realistic 3D marble races (8-14 glossy / glass / metal / swirl marbles) on a new random track every

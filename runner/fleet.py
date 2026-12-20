@@ -287,7 +287,8 @@ def produce_sims(it, c, work, log):
     r = sims_make.produce(os.path.join(work, "sims"), minutes=it.get("minutes") or c.get("minutes"), seed=seed,
                           fps=int(it.get("fps") or c.get("fps") or 60), shorts=2 if it.get("shorts", True) else 0,
                           watermark=(c.get("watermark") if c.get("watermark") is not None else c.get("name", "")) or "",
-                          log=log, res=str(it.get("res") or c.get("res") or "1080p"))
+                          log=log, res=str(it.get("res") or c.get("res") or "1080p"),
+                          memory=os.path.join(FLEET, "sims_memory.json"))     # no simulation ever comes back (all channels)
     meta = r["meta"]
     if it.get("title"):
         meta["title"] = it["title"]
