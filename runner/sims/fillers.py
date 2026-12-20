@@ -69,6 +69,35 @@ class Fill(Sim):
         self.substeps = max(1, round(dt * 120))                 # same physics step for 30 and 60 fps
         super().frame(dt)
 
+    def knocks(self, hits):
+        """you hear the real contacts: hard ones play a note, soft ones only knock"""
+        if not self.live or self.t - getattr(self, "kt", -1.0) < .05:
+            return
+        P = self.P
+        best, at, n = 0.0, -1, len(P)
+        for b, m, imp in hits:
+            if len(m):
+                j = int(imp.argmax())
+                if imp[j] > best and m[j] < n:
+                    best, at = float(imp[j]), int(m[j])
+        pr = P.pairs
+        if len(pr) and len(P.nc) == n and pr.max() < n:
+            pr = pr[(P.nc[pr[:, 0]] < 3) | (P.nc[pr[:, 1]] < 3)][:300]
+            if len(pr):
+                q = np.hypot(*(P.v[pr[:, 0]] - P.v[pr[:, 1]]).T)
+                j = int(q.argmax())
+                if q[j] > best:
+                    best, at = float(q[j]), int(pr[j, 0])
+        if at < 0 or best < 90:
+            return
+        self.kt = self.t
+        g = min(1.0, best / 700) * (1.0 if n < 40 else .6)
+        x = float(P.x[at, 0])
+        if g > .2 and self.rng.random() < (1.0 if n < 12 else .45):
+            self.note(x, .25 + .5 * g)
+        else:
+            self.trk.tok(self.t, .25 + .5 * g, self.pan(x))
+
     def behind(self):
         """fewer balls than planned for this moment"""
         return self.live and len(self.P) < 0.8 * self.target ** min(1.0, self.t / self.T)
@@ -120,6 +149,7 @@ class Fill(Sim):
 
     def update(self, dt):
         hits = self.P.step(dt)
+        self.knocks(hits)
         if not self.live:
             self.P.v *= 1 - 2 * dt
             for b in self.P.bodies:

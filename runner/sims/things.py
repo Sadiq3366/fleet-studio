@@ -5,6 +5,7 @@ import math
 import cv2
 import numpy as np
 
+import cast
 import props
 from draw import hsv
 from props import _disc, _done, _fill, _new, mix
@@ -26,6 +27,10 @@ OBJECTS = {
     "bee": ("bee", "bees", (255, 205, 30)), "dice": ("dice", "dice", None), "pizza": ("pizza", "pizzas", (255, 200, 80)),
     "tennis": ("tennis ball", "tennis balls", (205, 240, 50)), "virus": ("virus", "viruses", None),
 }
+
+for _k in ("fish", "mouse", "cheese", "penguin", "duck", "crab", "dragon", "anvil", "elephant", "car", "rocket", "moon", "sun", "earth", "snowman", "house",
+           "icecream", "cake", "robot", "tree", "gift", "burger", "apple", "strawberry", "doll"):
+    OBJECTS[_k] = cast.CAST[_k][:3]                              # the actors of the stories can be multiplied too
 
 
 def _star(c, R, r, k, a0=-math.pi / 2):
@@ -57,6 +62,8 @@ def _smile(im, y, w, h, col=K, t=7):
 
 
 def obj(size, name, col):
+    if name in cast.CAST:
+        return cast.paint(size, name)
     n, c = 200, 100
     if name in ("balloon", "popcorn", "gem"):
         return {"balloon": lambda: props.balloon(size, col), "popcorn": lambda: props.popcorn(size, int(sum(col)) % 7),
@@ -272,12 +279,15 @@ def obj(size, name, col):
         _eyes(im, 90, 24, 15, 0)
         _smile(im, 112, 24, 16, t=6)
     else:
-        _ball(im, col)
-        _fill(im, _oval(70, 64, 22, 16), mix(col, W, 0.65))
+        _ball(im, col, rim=.6)
+        _fill(im, _oval(62, 52, 20, 13), mix(col, W, 0.7))
+        for s in (-1, 1):                                        # two eyes: every ball is somebody
+            _fill(im, _oval(100 + s * 26, 96, 13, 18), K)
+            _disc(im, (100 + s * 26 - 4, 89), 5, W)
     return _done(im, size)
 
 
-UPRIGHT = {"egg", "smiley", "star", "frog", "chick", "ghost", "mushroom", "pumpkin", "cat", "bee", "balloon", "virus", "heart", "planet", "eye"}
+UPRIGHT = {"ball", *cast.CAST, "egg", "smiley", "star", "frog", "chick", "ghost", "mushroom", "pumpkin", "cat", "bee", "balloon", "virus", "heart", "planet", "eye"}
 _R = {}
 
 

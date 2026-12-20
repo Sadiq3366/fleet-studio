@@ -7,8 +7,10 @@ import json
 import math
 import os
 
+import cv2
 import numpy as np
 
+import stories
 import things
 from draw import hsv
 from fillers import NICE, PALETTES, Fill
@@ -21,10 +23,23 @@ SHAPES = ["box", "circle", "hexagon", "octagon", "triangle", "diamond", "jar", "
 FLOOR = ["box", "jar", "pot", "octagon", "hexagon", "circle"]
 FRAMES = ["neon", "wood", "gold", "stripes", "rope", "steel", "double", "dots"]
 NICE = {**NICE, "pot": "pot"}
+SILHOUETTES = ["cat", "ghost", "mushroom", "egg", "pumpkin", "frog", "doll", "apple", "strawberry", "snowman", "house", "robot", "penguin", "heart", "star", "burger", "icecream", "cake", "duck"]
 NUM = {2: "TWO", 3: "THREE", 4: "FOUR"}
 CHAINS = [["egg", "chick", "cat"], ["bubble", "planet", "star"], ["coin", "gem", "heart"], ["candy", "donut", "pizza"],
           ["snowflake", "ball", "pumpkin"], ["virus", "frog", "ghost"], ["flower", "bee", "cookie"], ["button", "dice", "smiley"],
           ["mushroom", "orange", "melon"], ["tennis", "football", "balloon"], ["eye", "virus", "smiley"], ["popcorn", "cookie", "donut"]]
+
+
+def silhouette(name):
+    """outline of an object as a container"""
+    im = things.obj(600, name, (255, 90, 90))
+    m = (im[..., 3] > 128).astype(np.uint8)
+    m = cv2.morphologyEx(cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8)), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (75, 75)))
+    c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)[:, 0].astype(float)
+    k = np.ones(13) / 13                                          # smooth outline
+    c = np.stack([np.convolve(np.r_[c[-6:, i], c[:, i], c[:6, i]], k, "valid") for i in (0, 1)], 1)[::4]
+    lo, hi = c.min(0), c.max(0)
+    return (c - (lo + hi) / 2) * min(800 / (hi[1] - lo[1]), 840 / (hi[0] - lo[0]))
 
 
 def key_of(m):
@@ -79,6 +94,13 @@ class Memory:
         d["videos"] += 1
         v = d["videos"]
         for k in keys:
+            if k.startswith("st|"):                               # a story: never this cast again
+                q = k.split("|")
+                d["rules"][k] = v
+                d["last"]["t:" + q[1]] = v
+                for a in "-".join(q[2:]).split("-"):
+                    d["last"]["s:" + a] = v
+                continue
             if not k.startswith("mix|"):
                 d["last"]["k:" + k] = v
                 continue
@@ -118,6 +140,12 @@ def invent(rng, n, mem, taken=()):
             m = dict(a=a, e=e, b=b, o=o, o2="", w=rng.choice(list(WORLDS)), c=rng.choice(shapes))
             if e in ("convert", "race"):
                 m["o2"] = rng.choice([x for x in OBJECTS if x != o and not ({x, o} <= {"orange", "pumpkin", "cat", "pizza", "cookie"} or {x, o} <= {"coin", "chick", "smiley", "bee"})])
+            if shapes is SHAPES and rng.random() < .5:            # a giant cat full of cats
+                if o not in SILHOUETTES:
+                    m["o"] = o = rng.choice(SILHOUETTES)
+                    if m["o2"] == o:
+                        continue
+                m["c"] = "o:" + o
             s = min(mem.rest("a:" + a), 6) * .6 + min(mem.rest("o:" + o), 5) * .8 + min(mem.rest("w:" + m["w"]), 3) * .5 + min(mem.rest("ae:" + a + e), 12) * .5
             s += 2.5 * math.log(left[a] / few) if few < 60 else 0
             s += 3 * EFFECTS[e] / .2 - 2.2 * E[-2:].count(e) - 9 * E.count(e) / (len(now) + 4)
@@ -143,7 +171,10 @@ class Mix(Fill):
     def setup(self):
         r, m = self.rng, self.m
         self.shape, self.e = m["c"], m["e"]
-        self.V = Vessel(self.shape, e=0.6)
+        self.giant = self.shape[2:] if self.shape.startswith("o:") else None
+        self.V = Vessel(silhouette(self.giant) if self.giant else self.shape, e=0.6)
+        self.trk.material(stories.material(m["o"]))
+        self.shake = 0.0
         j = int(self.V.sd.argmax())
         self.c0 = np.array([j % (2 * self.V.H), j // (2 * self.V.H)], float) - self.V.H
         if self.shape in ("box", "circle", "hexagon", "octagon", "diamond", "pot", "jar"):
@@ -164,8 +195,8 @@ class Mix(Fill):
         self.frame_col = things.accent(m["w"])
         self.accent = self.frame_col if max(self.frame_col) - min(self.frame_col) > 60 else (255, 214, 40)
         self.looks = self.make_looks()
-        tiny = m["o"] == "ball" and not m["o2"] and self.e != "evolve"
-        self.rb = float(r.uniform(6.8, 8.4) if tiny else r.uniform(12.5, 19.0)) * (self.V.area / 4.4e5) ** 0.4
+        tiny = m["o"] == "ball" and not m["o2"] and self.e != "evolve" and r.random() < .5
+        self.rb = float(r.uniform(6.8, 8.4) if tiny else r.uniform(15.0, 23.0)) * (self.V.area / 4.4e5) ** 0.4
         self.target = int(self.V.area * 0.93 / (math.pi * self.rb ** 2))
         self.r0 = float(np.clip(self.rb * 2.1, 20, 30))
         self.ma = A(self, self.machine_col(0))
@@ -257,7 +288,7 @@ class Mix(Fill):
     def words(self):
         r, m = self.rng, self.m
         one, many = self.names()
-        box, when = NICE[self.shape], self.ma.when
+        box, when = f"giant {OBJECTS[self.giant][0]}" if self.giant else NICE[self.shape], self.ma.when
         k = {"x2": 2, "x3": 3, "x4": 4}.get(self.e, 2)
         self.k = k
         end = f"But {EATERS[m['b']]}" if m["b"] else str(r.choice([f"Can they *FILL* the {box}?", f"until the {box} is *FULL*", f"How many *FIT* in the {box}?"]))
@@ -461,6 +492,7 @@ class Mix(Fill):
             P.step(dt)
             return
         hits = P.step(dt)
+        self.knocks(hits)
         if self.e == "grow" and not hasattr(self, "want"):
             self.want = P.r.copy()
         self.quota = getattr(self, "quota", 0.0) + dt * 0.22 * (len(P) if self.e != "convert" else (P.tag == 1).sum())
@@ -545,10 +577,14 @@ class Mix(Fill):
             L = cv.L
             cv.world = self
             bg = things.world(self.m["w"], L.W, L.H, self.seed)
-            np.copyto(cv.img, bg)
+            dim = .10 if self.seed % 3 else .42                  # mostly a black stage: the objects shine
+            np.copyto(cv.img, cv2.convertScaleAbs(bg, alpha=dim))
             q = cv.img.copy()
             cv.poly(self.V.pts, (8, 10, 18), fill=True)
             m = (cv.img != q).any(2)
+            if self.giant:                                        # the giant is faintly visible inside
+                c = OBJECTS[self.giant][2] or self.looks[0][1]
+                cv.poly(self.V.pts, tuple(int(v * .13) + 5 for v in c), fill=True)
             cv.img[m] = (q[m] * 0.22 + cv.img[m] * 0.78).astype(np.uint8)
             cv.bg = cv.img.copy()
         for q in self.machines:

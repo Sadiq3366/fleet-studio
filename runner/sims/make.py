@@ -30,6 +30,7 @@ from scenes import SIMS as CLASSIC  # noqa: E402
 from fillers import FILLERS  # noqa: E402
 from fillers2 import FILLERS2  # noqa: E402
 import mixer  # noqa: E402
+import stories  # noqa: E402
 
 SIMS = {**CLASSIC, **{c.key: c for c in FILLERS + FILLERS2}}
 # too empty or too slow next to the new ones: never planned, only made on request (--only)
@@ -41,15 +42,22 @@ SECOND = {"eater", "domino", "destroy"}                                         
 
 def new_sim(key, seed):
     """a hand-made simulation ("saw") or an invented one ("mix|laser|x3|ufo|dice||autumn|octagon")"""
+    if key.startswith("st|"):
+        return stories.make(key, seed)
     return mixer.Mix(key, seed) if key.startswith("mix|") else SIMS[key](seed)
 
 
 def is_star(key):
     """good enough for title + thumbnail (ends colourful and completely full)"""
+    if key.startswith("st|"):
+        return stories.STORIES[key.split("|")[1]].star
     return key.split("|")[2] != "evolve" if key.startswith("mix|") else key in FAVOURITES
 
 
 def key_tags(key):
+    if key.startswith("st|"):
+        q = key.split("|")
+        return [q[1]] + [stories.word(a) for a in q[2].split("-") if a in stories.cast.CAST or a in mixer.OBJECTS][:2]
     if not key.startswith("mix|"):
         return KEY_TAGS.get(key, [])
     m = mixer.parse(key)
@@ -110,7 +118,7 @@ def render_clip(job):
            "-bf", "2", "-threads", "2", job["out"]]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     dt = 1.0 / fps
-    frames, fade_in, tail_n, tail = 0, max(1, int(0.15 * fps)), max(1, int(0.7 * fps)), None
+    frames, fade_in, tail_n, tail = 0, max(1, int(0.15 * fps)), max(1, int(0.5 * fps)), None
     grabbed = start_img = None
     limit = int((sim.max_t + sim.hold + 6) * fps)
     t0 = time.time()
@@ -129,6 +137,7 @@ def render_clip(job):
             sim.draw(cv)
             sim.draw_fx(cv)
             cv.glow(sim.glow_gain)
+            cv.quake(getattr(sim, "shake", 0.0), sim.t)
             if job.get("grab") and start_img is None and sim.t >= sim.thumb_start:
                 start_img = still(sim)                     # the beginning: left half of the thumbnail
             if job.get("grab") and grabbed is None and ((not sim.live and sim.t - sim.done_at >= 1.2) or (sim.live and sim.thumb_ready())):
@@ -205,7 +214,8 @@ def plan_new(rng, n, mem, taken=()):
     out = []
     if not taken:
         fresh = [k for k in SIMS if k not in RETIRED and "k:" + k not in mem.d["last"]]
-        out = rng.sample(fresh, min(2, len(fresh), n // 4))
+        out = rng.sample(fresh, min(1, len(fresh), n // 4))
+    out += stories.plan(rng, math.ceil(.45 * n), mem, taken)     # almost half are stories
     out += [mixer.key_of(m) for m in mixer.invent(rng, n - len(out), mem, taken)]
     rng.shuffle(out)
     return out
@@ -422,7 +432,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
             pass
     if not only:
         mem.add([c["key"] for c in clips])
-        log(f"  memory: {len(mem.d['rules']):,} of {len(mixer.RULES):,} rules used in {mem.d['videos']} videos")
+        log(f"  memory: {len(mem.d['rules']):,} rules and stories (of {len(mixer.RULES) + sum(len(stories.all_keys(t)) for t in stories.STORIES):,}) used in {mem.d['videos']} videos")
     log(f"  title: {title}")
     return {"main": main, "shorts": short_paths, "thumb": thumb, "meta": meta, "clips": clips}
 

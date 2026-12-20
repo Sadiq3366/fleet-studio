@@ -84,8 +84,8 @@ class Layout:
 
 
 LAYOUTS = {                                                   # base sizes (1080 on the short side)
-    "16:9": Layout(1920, 1080, 960, 540, 1.24, 540, 58, 540, 64, 400),       # arena fills the height, text left and right
-    "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 62, 1640, 66, 980),
+    "16:9": Layout(1920, 1080, 960, 540, 1.24, 540, 44, 540, 50, 440),       # arena fills the height, text left and right
+    "9:16": Layout(1080, 1920, 540, 1010, 1.25, 330, 62, 1676, 62, 980),
     "thumb": Layout(1280, 720, 640, 372, 0.66, 0, 0, 0, 0, 1200),
 }
 RES = {"720p": 720, "1080p": 1080, "1440p": 1440, "4k": 2160, "2160p": 2160}
@@ -147,11 +147,18 @@ def text_image(markup, size, maxw, accent=(255, 214, 40), stroke=None):
                 continue
             wl = f.getlength(w)
             if curw + wl > maxw and cur:
+                glued = []
+                while cur and cur[-1][0] != " ":                  # "*EARTH*?" stays together
+                    glued.insert(0, cur.pop())
+                if not cur:
+                    cur, glued = glued, []
+                gw = sum(f.getlength(q[0]) for q in glued)
+                curw -= gw
                 while cur and cur[-1][0] == " ":
                     curw -= space
                     cur.pop()
                 lines.append((cur, curw))
-                cur, curw = [], 0
+                cur, curw = glued, gw
             cur.append((w, col))
             curw += wl
         lines.append((cur, curw))
@@ -375,6 +382,13 @@ class Canvas:
         blit(self.img, t, x // ONE - t.shape[1] // 2, y // ONE - t.shape[0] // 2)
 
     # -------------------------------------------------- post / UI
+    def quake(self, k, t):
+        """camera shake after a hard hit (before the text is written, so the text stays still)"""
+        if k > 0.02:
+            a = min(1.0, k) ** 1.5 * 17 * self.L.s
+            M = np.float32([[1, 0, a * np.sin(t * 71)], [0, 1, a * np.cos(t * 83)]])
+            self.img[:] = cv2.warpAffine(self.img, M, (self.L.W, self.L.H), borderMode=cv2.BORDER_REPLICATE)
+
     def glow(self, gain=0.9, sigma=7):
         L = self.L
         small = cv2.resize(self.img, (L.W // 4, L.H // 4), interpolation=cv2.INTER_AREA)
@@ -393,7 +407,7 @@ class Canvas:
         if longest > L.maxw:                                      # the longest word must fit in one line
             size = int(size * L.maxw / longest)
         t = text_image(markup, size, L.maxw, accent)
-        x = L.W // 2 if L.H > L.W else int(L.W * 0.112)            # landscape: in the left margin
+        x = L.W // 2 if L.H > L.W else int(L.W * 0.119)            # landscape: in the left margin
         blit(self.img, t, x - t.shape[1] // 2, L.hook_y - t.shape[0] // 2)
 
     def counter(self, markup, accent):
@@ -407,7 +421,7 @@ class Canvas:
             if t.shape[1] > L.maxw:
                 t = text_image(line, max(8, int(size * L.maxw / t.shape[1])), 99999, accent)
             rows.append(t)
-        x = L.W // 2 if L.H > L.W else int(L.W * 0.888)            # landscape: in the right margin
+        x = L.W // 2 if L.H > L.W else int(L.W * 0.881)            # landscape: in the right margin
         y = L.counter_y - sum(t.shape[0] for t in rows) // 2
         for t in rows:
             blit(self.img, t, x - t.shape[1] // 2, y)

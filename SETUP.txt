@@ -124,14 +124,18 @@ YouTube tokens are GitHub secrets and are never visible.
 Only use reference channels whose owner gave you written permission.
 
 SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key needed)
-  Every video is new: 8-10 minutes, about 18-22 simulations. The program INVENTS the simulations itself:
+  Every video is new: 8-10 minutes, about 18-22 simulations. Almost half are little STORIES:
+  chase (shark vs fish), mission (destroy every ball), dig (traps between the mouse and the cheese), slice,
+  sculpture (blowtorch vs snowman), rainbow (1 ball hides 16,384), floors, eater, scale, freeze, race, blender,
+  microwave. 13 story types with about 1,170 different casts and rules. The other half is INVENTED:
   machine (laser, black hole, monster, UFO, volcano ...) + rule (x2, x3, convert, grow, evolve, race) +
   a second machine that fights back + objects (donuts, frogs, planets ...) + container + world.
   2,702 different rules. The used ones are remembered in fleet/sims_memory.json (shared by all channels), so
-  no rule comes back in your next 100 videos; after that the oldest ones may return, with other objects and worlds.
+  no rule and no story with the same cast comes back in your next 100 videos (story TYPES do return, with others); after that the oldest ones may return, with other objects and worlds.
   Do not delete that file. The container always ends completely full.
-  Each clip: the rule on the left, a live counter on the right, the arena ends COMPLETELY FULL, then it shatters.
-  Plus 22 hand-made kinds. Each is used in ONE video only (at most 2 per video):
+  Sound: you hear the real hits. Rubber, wood, glass, metal and soft things all sound different.
+  Each clip: the rule on the left, a live counter on the right, a clear ending (full, escaped, destroyed ...), then it shatters.
+  Plus 22 hand-made kinds. Each is used in ONE video only (at most 1 per video):
     saw, bumper, laser, crusher, flip (hourglass), split, balloon, pins (1 ball -> thousands until it is full),
     trillion (every bounce x2 up to a billion / trillion / quadrillion), pour, merge, cells, popcorn, gears,
     bands (rubber bands vs watermelon), paint, turf (colours fight), layers, wheel (3 sides -> 360 sides),
