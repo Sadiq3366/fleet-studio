@@ -84,10 +84,11 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2026-12-22T11:28:00+00:00",
+   "last_slot": "2026-12-25T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
-    "2026-12-22T11:28:00+00:00"
+    "2026-12-22T11:28:00+00:00",
+    "2026-12-25T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-20",
@@ -101,7 +102,13 @@
     "2026-12-28",
     "2026-12-29",
     "2026-12-30",
-    "2026-12-31"
+    "2026-12-31",
+    "2027-01-01",
+    "2027-01-02",
+    "2027-01-03",
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06"
    ]
   }
  },
@@ -5415,6 +5422,148 @@
     "  facebook fact card: scheduled Tue 29 Dec 17:00 UTC (id 1172614675519157)",
     "  facebook Reel 2: scheduled Wed 30 Dec 17:00 UTC (id 1731810551895378)",
     "  facebook question post: scheduled Thu 31 Dec 17:00 UTC (id 1172614882185803)"
+   ]
+  },
+  "fd81bad26450": {
+   "status": "done",
+   "run": "50590542779",
+   "started": "2026-12-20T06:22:22+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "zPb6IL1CDSQ",
+     "publish": "2026-12-25T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "4SqUm9c0v5w",
+     "publish": "2026-12-26T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "CyJGC73EPEk",
+     "publish": "2026-12-27T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "zPb6IL1CDSQ",
+    "youtube_public": "2026-12-25T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-01-01T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Watch what happens when math and motion collide in real time.\n\nEach of these 22 simulations was coded from scratch with real 2D physics, turning every single collision into a musical note.\n\nCan you guess the final count before it appears?\n\n# #p #h",
+      "title": "22 Mesmerizing Physics Simulations Where Every Bounce Plays a Sound",
+      "id": "4808910116018196",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2027-01-02T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "What happens when gravity flips and turns hundreds of gems into buttons?\nExperience 22 hypnotic physics simulations powered entirely by custom code.\nFull story on our page.\n\n# #p #h",
+      "id": "1173392328774725",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-01-03T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Every bounce plays a musical note in these custom-coded 2D physics simulations.\n\n# #p #h",
+      "id": "1184759747471545",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2027-01-04T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Each bounce triggers a musical note, turning complex computational math into hypnotic rhythm. Did you notice the sound patterns?\n\n# #p #h",
+      "id": "1173392518774706",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-01-05T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "320 pins versus one ball. Can a single roll clear the entire board?\n\n# #p #h",
+      "id": "1166369496287343",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2027-01-06T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Tell us your favorite simulation in the comments below!\n\n# #p #h",
+      "id": "1173392642108027",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     }
+    ],
+    "comment": "Watch the full video on YouTube:",
+    "card_texts": {
+     "fact": "Every simulation is coded completely from scratch using real 2D physics and produces its own generated sound.",
+     "question": "Which simulation was the most mesmerizing to watch unfold?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-20T07:17:43+00:00",
+   "title": "22 Most Mesmerizing Simulations (Gravity Flip Turns 684 Gems Into Buttons)",
+   "log": [
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/zPb6IL1CDSQ (public at 2026-12-25 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (119 MB)",
+    "  upload 14%",
+    "  upload 28%",
+    "  upload 42%",
+    "  upload 56%",
+    "  upload 70%",
+    "  upload 84%",
+    "  upload 99%",
+    "  uploaded https://youtu.be/4SqUm9c0v5w (public at 2026-12-26 11:28 UTC)",
+    "  uploading short_2.mp4 (44 MB)",
+    "  upload 38%",
+    "  upload 76%",
+    "  uploaded https://youtu.be/CyJGC73EPEk (public at 2026-12-27 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Fri 01 Jan, image post Sat 02 Jan, Reel 1 Sun 03 Jan, fact card Mon 04 Jan, Reel 2 Tue 05 Jan, question post Wed 06 Jan",
+    "  uploading main video to Facebook (1747 MB)",
+    "  facebook upload 10%",
+    "  facebook upload 30%",
+    "  facebook upload 50%",
+    "  facebook upload 70%",
+    "  facebook upload 90%",
+    "  facebook main video: scheduled Fri 01 Jan 17:00 UTC (id 4808910116018196)",
+    "  facebook image post: scheduled Sat 02 Jan 17:00 UTC (id 1173392328774725)",
+    "  facebook Reel 1: scheduled Sun 03 Jan 17:00 UTC (id 1184759747471545)",
+    "  facebook fact card: scheduled Mon 04 Jan 17:00 UTC (id 1173392518774706)",
+    "  facebook Reel 2: scheduled Tue 05 Jan 17:00 UTC (id 1166369496287343)",
+    "  facebook question post: scheduled Wed 06 Jan 17:00 UTC (id 1173392642108027)"
    ]
   }
  }
