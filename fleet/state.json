@@ -5170,13 +5170,14 @@
      {
       "kind": "video",
       "at": "2026-12-20T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "What happens when 623 dominoes, spinning rings, and 2D physics combine?\nEvery single bounce in these coded simulations generates a musical note to create hypnotic audio-visual patterns.\nCan you guess the final count before it appears?\n\n# #s #a",
       "title": "17 Satisfying Physics Simulations Where Every Bounce Makes Sound",
       "id": "1199958772562165",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "photo",
