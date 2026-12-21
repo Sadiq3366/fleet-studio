@@ -15,6 +15,8 @@ import things
 from draw import hsv
 from fillers import NICE, PALETTES, Fill
 from machines import EATERS, MACHINES
+
+STYLE = "glow"                                                # dark | glow | world  (look of the invented clips)
 from pile import Pile, Vessel
 from things import OBJECTS, WORLDS
 
@@ -291,16 +293,14 @@ class Mix(Fill):
         box, when = f"giant {OBJECTS[self.giant][0]}" if self.giant else NICE[self.shape], self.ma.when
         k = {"x2": 2, "x3": 3, "x4": 4}.get(self.e, 2)
         self.k = k
-        end = f"But {EATERS[m['b']]}" if m["b"] else str(r.choice([f"Can they *FILL* the {box}?", f"until the {box} is *FULL*", f"How many *FIT* in the {box}?"]))
+        end = f"Can the *{self.mb.name.upper()}* stop them?" if m["b"] else str(r.choice([f"Can they *FILL* the {box}?", f"until the {box} is *FULL*", f"How many *FIT* in the {box}?"]))
         if self.e in ("x2", "x3", "x4"):
             self.hook = str(r.choice([f"{when} turns 1 {one} into *{NUM[k]}*", f"{when} = *x{k}* {many}"])) + "\n" + end
         elif self.e == "convert":
             o = self.names(1)
-            self.hook = f"{when} turns {many} into *{o[1].upper()}*\n" + (end.replace("them", "them back") if m["b"] and "eats" not in end else "Can they take *OVER*?" if not m["b"] else end)
-            if m["b"]:
-                self.hook = f"{when} turns {many} into *{o[1].upper()}*\nThe *{self.mb.name}* turns them back"
+            self.hook = f"{when} turns {many} into *{o[1].upper()}*\n" + (end if m["b"] else "Can they take *OVER*?")
         elif self.e == "grow":
-            self.hook = f"{when} makes the {many} *BIGGER*\n" + (f"The *{self.mb.name}* makes them small again" if self.mb else end)
+            self.hook = f"{when} makes the {many} *BIGGER*\n" + end
         elif self.e == "evolve":
             c = [OBJECTS[o][0] for o in self.chain]
             self.hook = f"{when} makes *TWO* of the next\n{c[0]} > {c[1]} > {c[2]}"
@@ -577,7 +577,7 @@ class Mix(Fill):
             L = cv.L
             cv.world = self
             bg = things.world(self.m["w"], L.W, L.H, self.seed)
-            dim = .10 if self.seed % 3 else .42                  # mostly a black stage: the objects shine
+            dim = {"dark": .03, "world": .85}.get(STYLE, .10 if self.seed % 3 else .42)   # glow: mostly a black stage
             np.copyto(cv.img, cv2.convertScaleAbs(bg, alpha=dim))
             q = cv.img.copy()
             cv.poly(self.V.pts, (8, 10, 18), fill=True)

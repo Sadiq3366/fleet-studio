@@ -127,7 +127,9 @@ SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key
   Every video is new: 8-10 minutes, about 18-22 simulations. Almost half are little STORIES:
   chase (shark vs fish), mission (destroy every ball), dig (traps between the mouse and the cheese), slice,
   sculpture (blowtorch vs snowman), rainbow (1 ball hides 16,384), floors, eater, scale, freeze, race, blender,
-  microwave. 13 story types with about 1,170 different casts and rules. The other half is INVENTED:
+  microwave, plus 6 game mechanics: core (ball speeds up through rotating rings), shell (break out of a cracking
+  geode), paint (two colours fight for a ring), stamp (every bounce leaves a copy), rotor (each hit adds a
+  spinning arm), fire (water drops vs spreading fire). 19 types with about 2,400 different casts and rules. The other half is INVENTED:
   machine (laser, black hole, monster, UFO, volcano ...) + rule (x2, x3, convert, grow, evolve, race) +
   a second machine that fights back + objects (donuts, frogs, planets ...) + container + world.
   2,702 different rules. The used ones are remembered in fleet/sims_memory.json (shared by all channels), so
@@ -149,6 +151,25 @@ SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key
   Test: Produce tab -> Test -> Style "Satisfying simulations" (1.5 min sample in the run's Artifacts).
   On your PC: tools\Make-Sims-Video.bat  (or: python runner\sims\make.py --minutes 9)
   Cloud time: about 30-60 minutes for a 9-minute 1080p60 video, 1.5-3 hours in 4K.
+  Variety: every clip has a FAMILY (fill, escape, destroy, territory, pattern, chase ...). A video uses ~17
+  different families, at most 3 filling clips, never the same family twice in a row.
+  Every clip is checked automatically: frozen for more than 4.5 s, shorter than 9 s or counter never changing
+  -> the clip is dropped and replaced.
+  Look: Produce -> Look "Dark glow" (default) / "Minimal dark" / "Bright worlds"  (PC: make.py --style dark)
+
+  MODE 2 - REFERENCE (learn from a competitor video, make an ORIGINAL one; no AI service, code only)
+    1. On your PC start tools\Start-Audio-Bridge.bat (keep it open).
+    2. Produce -> style "Satisfying physics simulations" -> Mode 2 -> choose the competitor MP4
+       (or paste its YouTube URL: that needs  pip install yt-dlp  on the PC once) -> Analyse.
+    3. You see every section: time, length, advert or simulation, a family guess with a confidence, and which
+       of OUR mechanics fit. Pictures and report.md are kept in out\reference\ on your PC.
+    4. Generate Original Video: same number of clips, pacing and look, our mechanics for the recognised
+       families, our most different new clips for the rest. Their footage, sound, text, art and order are never used.
+    Honest limits: it finds the section borders well (16 of 17 on the test video) but it cannot NAME a mechanic;
+    family guesses were right for only about a third of the sections, so only strong guesses (0.8+) are used
+    and the rest is reported as "not identified". Text content is not read (no OCR installed).
+    PC only:  python runner\sims\reference.py analyse video.mp4 --out folder
+              python runner\sims\make.py --recipe folder\report.json
 
 3D CATEGORIES: MARBLE RUN + SPACE & UNIVERSE (styles "marble" and "space" - Blender, no AI key needed)
   Marble Run: realistic 3D marble races (8-14 glossy / glass / metal / swirl marbles) on a new random track every

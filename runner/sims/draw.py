@@ -407,6 +407,9 @@ class Canvas:
         if longest > L.maxw:                                      # the longest word must fit in one line
             size = int(size * L.maxw / longest)
         t = text_image(markup, size, L.maxw, accent)
+        while L.W > L.H and t.shape[0] > size * 5.3 and size > L.hook_size * .78:    # at most 4 lines in the side column
+            size = int(size * .92)
+            t = text_image(markup, size, L.maxw, accent)
         x = L.W // 2 if L.H > L.W else int(L.W * 0.119)            # landscape: in the left margin
         blit(self.img, t, x - t.shape[1] // 2, L.hook_y - t.shape[0] // 2)
 

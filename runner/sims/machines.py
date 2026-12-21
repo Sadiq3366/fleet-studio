@@ -256,7 +256,7 @@ class Scanner(Machine):
 
 
 class Hole(Machine):
-    zone, name, when, noise, gravity = "centre", "BLACK HOLE", "Every trip through the *BLACK HOLE*", "whoosh", 0
+    zone, name, when, noise, gravity = "centre", "BLACK HOLE", "Every *BLACK HOLE* trip", "whoosh", 0
 
     def make(self):
         self.r, self.a = 50 * self.k, 0.0
@@ -513,7 +513,7 @@ class Bumpers(Machine):
 
 
 class Wall(Machine):
-    zone, name, when, noise = "wall", "WALL", "Every *BOUNCE* off the wall", "pop"
+    zone, name, when, noise = "wall", "WALL", "Every wall *BOUNCE*", "pop"
 
     def make(self):
         self.s.V.e = 0.95

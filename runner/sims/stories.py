@@ -1350,7 +1350,7 @@ class Eater(Story):
             self.hero(cv, z)
         for j in np.nonzero(self.fl)[0]:
             o = self.way[self.lv]
-            w = 0.0 if self.lv < 6 else self.rng.normal(0, .02)
+            w = 0.0 if self.lv < 6 else np.random.default_rng(int(self.t * 60)).normal(0, .02)
             self.put(cv, o, self.fx_[j] * z, self.fr * 1.25 * (1 + .06 * math.sin(self.t * 5 + j)) * k + 3, .15 * math.sin(self.t * 3 + j) + w)
         if self.lv < 6:
             self.hero(cv, z)
@@ -2072,9 +2072,10 @@ def plan(rng, n, mem, taken=()):
     for t in names:
         if len(out) >= n:
             break
-        free = [k for k in all_keys(t) if not mem.used(k)]
-        if not free:
-            continue
+        keys = all_keys(t)
+        free = [k for k in keys if not mem.used(k)]
+        if not free:                                           # every version was shown: the oldest ones may come back
+            free = sorted(keys, key=lambda k: mem.d["rules"].get(k, 0))[:max(3, len(keys) // 4)]
         best = None
         for k in rng.sample(free, min(60, len(free))):
             q = [a for p in k.split("|")[2:] for a in p.split("-")]
@@ -2084,3 +2085,28 @@ def plan(rng, n, mem, taken=()):
         out.append(best[1])
         actors |= set(best[2])
     return out
+
+
+# ------------------------------------------------------------------ more versions, so a cast does not come back for 100+ videos
+Chase.PAIRS += [("shark", "duck"), ("cat", "chick"), ("dragon", "snowman"), ("robot", "mouse"), ("bee", "strawberry"), ("crab", "fish"),
+                ("monster", "smiley"), ("rocket", "moon"), ("elephant", "cheese"), ("virus", "apple"), ("frog", "flower"), ("ghost", "penguin")]
+Race.TEAM.update({"fruit": ("apple", "orange", "melon", "strawberry", "pumpkin", "cheese"), "pets": ("cat", "mouse", "fish", "chick", "duck", "frog"),
+                  "toys": ("dice", "button", "football", "doll", "robot", "car"), "sky": ("sun", "moon", "star", "balloon", "rocket", "bee"),
+                  "faces": ("smiley", "ghost", "eye", "virus", "snowman", "penguin"), "sweets": ("donut", "cookie", "candy", "cake", "icecream", "popcorn"),
+                  "home": ("house", "tree", "gift", "heart", "coin", "egg"), "wild": ("elephant", "shark", "crab", "dragon", "frog", "bee"),
+                  "planets": ("earth", "moon", "planet", "sun", "star", "galaxy"), "heavy": ("anvil", "elephant", "car", "house", "robot", "castle"),
+                  "tiny": ("bee", "chick", "button", "coin", "egg", "mouse"), "round": ("ball", "tennis", "football", "orange", "planet", "bubble"),
+                  "night": ("moon", "ghost", "star", "eye", "pumpkin", "virus"), "beach": ("crab", "fish", "duck", "shark", "melon", "sun"),
+                  "farm": ("chick", "egg", "duck", "cat", "apple", "pumpkin")})
+Floors.FLOOR.update({"steel": ("STEEL", (175, 185, 200), "crush"), "jelly": ("JELLY", (255, 95, 175), "splash"), "stone": ("STONE", (150, 140, 128), "crush")})
+Floors.SETS += [("chick", "donut", "melon", "robot", "galaxy"), ("bee", "egg", "tennis", "elephant", "castle")]
+Eater.HERO += ["shark", "crab", "duck", "penguin", "ghost"]
+Dig.SET += [("frog", "ice", "strawberry"), ("chick", "crate", "cookie"), ("smiley", "brick", "gem"), ("fish", "ice", "crab"), ("bee", "gift", "flower"),
+            ("ghost", "brick", "moon"), ("crab", "crate", "fish"), ("duck", "gift", "cake")]
+Blender.THINGS += ["dice", "coin", "mushroom", "snowman", "tree", "house", "rocket", "earth", "moon", "robot", "crab", "duck"]
+Rainbow.LOOK["gold"] = (.09, .17)
+Chase.PAIRS += [("cat", "duck"), ("shark", "crab"), ("dragon", "chick")]
+Blender.THINGS += ["popcorn", "virus"]
+Race.TEAM["party2"] = ("balloon", "gift", "cake", "star", "heart", "smiley")
+Eater.HERO += ["elephant"]
+Dig.SET += [("penguin", "crate", "fish"), ("mouse", "ice", "cheese")]

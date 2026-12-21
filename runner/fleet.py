@@ -284,11 +284,15 @@ def produce_sims(it, c, work, log):
     """Satisfying physics simulations: no audio, no reference - every video is new (runner/sims)."""
     from sims import make as sims_make
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else None
+    if recipe:
+        log(f"  Reference mode: recipe from {it.get('ref_name') or it['recipe']}")
     r = sims_make.produce(os.path.join(work, "sims"), minutes=it.get("minutes") or c.get("minutes"), seed=seed,
                           fps=int(it.get("fps") or c.get("fps") or 60), shorts=2 if it.get("shorts", True) else 0,
                           watermark=(c.get("watermark") if c.get("watermark") is not None else c.get("name", "")) or "",
                           log=log, res=str(it.get("res") or c.get("res") or "1080p"),
-                          memory=os.path.join(FLEET, "sims_memory.json"))     # no simulation ever comes back (all channels)
+                          memory=os.path.join(FLEET, "sims_memory.json"),     # no simulation ever comes back (all channels)
+                          style=it.get("look") or c.get("look") or "glow", recipe=recipe)
     meta = r["meta"]
     if it.get("title"):
         meta["title"] = it["title"]

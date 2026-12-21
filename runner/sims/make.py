@@ -31,6 +31,7 @@ from fillers import FILLERS  # noqa: E402
 from fillers2 import FILLERS2  # noqa: E402
 import mixer  # noqa: E402
 import stories  # noqa: E402
+import games  # noqa: E402,F401  (adds the new mechanics to stories.STORIES)
 
 SIMS = {**CLASSIC, **{c.key: c for c in FILLERS + FILLERS2}}
 # too empty or too slow next to the new ones: never planned, only made on request (--only)
@@ -106,6 +107,7 @@ def still(sim):
 def render_clip(job):
     """render one simulation to an mp4 (no sound) + wav; returns what happened in it."""
     key, seed, aspect, fps = job["key"], job["seed"], job["aspect"], job["fps"]
+    mixer.STYLE = job.get("style") or "glow"
     sim = new_sim(key, seed)
     if job.get("max_seconds"):
         sim.max_t = min(sim.max_t, job["max_seconds"] - sim.hold - 0.6)
@@ -120,6 +122,7 @@ def render_clip(job):
     dt = 1.0 / fps
     frames, fade_in, tail_n, tail = 0, max(1, int(0.15 * fps)), max(1, int(0.5 * fps)), None
     grabbed = start_img = None
+    prev, frozen, frozen_max, first_count = None, 0.0, 0.0, None           # quality check: frozen stretches, counter
     limit = int((sim.max_t + sim.hold + 6) * fps)
     t0 = time.time()
     try:
@@ -142,8 +145,16 @@ def render_clip(job):
                 start_img = still(sim)                     # the beginning: left half of the thumbnail
             if job.get("grab") and grabbed is None and ((not sim.live and sim.t - sim.done_at >= 1.2) or (sim.live and sim.thumb_ready())):
                 grabbed = still(sim)                          # the climax, before the banner: thumbnail picture
+            if frames % 15 == 0 and sim.live:
+                small = cv2.cvtColor(cv2.resize(cv.img, (192, 108), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY).astype(np.int16)
+                if prev is not None:                           # frozen = not even one small ball moved
+                    frozen = frozen + 15 * dt if (np.abs(small - prev) > 18).sum() < 2 else 0.0
+                    frozen_max = max(frozen_max, frozen)
+                prev = small
+            cnt = sim.counter()
+            first_count = first_count if first_count is not None else cnt
             cv.hook(sim.hook, sim.accent)
-            cv.counter(sim.counter(), sim.accent)
+            cv.counter(cnt, sim.accent)
             if sim.banner_txt and sim.done_at is not None:
                 cv.banner(sim.banner_txt, sim.accent, sim.t - sim.done_at)
             if job.get("label"):
@@ -168,6 +179,8 @@ def render_clip(job):
         if start_img is not None:
             cv2.imwrite(job["grab"].replace(".png", "_start.png"), cv2.cvtColor(start_img, cv2.COLOR_RGB2BGR))
     info = sim.info()
+    info["qc"] = {"still": round(frozen_max, 1), "ending": "timeout" if (sim.done_at or 0) >= sim.max_t - 1e-3 else "done",
+                  "counter_changed": first_count != sim.counter(), "family": family(key)}
     info.update(key=key, seed=seed, frames=frames, duration=dur, out=job["out"], wav=job["wav"], fps=fps,
                 render_s=round(time.time() - t0, 1), grab=job.get("grab"))
     return info
@@ -209,16 +222,118 @@ def run_jobs(jobs, procs, log, deadline=None):
 
 
 # ------------------------------------------------------------------ planning
+# what kind of action a clip is: a video shows many different families, not one mechanic with other objects
+FAMILY = {"chase": "chase", "mission": "shooter", "dig": "dig", "slice": "cut", "sculpture": "destroy", "rainbow": "chaos",
+          "floors": "smash", "eater": "eater", "scale": "weigh", "freeze": "escape", "race": "race", "blender": "cut",
+          "microwave": "destroy", "core": "escape", "shell": "break", "paint": "territory", "stamp": "pattern", "rotor": "machine",
+          "fire": "spread",
+          "split": "doubling", "trillion": "doubling", "wheel": "polygon", "turf": "territory", "paint_hm": "territory",
+          "cells": "territory", "eater_hm": "eater", "domino": "chain", "destroy_hm": "destroy", "gears": "machine",
+          "bands": "destroy", "merge": "merge"}
+MAX_FILL = 3                                                  # container-filling clips per video
+
+
+def family(key):
+    if key.startswith("mix|"):
+        return "fill"
+    if key.startswith("st|"):
+        return FAMILY.get(key.split("|")[1], key.split("|")[1])
+    return FAMILY.get(key + "_hm", FAMILY.get(key, "fill"))
+
+
+def order(rng, keys, before=None):
+    """no two clips of the same family (or two fill clips) next to each other; before = the clip already in front"""
+    left, out = list(keys), []
+    rng.shuffle(left)
+    while left:
+        prev = out[-1] if out else before
+        ok = [k for k in left if not prev or family(k) != family(prev)]
+        k = ok[0] if ok else left[0]
+        left.remove(k)
+        out.append(k)
+    return out
+
+
 def plan_new(rng, n, mem, taken=()):
-    """n simulations nobody has seen: invented ones + (first round) up to 2 hand-made ones, each only once ever."""
+    """n simulations nobody has seen, as many different families as possible:
+    stories and games (each template once, each family once if it can be), at most 3 filling clips, one hand-made kind."""
+    fam = {}
+    for k in taken:
+        fam[family(k)] = fam.get(family(k), 0) + 1
     out = []
     if not taken:
-        fresh = [k for k in SIMS if k not in RETIRED and "k:" + k not in mem.d["last"]]
-        out = rng.sample(fresh, min(1, len(fresh), n // 4))
-    out += stories.plan(rng, math.ceil(.45 * n), mem, taken)     # almost half are stories
-    out += [mixer.key_of(m) for m in mixer.invent(rng, n - len(out), mem, taken)]
-    rng.shuffle(out)
-    return out
+        fresh = [k for k in SIMS if k not in RETIRED and "k:" + k not in mem.d["last"] and family(k) != "fill"]
+        fresh = [k for k in fresh if family(k) not in {FAMILY.get(t) for t in stories.STORIES}] or fresh
+        for k in rng.sample(fresh, min(1, len(fresh), n // 6)):
+            out.append(k)
+            fam[family(k)] = fam.get(family(k), 0) + 1
+    fills = max(0, MAX_FILL - fam.get("fill", 0))
+    cand = stories.plan(rng, len(stories.STORIES), mem, taken)    # one per template, longest rested first
+    for cap in (1, 2, 3):
+        for k in list(cand):
+            if len(out) >= n - min(fills, max(1, n // 6)):
+                break
+            if fam.get(family(k), 0) < cap and (cap == 1 or k not in out):
+                out.append(k)
+                cand.remove(k)
+                fam[family(k)] = fam.get(family(k), 0) + 1
+    if len(out) < n - fills:                                  # every template is in the video already: other casts of
+        seen = set(taken) | set(out)                          # templates whose family is there only once (never fill clips)
+        more = [k for t in stories.STORIES for k in stories.all_keys(t) if k not in seen and mem.d["rules"].get(k, 0) == 0]
+        rng.shuffle(more)
+        for k in more:
+            if len(out) >= n - fills:
+                break
+            if fam.get(family(k), 0) < 2 and k.split("|")[1] not in {q.split("|")[1] for q in out}:
+                out.append(k)
+                fam[family(k)] = fam.get(family(k), 0) + 1
+    out += [mixer.key_of(m) for m in mixer.invent(rng, max(min(fills, n - len(out)), n - len(out)), mem, taken)]   # never a short video
+    return order(rng, out, taken[-1] if taken else None)
+
+
+def free_gb():
+    """free memory in GB (Windows and Linux, no extra package); 99 if unknown"""
+    try:
+        if os.name == "nt":
+            import ctypes
+
+            class M(ctypes.Structure):
+                _fields_ = [("l", ctypes.c_ulong), ("load", ctypes.c_ulong), ("tot", ctypes.c_ulonglong), ("avail", ctypes.c_ulonglong),
+                            ("a", ctypes.c_ulonglong), ("b", ctypes.c_ulonglong), ("c", ctypes.c_ulonglong), ("d", ctypes.c_ulonglong),
+                            ("e", ctypes.c_ulonglong)]
+            m = M()
+            m.l = ctypes.sizeof(M)
+            ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+            return m.avail / 2 ** 30
+        with open("/proc/meminfo") as f:
+            return int(next(x for x in f if x.startswith("MemAvailable")).split()[1]) / 2 ** 20
+    except Exception:  # noqa: BLE001
+        return 99.0
+
+
+def plan_reference(rng, n, mem, taken, rec):
+    """Reference mode: for every family the analysis recognised (confidence 0.8+), one of OUR mechanics of that family;
+    the sections it could not recognise are filled with the most different new clips (plan_new). Order is our own."""
+    used = {family(k) for k in taken}
+    want = [s for s in rec.get("sections_ours", []) if s]
+    out = []
+    cand = stories.plan(rng, len(stories.STORIES), mem, list(taken))
+    for ours in want:
+        if len(out) >= n:
+            break
+        if ours == ["mix"] or "mix" in ours[:1]:
+            if sum(family(k) == "fill" for k in list(taken) + out) < MAX_FILL:
+                out += [mixer.key_of(m) for m in mixer.invent(rng, 1, mem, list(taken) + out)]
+            continue
+        for t in ours:
+            k = next((c for c in cand if c.split("|")[1] == t and c not in out), None)
+            if k and family(k) not in used:
+                out.append(k)
+                used.add(family(k))
+                cand.remove(k)
+                break
+    rest = plan_new(rng, n - len(out), mem, list(taken) + out) if n > len(out) else []
+    return order(rng, out + rest, taken[-1] if taken else None)
 
 
 def plan(rng, n, only=None, avoid=()):
@@ -293,18 +408,23 @@ def thumbnail(src_png, words, out, seed=0, before=None, start_png=None):
 
 # ------------------------------------------------------------------ whole video
 def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs=None, only=None, log=print,
-            res="1080p", memory=None):
+            res="1080p", memory=None, style="glow", recipe=None):
     """-> {"main", "shorts", "thumb", "meta": {title, description, tags, short_titles, thumbnail_text}, "clips"}"""
     os.makedirs(work, exist_ok=True)
     mem = mixer.Memory(memory)                                # what earlier videos showed: nothing of it comes back
     seed = int(seed if seed is not None else random.SystemRandom().randrange(1, 2 ** 31))
     rng = random.Random(seed)
+    if recipe:                                                # Reference mode: pacing and look follow the analysed video
+        minutes = minutes or min(12.0, max(3.0, recipe["minutes"]))
+        style = recipe.get("style", style)
+        log(f"== reference recipe: {recipe['clips']} clips of ~{recipe['average_seconds']:.0f} s, style {style}, "
+            f"recognised families {sorted({f for f in recipe['families'] if f != 'not identified'})}")
     minutes = float(minutes or rng.uniform(8.2, 9.8))
     target = minutes * 60
-    procs = procs or max(1, min(8, os.cpu_count() or 2))
+    procs = procs or max(1, int(min(8, os.cpu_count() or 2, free_gb() // {"1080p": 1.5, "1440p": 2.5, "4k": 5}.get(res, 1.0))))   # leave memory for the PC
     L = draw.layout("16:9", res)
     log(f"== sims: seed {seed}, target {minutes:.1f} min, {L.W}x{L.H} {fps} fps, {procs} parallel renders")
-    clips, keys = [], []
+    clips, keys, made = [], [], 0                          # made: file numbers are never reused (dropped clips keep theirs)
     # cloud jobs are killed after 6 hours: stop starting clips in time to join, make the Shorts and upload
     t0, cloud = time.time(), bool(os.environ.get("GITHUB_ACTIONS"))
     stop_main, stop_shorts = (t0 + 3.6 * 3600, t0 + 4.4 * 3600) if cloud else (None, None)
@@ -313,19 +433,34 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         if clips and (have >= target - 20 or (stop_main and time.time() > stop_main)):
             break
         n = max(1, math.ceil((target - have) / (28 if only else 26)))
-        ks = plan(rng, n, only, avoid=keys) if only else plan_new(rng, n, mem, keys)
+        if recipe and not attempt:
+            n = max(n, recipe["clips"])
+        ks = (plan(rng, n, only, avoid=keys) if only else plan_reference(rng, n, mem, keys, recipe) if recipe
+              else plan_new(rng, n, mem, keys))
         if not ks:
             log(f"  every simulation type was used once: the video stays at {have / 60:.1f} min instead of repeating")
             break
         jobs = []
         for k in ks:
-            i = len(clips) + len(jobs)
+            i = made + len(jobs)
             jobs.append({"key": k, "seed": rng.randrange(1, 2 ** 31), "aspect": "16:9", "fps": fps, "res": res,
                          "out": os.path.join(work, f"clip_{i:03d}.mp4"), "wav": os.path.join(work, f"clip_{i:03d}.wav"),
-                         "grab": os.path.join(work, f"climax_{i:03d}.png"), "watermark": watermark, "label": ""})
+                         "grab": os.path.join(work, f"climax_{i:03d}.png"), "watermark": watermark, "label": "",
+                         "style": style})
         log(f"  rendering {len(jobs)} clips: {', '.join(ks)}")
-        clips += run_jobs(jobs, procs, log, stop_main)
+        for c in run_jobs(jobs, procs, log, stop_main):
+            q = c.get("qc", {})
+            if q.get("still", 0) > 4.5 or c["duration"] < 9 or not q.get("counter_changed", True):
+                log(f"  quality check: {c['key']} dropped (frozen {q.get('still')} s, {c['duration']:.0f} s long, counter changed: {q.get('counter_changed')})")
+                for f in (c.get("out"), c.get("wav")):
+                    try:
+                        os.remove(f)
+                    except (OSError, TypeError):
+                        pass
+                continue
+            clips.append(c)
         keys += ks
+        made += len(jobs)
     if not clips:
         raise RuntimeError("every simulation clip failed to render")
     # trim if far too long (keep whole clips)
@@ -407,7 +542,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         for i, c in enumerate(chosen):
             jobs.append({"key": c["key"], "seed": c["seed"], "aspect": "9:16", "fps": fps, "max_seconds": 58, "res": res,
                          "out": os.path.join(work, f"short_{i + 1}_silent.mp4"),
-                         "wav": os.path.join(work, f"short_{i + 1}.wav"), "watermark": watermark, "label": ""})
+                         "wav": os.path.join(work, f"short_{i + 1}.wav"), "watermark": watermark, "label": "", "style": style})
         for i, r in enumerate(run_jobs(jobs, procs, log)):
             out = os.path.join(work, f"short_{i + 1}.mp4")
             mux(r["out"], r["wav"], out)
@@ -439,6 +574,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
 
 def mux(video, wav, out):
     subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", video, "-i", wav, "-map", "0:v", "-map", "1:a",
+                    "-af", "volume=-1.5dB,alimiter=limit=0.62:attack=1:release=60:level=disabled",   # AAC overshoots sharp hits by
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out],
                    check=True)
 
@@ -448,6 +584,14 @@ def read_wav(path):
     with wave.open(path, "rb") as w:
         data = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(np.float32) / 32767
     return data.reshape(-1, 2)
+
+
+def load_recipe(path):
+    with open(path, encoding="utf-8") as f:
+        rep = json.load(f)
+    r = dict(rep["recipe"])
+    r["sections_ours"] = [s["ours"] for s in rep["sections"] if s["kind"] == "simulation"]
+    return r
 
 
 def main():
@@ -462,6 +606,8 @@ def main():
     ap.add_argument("--watermark", default="")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.dirname(HERE)), "out", "sims"))
     ap.add_argument("--list", action="store_true")
+    ap.add_argument("--style", default="glow", help="dark | glow | world (look of the invented clips)")
+    ap.add_argument("--recipe", default="", help="report.json from reference.py analyse: Reference mode")
     a = ap.parse_args()
     if a.list:
         for k, c in SIMS.items():
@@ -470,7 +616,7 @@ def main():
     out = os.path.join(a.out, time.strftime("%Y%m%d-%H%M%S"))
     r = produce(out, a.minutes, a.seed, a.fps, a.shorts, a.watermark, a.procs,
                 [k.strip() for k in a.only.split(",") if k.strip()] or None, res=a.res,
-                memory=os.path.join(a.out, "memory.json"))
+                memory=os.path.join(a.out, "memory.json"), style=a.style, recipe=load_recipe(a.recipe) if a.recipe else None)
     print(json.dumps({k: r[k] for k in ("main", "shorts", "thumb")}, indent=1))
     print(r["meta"]["title"])
 

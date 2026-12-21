@@ -367,7 +367,12 @@ const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert"
   space:[["1","Normal starfield"],["0.4","Few stars"],["1.8","Dense starfield"]]};
 const SCENES3D=[["solar","Solar systems"],["planet","Planets close-up"],["blackhole","Black holes"],["galaxy","Galaxies"],["nebula","Nebulae"],["asteroids","Asteroid belts"]];
 function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");const sp=style==="space";
-  if(style==="sims")return `<div class="row">
+  if(style==="sims")return `${P==="p3"?`<div class="row"><div><label>Mode</label><select id="p3Mode"><option value="auto">Mode 1 - Automatic: a completely new mix every time</option><option value="ref">Mode 2 - Reference: learn from a competitor video, make an original one</option></select></div>
+   <div><label>Look</label><select id="p3Look"><option value="glow">Dark glow (default)</option><option value="dark">Minimal dark</option><option value="world">Bright worlds</option></select></div></div>
+  <div id="p3Ref" class="hide"><div class="mute">Your PC analyses the reference (code only, no AI service): where each simulation starts and ends, length, look, text position and a family guess with a confidence. The new video uses OUR mechanics and art; nothing of the reference is copied. Needs the Local Bridge running (tools/Start-Audio-Bridge.bat). A YouTube URL also needs yt-dlp on the PC; an MP4 file always works.</div>
+   <div class="row"><div><label>Reference MP4 (or use the URL field above)</label><input id="p3RefMp4" type="file" accept="video/*"></div></div>
+   <div class="btns"><button class="btn sec" id="p3Analyse" type="button">Analyse</button><button class="btn" id="p3Gen" type="button">Generate Original Video</button><span id="p3RefMsg" class="mute"></span></div>
+   <div id="p3RefOut"></div></div>`:""}<div class="row">
    ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD</option><option value="4k">3840x2160 4K (takes several hours)</option></select></div>
    <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps (smoothest, recommended)</option><option value="30">30 fps (faster)</option></select></div></div>
@@ -407,6 +412,10 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   const ext=f=>(f.name.match(/\.\w+$/)||[".bin"])[0].toLowerCase();
   if(audio)it.audio=await putFile(`inbox/${id}-audio${ext(audio)}`,audio,`audio for ${id}`);
   if($("#pThumb").files[0])it.thumb=await putFile(`inbox/${id}-thumb${ext($("#pThumb").files[0])}`,$("#pThumb").files[0],`thumbnail for ${id}`);
+  if(it.style==="sims"&&$("#p3Look"))it.look=$("#p3Look").value;
+  if(it.style==="sims"&&$("#p3Mode")&&$("#p3Mode").value==="ref"){if(!refReport)throw new Error("Mode 2: press Analyse first (or switch to Mode 1).");
+    it.recipe=await putFile(`inbox/${id}-recipe.json`,new File([JSON.stringify({recipe:refReport.recipe,sections:refReport.sections.map(({start,end,seconds,kind,family,confidence,ours})=>({start,end,seconds,kind,family,confidence,ours}))})],"recipe.json"),`reference recipe for ${id}`);
+    it.ref_name=refReport.source;it.ref_url="";it.video_id=null}
   if($("#pSpeaker").files[0])it.speaker=await putFile(`inbox/${id}-speaker${ext($("#pSpeaker").files[0])}`,$("#pSpeaker").files[0],`speaker for ${id}`);
   await mutate("fleet/queue.json",[],q=>{now_?q.unshift(it):q.push(it)},`queue ${id}`);
   if(now_)await dispatch({mode:"produce",item:id,title:(it.title||vid||id).slice(0,80)});
@@ -415,6 +424,19 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   catch(e){msg("#pMsg",e.message,1)}})}
 $("#pGo").onclick=()=>produce(1);$("#pAdd").onclick=()=>produce(0);
 $("#pStyle").onchange=()=>{const st=$("#pStyle").value,doc=st==="documentary",sims=st==="sims"||IS3D(st);$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc||sims);$("#pMinBox").classList.toggle("hide",!sims);show3d("p3",st)};
+let refReport=null;
+function refShow(r){const s=r.summary,fam=Object.entries(s.families).map(([k,v])=>`${esc(k)} ×${v}`).join(", ");
+  $("#p3RefOut").innerHTML=`<div class="mute"><b>${esc(r.source)}</b>: ${s.simulations} simulations (+${s.not_simulations} other parts skipped), about ${s.average_seconds} s each, look "${esc(r.recipe.style)}". Families: ${fam}.<br>Report with pictures on your PC: ${esc(r.report_folder||"")}</div>
+  <table><tr><th>#</th><th>Time</th><th>Kind</th><th>Family guess</th><th>Our mechanics</th></tr>${r.sections.map((x,i)=>`<tr><td>${i+1}</td><td>${Math.floor(x.start/60)}:${String(x.start%60).padStart(2,"0")} (${x.seconds}s)</td><td>${esc(x.kind)}</td><td>${esc(x.family)} ${x.confidence?`(${x.confidence})`:""}</td><td>${esc(x.ours.join(", ")||"not identified - a new mechanic of ours")}</td></tr>`).join("")}</table>`}
+async function refAnalyse(){const f=$("#p3RefMp4")&&$("#p3RefMp4").files[0],u=$("#pUrl").value.trim();
+  if(!f&&!u)throw new Error("Choose the reference MP4 or paste its YouTube URL.");
+  $("#p3RefMsg").textContent=f?`Analysing ${f.name} on your PC (about 1 min)...`:"Downloading and analysing on your PC (a few minutes)...";
+  let r;try{r=f?await fetch(`${BRIDGE}/analyse`,{method:"POST",headers:{"X-Filename":f.name},body:f}):await fetch(`${BRIDGE}/analyse?url=${encodeURIComponent(u)}`)}
+  catch(e){throw new Error("Local Bridge not reachable - run tools/Start-Audio-Bridge.bat on your PC")}
+  if(!r.ok)throw new Error(await r.text()||"analysis failed");refReport=await r.json();refShow(refReport);$("#p3RefMsg").textContent="✓ analysed"}
+document.addEventListener("click",e=>{if(e.target.id==="p3Analyse")busy(e.target,async()=>{try{await refAnalyse()}catch(err){refReport=null;$("#p3RefMsg").textContent=err.message}});
+  if(e.target.id==="p3Gen"){if(!refReport)return $("#p3RefMsg").textContent="Analyse a reference first.";produce(true)}});
+document.addEventListener("change",e=>{if(e.target.id==="p3Mode")$("#p3Ref").classList.toggle("hide",e.target.value!=="ref")});
 $("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();if(IS3D(c.style))fill3d("p3",c);$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts;$("#pFb").checked=!!c.facebook;delete $("#pFb").dataset.t}};
 $("#pFb").onchange=()=>{$("#pFb").dataset.t=1};
 async function bridgeGet(url){const r=await fetch(`${BRIDGE}/audio?url=${encodeURIComponent(url)}`);if(!r.ok)throw new Error(await r.text()||"bridge error");
