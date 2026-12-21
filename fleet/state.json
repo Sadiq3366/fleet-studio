@@ -5197,12 +5197,13 @@
      {
       "kind": "photo",
       "at": "2026-12-21T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Can a single ball escape 10 spinning rings using real 2D physics?\nWatch 17 oddly satisfying visual experiments built entirely with code.\nFull story on our page\n\n# #s #a",
       "id": "1172492652198026",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "reel1",
@@ -5939,11 +5940,12 @@
      {
       "kind": "question",
       "at": "2027-01-18T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "Share your guess in the comments below!\n\n# #s #a",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-21T18:00:00+00:00",
-      "asset": "5dc4b3de6ebf-question.jpg"
+      "error": null,
+      "retry_at": null,
+      "id": "1175110241936267",
+      "tries": 1
      }
     ],
     "comment": "Watch the full video on YouTube:",
@@ -5951,8 +5953,8 @@
      "fact": "Every single bounce in these custom 2D physics simulations generates its own real-time musical note.",
      "question": "Can a single ball really multiply into one trillion?"
     },
-    "status": "pending",
-    "error": "scheduled more than 28 days ahead - posted later"
+    "status": "done",
+    "error": null
    },
    "finished": "2026-12-21T14:03:20+00:00",
    "title": "21 Most Relaxing Simulations (1 Doubles To 1 Trillion)",
