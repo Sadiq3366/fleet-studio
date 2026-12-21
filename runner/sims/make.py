@@ -414,6 +414,7 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
     mem = mixer.Memory(memory)                                # what earlier videos showed: nothing of it comes back
     seed = int(seed if seed is not None else random.SystemRandom().randrange(1, 2 ** 31))
     rng = random.Random(seed)
+    asked = minutes
     if recipe:                                                # Reference mode: pacing and look follow the analysed video
         minutes = minutes or min(12.0, max(3.0, recipe["minutes"]))
         style = recipe.get("style", style)
@@ -433,8 +434,8 @@ def produce(work, minutes=None, seed=None, fps=60, shorts=2, watermark="", procs
         if clips and (have >= target - 20 or (stop_main and time.time() > stop_main)):
             break
         n = max(1, math.ceil((target - have) / (28 if only else 26)))
-        if recipe and not attempt:
-            n = max(n, recipe["clips"])
+        if recipe and not attempt and not asked:
+            n = max(n, min(recipe["clips"], math.ceil(target / max(15.0, recipe["average_seconds"]))))   # long references: what fits
         ks = (plan(rng, n, only, avoid=keys) if only else plan_reference(rng, n, mem, keys, recipe) if recipe
               else plan_new(rng, n, mem, keys))
         if not ks:
@@ -587,8 +588,12 @@ def read_wav(path):
 
 
 def load_recipe(path):
-    with open(path, encoding="utf-8") as f:
-        rep = json.load(f)
+    """path of a report.json, or the report itself (reference.py / urlref.py)"""
+    if isinstance(path, dict):
+        rep = path
+    else:
+        with open(path, encoding="utf-8") as f:
+            rep = json.load(f)
     r = dict(rep["recipe"])
     r["sections_ours"] = [s["ours"] for s in rep["sections"] if s["kind"] == "simulation"]
     return r
@@ -608,6 +613,7 @@ def main():
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--style", default="glow", help="dark | glow | world (look of the invented clips)")
     ap.add_argument("--recipe", default="", help="report.json from reference.py analyse: Reference mode")
+    ap.add_argument("--url", default="", help="YouTube URL of a competitor video: learn from it (chapters + previews), make an original")
     a = ap.parse_args()
     if a.list:
         for k, c in SIMS.items():
@@ -616,7 +622,7 @@ def main():
     out = os.path.join(a.out, time.strftime("%Y%m%d-%H%M%S"))
     r = produce(out, a.minutes, a.seed, a.fps, a.shorts, a.watermark, a.procs,
                 [k.strip() for k in a.only.split(",") if k.strip()] or None, res=a.res,
-                memory=os.path.join(a.out, "memory.json"), style=a.style, recipe=load_recipe(a.recipe) if a.recipe else None)
+                memory=os.path.join(a.out, "memory.json"), style=a.style, recipe=load_recipe(a.recipe) if a.recipe else load_recipe(__import__("urlref").analyse(a.url)) if a.url else None)
     print(json.dumps({k: r[k] for k in ("main", "shorts", "thumb")}, indent=1))
     print(r["meta"]["title"])
 

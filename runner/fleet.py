@@ -15,6 +15,7 @@ import datetime as dt
 import glob
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -280,6 +281,28 @@ def next_slot(st, gap_h):
     return (max(t, last + dt.timedelta(hours=gap_h)) if last else t).replace(second=0, microsecond=0)
 
 
+def sims_reference(it, c, log):
+    """a competitor URL: learn the format and the kinds of mechanics from its page (no download, no AI), else automatic"""
+    from sims import make as sims_make, urlref
+    try:
+        return sims_make.load_recipe(urlref.analyse(it["ref_url"], log))
+    except Exception as e:  # noqa: BLE001
+        log(f"  reference page not readable ({str(e)[:150]}) - trying the YouTube API")
+    try:
+        vid = urlref.ID.search(it["ref_url"]).group(1)
+        items = youtube(c["id"]).videos().list(part="snippet,contentDetails", id=vid).execute().get("items") or []
+        if not items:
+            raise RuntimeError("video not found")
+        s, d = items[0]["snippet"], items[0]["contentDetails"]["duration"]
+        hms = re.match(r"P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d)
+        secs = sum(int(x or 0) * k for x, k in zip(hms.groups(), (3600, 60, 1)))
+        info = {"id": vid, "title": s.get("title", ""), "seconds": secs, "description": s.get("description", ""), "chapters": [], "storyboard": ""}
+        return sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info))
+    except Exception as e:  # noqa: BLE001
+        log(f"  reference not readable ({str(e)[:150]}) - making an automatic video instead")
+    return None
+
+
 def produce_sims(it, c, work, log):
     """Satisfying physics simulations: no audio, no reference - every video is new (runner/sims)."""
     from sims import make as sims_make
@@ -287,6 +310,8 @@ def produce_sims(it, c, work, log):
     recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else None
     if recipe:
         log(f"  Reference mode: recipe from {it.get('ref_name') or it['recipe']}")
+    elif it.get("ref_url"):
+        recipe = sims_reference(it, c, log)
     r = sims_make.produce(os.path.join(work, "sims"), minutes=it.get("minutes") or c.get("minutes"), seed=seed,
                           fps=int(it.get("fps") or c.get("fps") or 60), shorts=2 if it.get("shorts", True) else 0,
                           watermark=(c.get("watermark") if c.get("watermark") is not None else c.get("name", "")) or "",

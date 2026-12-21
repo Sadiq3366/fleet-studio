@@ -157,19 +157,16 @@ SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key
   -> the clip is dropped and replaced.
   Look: Produce -> Look "Dark glow" (default) / "Minimal dark" / "Bright worlds"  (PC: make.py --style dark)
 
-  MODE 2 - REFERENCE (learn from a competitor video, make an ORIGINAL one; no AI service, code only)
-    1. On your PC start tools\Start-Audio-Bridge.bat (keep it open).
-    2. Produce -> style "Satisfying physics simulations" -> Mode 2 -> choose the competitor MP4
-       (or paste its YouTube URL: that needs  pip install yt-dlp  on the PC once) -> Analyse.
-    3. You see every section: time, length, advert or simulation, a family guess with a confidence, and which
-       of OUR mechanics fit. Pictures and report.md are kept in out\reference\ on your PC.
-    4. Generate Original Video: same number of clips, pacing and look, our mechanics for the recognised
-       families, our most different new clips for the rest. Their footage, sound, text, art and order are never used.
-    Honest limits: it finds the section borders well (16 of 17 on the test video) but it cannot NAME a mechanic;
-    family guesses were right for only about a third of the sections, so only strong guesses (0.8+) are used
-    and the rest is reported as "not identified". Text content is not read (no OCR installed).
-    PC only:  python runner\sims\reference.py analyse video.mp4 --out folder
-              python runner\sims\make.py --recipe folder\report.json
+  LEARN FROM A COMPETITOR VIDEO (optional, just a URL; no download, no install, no AI service)
+    Produce -> style "Satisfying physics simulations" -> paste the competitor's video in "Reference YouTube URL"
+    -> Produce now. The cloud reads that video's page: chapter names and times, length and the small preview
+    pictures. From that it takes the number of simulations, their lengths, how dark it is and the KINDS of
+    mechanics ("Every miss makes the shark faster" -> our chase story). The video it makes is original:
+    our mechanics, objects, text, sound and order. Nothing of theirs is copied.
+    Honest limits: it understands the chapter NAMES with simple word rules (about 13-16 of 20 recognised in tests);
+    the rest gets our most different new clips. Without chapters it only knows the count and length.
+    If YouTube does not answer, the cloud asks the YouTube API; if that fails too, it makes a normal automatic video.
+    PC:  python runner\sims\make.py --url https://www.youtube.com/watch?v=...
 
 3D CATEGORIES: MARBLE RUN + SPACE & UNIVERSE (styles "marble" and "space" - Blender, no AI key needed)
   Marble Run: realistic 3D marble races (8-14 glossy / glass / metal / swirl marbles) on a new random track every
