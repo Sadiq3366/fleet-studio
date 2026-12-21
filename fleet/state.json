@@ -5634,6 +5634,73 @@
     "  uploading short_2.mp4 (15 MB)",
     "  uploaded https://youtu.be/OZjdx5tergY (public at 2027-01-29 10:23 UTC)"
    ]
+  },
+  "c3cbb682ea4a": {
+   "status": "done",
+   "run": "50741336081",
+   "started": "2026-12-21T07:18:51+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Tz-ZoiSmOzw",
+     "publish": "2027-01-27T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "qNqvv7V6jdc",
+     "publish": "2027-01-28T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "_iScNUtsS0w",
+     "publish": "2027-01-29T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-21T09:03:24+00:00",
+   "title": "7 CLAVES PSICOLÓGICAS PARA QUE ÉL TE BUSQUE, TE EXTRAÑE Y QUIERA LLAMARTE | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 375/385 (pexels calls 180, match score 0.209)",
+    "  average match score 0.339",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (53.5 min)",
+    "  main: 385 scenes, 53.5 min, 4 at a time (superfast)",
+    "  main: 40/385 scenes ready",
+    "  main: 80/385 scenes ready",
+    "  main: 120/385 scenes ready",
+    "  main: 160/385 scenes ready",
+    "  main: 200/385 scenes ready",
+    "  main: 240/385 scenes ready",
+    "  main: 280/385 scenes ready",
+    "  main: 320/385 scenes ready",
+    "  main: 360/385 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2066 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/Tz-ZoiSmOzw (public at 2027-01-27 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (17 MB)",
+    "  uploaded https://youtu.be/qNqvv7V6jdc (public at 2027-01-28 10:23 UTC)",
+    "  uploading short_2.mp4 (21 MB)",
+    "  upload 81%",
+    "  uploaded https://youtu.be/_iScNUtsS0w (public at 2027-01-29 10:23 UTC)"
+   ]
   }
  }
 }
