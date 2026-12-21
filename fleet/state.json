@@ -85,11 +85,12 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2026-12-25T11:28:00+00:00",
+   "last_slot": "2026-12-28T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
-    "2026-12-25T11:28:00+00:00"
+    "2026-12-25T11:28:00+00:00",
+    "2026-12-28T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-20",
@@ -109,7 +110,13 @@
     "2027-01-03",
     "2027-01-04",
     "2027-01-05",
-    "2027-01-06"
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08",
+    "2027-01-09",
+    "2027-01-10",
+    "2027-01-11",
+    "2027-01-12"
    ]
   }
  },
@@ -5700,6 +5707,148 @@
     "  uploading short_2.mp4 (21 MB)",
     "  upload 81%",
     "  uploaded https://youtu.be/_iScNUtsS0w (public at 2027-01-29 10:23 UTC)"
+   ]
+  },
+  "da52d1f9d820": {
+   "status": "done",
+   "run": "50788814520",
+   "started": "2026-12-21T11:19:40+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "DKsj--SGAVI",
+     "publish": "2026-12-28T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "QpV8fRrM9Lw",
+     "publish": "2026-12-29T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "CpxMqSpG-FE",
+     "publish": "2026-12-30T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "DKsj--SGAVI",
+    "youtube_public": "2026-12-28T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-01-07T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "24 satisfying physics simulations in one video - every bounce plays a note.",
+      "title": "24 Most Satisfying Simulations (Every Bounce Doubles It: 1 to 3,739)",
+      "id": "1569986398222828",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "photo",
+      "at": "2027-01-08T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "24 Most Satisfying Simulations (Every Bounce Doubles It: 1 to 3,739)\nFull story on our page.",
+      "id": "1174630265317598",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-01-09T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "1 ball. Every bounce x2 - How many at the END? 🤯",
+      "id": "1872599953869879",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "fact",
+      "at": "2027-01-10T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "24 Most Satisfying Simulations (Every Bounce Doubles It: 1 to 3,739)",
+      "id": "1174630618650896",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-01-11T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "3 seconds to ESCAPE - or they turn to GOLD 🥶",
+      "id": "1698155998668228",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     },
+     {
+      "kind": "question",
+      "at": "2027-01-12T17:00:00+00:00",
+      "status": "scheduled",
+      "caption": "Tell us in the comments.",
+      "id": "1174630855317539",
+      "error": null,
+      "retry_at": null,
+      "tries": 1
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "24 satisfying physics simulations in one video - every bounce plays a note. Turn the sound on, relax, and guess",
+     "question": "What do you think about this story?"
+    },
+    "status": "done",
+    "error": null
+   },
+   "finished": "2026-12-21T12:32:16+00:00",
+   "title": "24 Most Satisfying Simulations (Every Bounce Doubles It: 1 to 3,739)",
+   "log": [
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/DKsj--SGAVI (public at 2026-12-28 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (119 MB)",
+    "  upload 14%",
+    "  upload 28%",
+    "  upload 42%",
+    "  upload 56%",
+    "  upload 70%",
+    "  upload 84%",
+    "  upload 98%",
+    "  uploaded https://youtu.be/QpV8fRrM9Lw (public at 2026-12-29 11:28 UTC)",
+    "  uploading short_2.mp4 (18 MB)",
+    "  upload 91%",
+    "  uploaded https://youtu.be/CpxMqSpG-FE (public at 2026-12-30 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  AI (gemini) try 1: HTTP Error 503: Service Unavailable",
+    "  AI (pollinations) try 1: HTTP Error 400: Bad Request",
+    "  AI (gemini) try 2: The read operation timed out",
+    "  AI (pollinations) try 2: HTTP Error 400: Bad Request",
+    "  AI (gemini) try 3: HTTP Error 503: Service Unavailable",
+    "  AI (pollinations) try 3: HTTP Error 400: Bad Request",
+    "  week plan: main video Thu 07 Jan, image post Fri 08 Jan, Reel 1 Sat 09 Jan, fact card Sun 10 Jan, Reel 2 Mon 11 Jan, question post Tue 12 Jan",
+    "  uploading main video to Facebook (992 MB)",
+    "  facebook upload 10%",
+    "  facebook upload 30%",
+    "  facebook upload 50%",
+    "  facebook upload 70%",
+    "  facebook upload 90%",
+    "  facebook main video: scheduled Thu 07 Jan 17:00 UTC (id 1569986398222828)",
+    "  facebook image post: scheduled Fri 08 Jan 17:00 UTC (id 1174630265317598)",
+    "  facebook Reel 1: scheduled Sat 09 Jan 17:00 UTC (id 1872599953869879)",
+    "  facebook fact card: scheduled Sun 10 Jan 17:00 UTC (id 1174630618650896)",
+    "  facebook Reel 2: scheduled Mon 11 Jan 17:00 UTC (id 1698155998668228)",
+    "  facebook question post: scheduled Tue 12 Jan 17:00 UTC (id 1174630855317539)"
    ]
   }
  }
