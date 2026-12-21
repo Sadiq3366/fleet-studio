@@ -57,7 +57,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-24T10:23:00+00:00",
+   "last_slot": "2027-01-27T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -80,7 +80,8 @@
     "2027-01-15T10:23:00+00:00",
     "2027-01-18T10:23:00+00:00",
     "2027-01-21T10:23:00+00:00",
-    "2027-01-24T10:23:00+00:00"
+    "2027-01-24T10:23:00+00:00",
+    "2027-01-27T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -5565,6 +5566,73 @@
     "  facebook fact card: scheduled Mon 04 Jan 17:00 UTC (id 1173392518774706)",
     "  facebook Reel 2: scheduled Tue 05 Jan 17:00 UTC (id 1166369496287343)",
     "  facebook question post: scheduled Wed 06 Jan 17:00 UTC (id 1173392642108027)"
+   ]
+  },
+  "465f058083ee": {
+   "status": "done",
+   "run": "50740169715",
+   "started": "2026-12-21T06:07:40+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "q3QAWtKKwCs",
+     "publish": "2027-01-27T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "DuzBymC_s9I",
+     "publish": "2027-01-28T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "OZjdx5tergY",
+     "publish": "2027-01-29T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-21T07:15:36+00:00",
+   "title": "DEJA DE PERSEGUIRLO Y HAZ QUE ÉL TE BUSQUE: 5 CLAVES PSICOLÓGICAS | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 225/293 (pexels calls 180, match score 0.326)",
+    "  clips 250/293 (pexels calls 180, match score 0.300)",
+    "  clips 275/293 (pexels calls 180, match score 0.277)",
+    "  average match score 0.355",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (38.9 min)",
+    "  main: 293 scenes, 38.9 min, 4 at a time (superfast)",
+    "  main: 40/293 scenes ready",
+    "  main: 80/293 scenes ready",
+    "  main: 120/293 scenes ready",
+    "  main: 160/293 scenes ready",
+    "  main: 200/293 scenes ready",
+    "  main: 240/293 scenes ready",
+    "  main: 280/293 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 9 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1524 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 33%",
+    "  upload 44%",
+    "  upload 55%",
+    "  upload 66%",
+    "  upload 77%",
+    "  upload 88%",
+    "  upload 99%",
+    "  uploaded https://youtu.be/q3QAWtKKwCs (public at 2027-01-27 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 86%",
+    "  uploaded https://youtu.be/DuzBymC_s9I (public at 2027-01-28 10:23 UTC)",
+    "  uploading short_2.mp4 (15 MB)",
+    "  uploaded https://youtu.be/OZjdx5tergY (public at 2027-01-29 10:23 UTC)"
    ]
   }
  }
