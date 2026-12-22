@@ -5212,17 +5212,18 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      },
      {
       "kind": "reel1",
       "at": "2026-12-22T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Can one ball escape 10 spinning rings? Watch what happens when 2D physics takes over.\n\n# #s #a",
       "id": "1021139787219381",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "fact",
@@ -6177,10 +6178,10 @@
       "status": "pending",
       "caption": "What does pure mathematical chaos sound like?\n\nIn these 18 custom-coded 2D physics simulations, every single bounce generates its own musical note—from 16,384 falling balls to a burger sliced into thousands of pieces.\n\nWhich simulation was the most satisfying to watch?\n\n# #p #h",
       "title": "18 Mesmerizing Physics Simulations Powered by Real Code",
-      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/cbe9357c34d2/sims/thumbnail.jpg",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-22T18:00:00+00:00",
-      "asset": "cbe9357c34d2-video.mp4"
+      "error": "[Errno 2] No such file or directory: '/home/runner/work/fleet-studio/fleet-studio/out/cbe9357c34d2/sims/thumbnail.jpg'",
+      "retry_at": "2026-12-22T23:39:08+00:00",
+      "asset": "cbe9357c34d2-video.mp4",
+      "tries": 1
      },
      {
       "kind": "photo",
@@ -6234,7 +6235,7 @@
      "question": "Which of these 18 physics simulations was the most satisfying to watch?"
     },
     "status": "pending",
-    "error": "scheduled more than 28 days ahead - posted later"
+    "error": "[Errno 2] No such file or directory: '/home/runner/work/fleet-studio/fleet-studio/out/cbe9357c34d2/sims/thumbnail.jpg'"
    },
    "finished": "2026-12-22T07:02:43+00:00",
    "title": "18 Most Satisfying Physics Simulations (1 Burger Cut Into 12,796 Pieces)",
