@@ -86,14 +86,15 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-03T11:28:00+00:00",
+   "last_slot": "2027-01-06T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
     "2026-12-25T11:28:00+00:00",
     "2026-12-28T11:28:00+00:00",
     "2026-12-31T11:28:00+00:00",
-    "2027-01-03T11:28:00+00:00"
+    "2027-01-03T11:28:00+00:00",
+    "2027-01-06T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-20",
@@ -6278,6 +6279,63 @@
     "  Reel 2: Sat 23 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept cbe9357c34d2-question.jpg in release 'fb-media' for the retry",
     "  question post: Sun 24 Jan 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "9e7b338e4a1e": {
+   "status": "waiting",
+   "run": "51012351814",
+   "started": "2026-12-22T08:38:10+00:00",
+   "error": "<HttpError 400 when requesting None returned \"The user has exceeded the number of videos they may upload.\". Details: \"[{'message': 'The user has exceeded the number of videos they may upload.', 'domain': 'youtube.video', 'reason': 'uploadLimitExceeded'}]\">",
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Wlnc_QneZFk",
+     "publish": "2027-01-06T11:28:00+00:00"
+    }
+   ],
+   "finished": "2026-12-22T09:35:30+00:00",
+   "retry_at": "2026-12-23T09:35:30+00:00",
+   "log": [
+    "  clip 6/21 st|stamp|octagon|forest|98: 19.1s (render 164.8s)",
+    "  clip 5/21 mix|windmill|convert|meteor|penguin|candy|city|o:penguin: 25.5s (render 450.9s)",
+    "  clip 7/21 merge: 24.6s (render 396.5s)",
+    "  clip 8/21 st|race|round|stairs: 34.2s (render 307.7s)",
+    "  clip 9/21 st|scale|rocket|apple: 20.2s (render 219.8s)",
+    "  clip 10/21 st|shell|smiley|gold|4: 37.2s (render 365.4s)",
+    "  clip 11/21 st|slice|pumpkin|wire: 20.5s (render 318.2s)",
+    "  clip 12/21 st|rotor|ball|48|rose: 26.0s (render 248.7s)",
+    "  clip 13/21 st|freeze|virus|stone|double: 25.5s (render 248.5s)",
+    "  clip 14/21 st|paint|cake|icecream|120: 27.8s (render 343.7s)",
+    "  clip 15/21 st|microwave|egg-donut-bubble-robot: 22.8s (render 252.4s)",
+    "  clip 16/21 mix|laser|evolve|bumpers|heart||candy|o:heart: 25.8s (render 302.0s)",
+    "  clip 17/21 st|eater|elephant|city: 23.2s (render 264.8s)",
+    "  clip 18/21 st|chase|shark|duck|faster: 20.1s (render 215.2s)",
+    "  clip 19/21 st|fire|jungle|snow|3: 22.5s (render 216.5s)",
+    "  clip 20/21 st|rainbow|valley|8192|ice: 19.3s (render 237.7s)",
+    "  clip 21/21 mix|comet|race|geyser|moon|pizza|retro|octagon: 25.5s (render 269.2s)",
+    "== joining the clips",
+    "  video: 21 simulations, 8.7 min",
+    "== vertical Shorts",
+    "  clip 2/2 st|fire|jungle|snow|3: 22.5s (render 265.2s)",
+    "  clip 1/2 mix|windmill|convert|meteor|penguin|candy|city|o:penguin: 25.5s (render 407.1s)",
+    "  memory: 101 rules and stories (of 5,101) used in 5 videos",
+    "  title: 21 Most Mesmerizing Physics Simulations (Windmill Turns 261 Penguins Into Candies)",
+    "  title: 21 Most Mesmerizing Physics Simulations (Windmill Turns 261 Penguins Into Candies)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (988 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 73%",
+    "  upload 83%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/Wlnc_QneZFk (public at 2027-01-06 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (148 MB)"
    ]
   }
  }
