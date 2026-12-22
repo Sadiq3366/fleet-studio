@@ -6068,6 +6068,73 @@
     "  uploading short_2.mp4 (16 MB)",
     "  uploaded https://youtu.be/IFfdCZyWmvc (public at 2027-01-30 18:23 UTC)"
    ]
+  },
+  "37ac214eb183": {
+   "status": "done",
+   "run": "50962666198",
+   "started": "2026-12-22T04:39:26+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "cvYDo2ETjqs",
+     "publish": "2027-01-29T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "kDIXmhlts1U",
+     "publish": "2027-01-30T02:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "KzvubAGou90",
+     "publish": "2027-01-30T18:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-22T06:10:20+00:00",
+   "title": "ENVÍA ESTOS 5 MENSAJES Y HARÁS QUE ÉL PIENSE EN TI TODO EL DÍA | NILDA CHIARAVIGLIO",
+   "log": [
+    "  average match score 0.310",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (54.9 min)",
+    "  main: 388 scenes, 54.9 min, 4 at a time (superfast)",
+    "  main: 40/388 scenes ready",
+    "  main: 80/388 scenes ready",
+    "  main: 120/388 scenes ready",
+    "  main: 160/388 scenes ready",
+    "  main: 200/388 scenes ready",
+    "  main: 240/388 scenes ready",
+    "  main: 280/388 scenes ready",
+    "  main: 320/388 scenes ready",
+    "  main: 360/388 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 7 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (2019 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/cvYDo2ETjqs (public at 2027-01-29 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 82%",
+    "  uploaded https://youtu.be/kDIXmhlts1U (public at 2027-01-30 02:23 UTC)",
+    "  uploading short_2.mp4 (17 MB)",
+    "  uploaded https://youtu.be/KzvubAGou90 (public at 2027-01-30 18:23 UTC)"
+   ]
   }
  }
 }
