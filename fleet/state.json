@@ -86,13 +86,14 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2026-12-31T11:28:00+00:00",
+   "last_slot": "2027-01-03T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
     "2026-12-25T11:28:00+00:00",
     "2026-12-28T11:28:00+00:00",
-    "2026-12-31T11:28:00+00:00"
+    "2026-12-31T11:28:00+00:00",
+    "2027-01-03T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-20",
@@ -124,7 +125,13 @@
     "2027-01-15",
     "2027-01-16",
     "2027-01-17",
-    "2027-01-18"
+    "2027-01-18",
+    "2027-01-19",
+    "2027-01-20",
+    "2027-01-21",
+    "2027-01-22",
+    "2027-01-23",
+    "2027-01-24"
    ]
   }
  },
@@ -6134,6 +6141,143 @@
     "  uploaded https://youtu.be/kDIXmhlts1U (public at 2027-01-30 02:23 UTC)",
     "  uploading short_2.mp4 (17 MB)",
     "  uploaded https://youtu.be/KzvubAGou90 (public at 2027-01-30 18:23 UTC)"
+   ]
+  },
+  "cbe9357c34d2": {
+   "status": "done",
+   "run": "50980212719",
+   "started": "2026-12-22T06:13:42+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "IAj-UZofQ7o",
+     "publish": "2027-01-03T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "9wVVbyspKh0",
+     "publish": "2027-01-04T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "FsODiW8OzA8",
+     "publish": "2027-01-05T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "IAj-UZofQ7o",
+    "youtube_public": "2027-01-03T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-01-19T17:00:00+00:00",
+      "status": "pending",
+      "caption": "What does pure mathematical chaos sound like?\n\nIn these 18 custom-coded 2D physics simulations, every single bounce generates its own musical note—from 16,384 falling balls to a burger sliced into thousands of pieces.\n\nWhich simulation was the most satisfying to watch?\n\n# #p #h",
+      "title": "18 Mesmerizing Physics Simulations Powered by Real Code",
+      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/cbe9357c34d2/sims/thumbnail.jpg",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-22T18:00:00+00:00",
+      "asset": "cbe9357c34d2-video.mp4"
+     },
+     {
+      "kind": "photo",
+      "at": "2027-01-20T17:00:00+00:00",
+      "status": "pending",
+      "caption": "What happens when you slice a single digital burger into 12,796 pieces?\nFull story on our page.\n\n# #p #h",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-23T18:00:00+00:00",
+      "asset": "cbe9357c34d2-photo.jpg"
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-01-21T17:00:00+00:00",
+      "status": "pending",
+      "caption": "16,384 balls dropped from a single point, where every bounce plays a note.\n\n# #p #h",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-24T18:00:00+00:00",
+      "asset": "cbe9357c34d2-reel1.mp4"
+     },
+     {
+      "kind": "fact",
+      "at": "2027-01-22T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Built entirely from code, each interaction triggers real-time sound. Did you have the audio turned on?\n\n# #p #h",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-25T18:00:00+00:00",
+      "asset": "cbe9357c34d2-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-01-23T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Can you guess the final count before the simulation ends?\n\n# #p #h",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-26T18:00:00+00:00",
+      "asset": "cbe9357c34d2-reel2.mp4"
+     },
+     {
+      "kind": "question",
+      "at": "2027-01-24T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Tell us your favorite simulation in the comments!\n\n# #p #h",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2026-12-27T18:00:00+00:00",
+      "asset": "cbe9357c34d2-question.jpg"
+     }
+    ],
+    "comment": "Watch the full video on YouTube:",
+    "card_texts": {
+     "fact": "All 18 simulations use real 2D physics where every single bounce automatically generates its own musical note.",
+     "question": "Which of these 18 physics simulations was the most satisfying to watch?"
+    },
+    "status": "pending",
+    "error": "scheduled more than 28 days ahead - posted later"
+   },
+   "finished": "2026-12-22T07:02:43+00:00",
+   "title": "18 Most Satisfying Physics Simulations (1 Burger Cut Into 12,796 Pieces)",
+   "log": [
+    "  clip 2/2 st|chase|dragon|penguin|more: 18.7s (render 228.2s)",
+    "  clip 1/2 st|slice|burger|sword: 21.6s (render 330.5s)",
+    "  memory: 81 rules and stories (of 5,101) used in 4 videos",
+    "  title: 18 Most Satisfying Physics Simulations (1 Burger Cut Into 12,796 Pieces)",
+    "  title: 18 Most Satisfying Physics Simulations (1 Burger Cut Into 12,796 Pieces)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (754 MB)",
+    "  upload 2%",
+    "  upload 13%",
+    "  upload 24%",
+    "  upload 35%",
+    "  upload 46%",
+    "  upload 57%",
+    "  upload 68%",
+    "  upload 80%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/IAj-UZofQ7o (public at 2027-01-03 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (54 MB)",
+    "  upload 30%",
+    "  upload 61%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/9wVVbyspKh0 (public at 2027-01-04 11:28 UTC)",
+    "  uploading short_2.mp4 (15 MB)",
+    "  uploaded https://youtu.be/FsODiW8OzA8 (public at 2027-01-05 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Tue 19 Jan, image post Wed 20 Jan, Reel 1 Thu 21 Jan, fact card Fri 22 Jan, Reel 2 Sat 23 Jan, question post Sun 24 Jan",
+    "  kept cbe9357c34d2-video.mp4 in release 'fb-media' for the retry",
+    "  main video: Tue 19 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept cbe9357c34d2-photo.jpg in release 'fb-media' for the retry",
+    "  image post: Wed 20 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept cbe9357c34d2-reel1.mp4 in release 'fb-media' for the retry",
+    "  Reel 1: Thu 21 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept cbe9357c34d2-fact.jpg in release 'fb-media' for the retry",
+    "  fact card: Fri 22 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept cbe9357c34d2-reel2.mp4 in release 'fb-media' for the retry",
+    "  Reel 2: Sat 23 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept cbe9357c34d2-question.jpg in release 'fb-media' for the retry",
+    "  question post: Sun 24 Jan 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
   }
  }
