@@ -399,6 +399,11 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
                                                    "meta": meta, "clips": clips})
     if memory:
         write_json(memory, sorted(set(used) | {c["key"] for c in clips if c["key"].startswith(("mix|", "st|"))}))
+    if os.environ.get("GITHUB_ACTIONS"):            # the pieces are inside the finished files: do not store them twice
+        for c in clips:
+            for end in ("_silent.mp4", "_tall.mp4"):
+                if os.path.isfile(os.path.join(work, c["name"] + end)):
+                    os.remove(os.path.join(work, c["name"] + end))
     log(f"  video: {title}, {t / 60:.2f} min, {lufs} LUFS, peak {peak} dB, {len(files)} Shorts")
     return {"main": final, "shorts": files, "thumb": thumb, "meta": meta, "clips": clips}
 
