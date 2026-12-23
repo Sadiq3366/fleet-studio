@@ -1,13 +1,12 @@
 [
- "mix|bomb|race||ball|ball|space|octagon",
  "mix|flip|x3||ball||space|box",
  "mix|gears|race||ball|ball|space|hexagon",
- "mix|gears|x4||ball||space|heart",
+ "mix|gears|x3||ball||space|octagon",
  "mix|hammer|convert||ball|ball|space|hexagon",
- "mix|hole|x2||ball||space|circle",
- "mix|monster|convert||ball|ball|space|octagon",
- "mix|ufo|x3||ball||space|hexagon",
+ "mix|hole|x2||ball||space|heart",
+ "mix|shock|convert||ball|ball|space|pot",
+ "mix|ufo|grow||ball||space|hexagon",
  "mix|windmill|x2||ball||space|octagon",
- "mix|wreck|grow||ball||space|hexagon",
- "mix|wreck|x4||ball||space|box"
+ "mix|wreck|x4||ball||space|box",
+ "mix|wreck|x4||ball||space|diamond"
 ]
