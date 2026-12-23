@@ -57,7 +57,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-01-29T10:23:00+00:00",
+   "last_slot": "2027-02-01T10:23:00+00:00",
    "slots": [
     "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
@@ -82,7 +82,8 @@
     "2027-01-21T10:23:00+00:00",
     "2027-01-24T10:23:00+00:00",
     "2027-01-27T10:23:00+00:00",
-    "2027-01-29T10:23:00+00:00"
+    "2027-01-29T10:23:00+00:00",
+    "2027-02-01T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -6337,6 +6338,73 @@
     "  uploaded https://youtu.be/Wlnc_QneZFk (public at 2027-01-06 11:28 UTC)",
     "  winning thumbnail attached",
     "  uploading short_1.mp4 (148 MB)"
+   ]
+  },
+  "4cc21bef91ac": {
+   "status": "done",
+   "run": "51248195876",
+   "started": "2026-12-23T04:36:51+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "v-MYcVUt1zg",
+     "publish": "2027-02-01T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "UYyFJ-l8mBs",
+     "publish": "2027-02-02T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "LYcTyAzMgAQ",
+     "publish": "2027-02-03T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-23T05:38:57+00:00",
+   "title": "CÓMO HACER QUE ÉL TE VALORE, INCLUSO SI HAY OTRA MUJER | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 100/224 (pexels calls 100, match score 0.388)",
+    "  clips 125/224 (pexels calls 125, match score 0.391)",
+    "  clips 150/224 (pexels calls 149, match score 0.384)",
+    "  clips 175/224 (pexels calls 173, match score 0.381)",
+    "  clips 200/224 (pexels calls 180, match score 0.364)",
+    "  average match score 0.378",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (27.4 min)",
+    "  main: 224 scenes, 27.4 min, 4 at a time (superfast)",
+    "  main: 40/224 scenes ready",
+    "  main: 80/224 scenes ready",
+    "  main: 120/224 scenes ready",
+    "  main: 160/224 scenes ready",
+    "  main: 200/224 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 7 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 7 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1048 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 64%",
+    "  upload 75%",
+    "  upload 86%",
+    "  upload 96%",
+    "  uploaded https://youtu.be/v-MYcVUt1zg (public at 2027-02-01 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (23 MB)",
+    "  upload 74%",
+    "  uploaded https://youtu.be/UYyFJ-l8mBs (public at 2027-02-02 10:23 UTC)",
+    "  uploading short_2.mp4 (14 MB)",
+    "  uploaded https://youtu.be/LYcTyAzMgAQ (public at 2027-02-03 10:23 UTC)"
    ]
   }
  }
