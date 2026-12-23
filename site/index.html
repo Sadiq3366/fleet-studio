@@ -367,12 +367,12 @@ const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert"
   space:[["1","Normal starfield"],["0.4","Few stars"],["1.8","Dense starfield"]]};
 const SCENES3D=[["solar","Solar systems"],["planet","Planets close-up"],["blackhole","Black holes"],["galaxy","Galaxies"],["nebula","Nebulae"],["asteroids","Asteroid belts"]];
 function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");const sp=style==="space";
-  if(style==="sims")return `${P==="p3"?`<div class="row"><div><label>Look</label><select id="p3Look"><option value="glow">Dark glow (default)</option><option value="dark">Minimal dark</option><option value="world">Bright worlds</option></select></div></div>
-  <div class="mute">Optional: paste a competitor's simulation video in "Reference YouTube URL" above. The cloud reads its chapters and previews (no download, no AI) and makes an ORIGINAL video with the same number and kinds of simulations. Empty = a completely new mix.</div>`:""}<div class="row">
+  if(style==="sims")return `${P==="p3"?`
+  <div class="mute">Neon style on black, 60 fps, starts with the "1 ball becomes ..." scene, no name in the picture. Optional: a competitor's video in "Reference YouTube URL" above only sets the length.</div>`:""}<div class="row">
    ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
-   <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD</option><option value="4k">3840x2160 4K (takes several hours)</option></select></div>
-   <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps (smoothest, recommended)</option><option value="30">30 fps (faster)</option></select></div></div>
-  <div class="mute">Shorts are made in 9:16 at the same quality (1080x1920 / 1440x2560 / 2160x3840).</div>`;
+   <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="4k" selected>3840x2160 4K (takes a few hours)</option><option value="1080p">1920x1080 Full HD (faster)</option></select></div>
+   <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps</option></select></div></div>
+  <div class="mute">Shorts are made in 9:16 at the same quality (2160x3840 / 1080x1920).</div>`;
   return `<div class="row">
    ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD (about 1.8x slower)</option><option value="4k">3840x2160 4K (about 4x slower, short videos)</option><option value="720p">1280x720 (fastest)</option></select></div>
@@ -395,7 +395,7 @@ function read3d(P){if(!$("#"+P+"Res"))return {};const v=id=>($("#"+P+id)||{}).va
   const sc=[...document.querySelectorAll("."+P+"Scene")];if(sc.length){r.scenes=sc.filter(x=>x.checked).map(x=>x.value);if(!r.scenes.length)r.scenes=SCENES3D.map(x=>x[0])}
   if(P==="c3"&&+v("Min"))r.minutes=+v("Min");return r}
 function fill3d(P,c){const set=(id,val)=>{const e=$("#"+P+id);if(e&&val!==undefined&&val!==null)e.value=String(val)};
-  set("Res",c.res||"1080p");set("Fps",c.fps||(P&&$("#"+P+"Box").dataset.s==="sims"?60:30));set("Theme",c.theme||"");set("Speed",c.speed||"");set("Cam",c.camera||"");set("Light",c.light||"");set("Count",c.count||"");
+  set("Res",c.res||(P&&$("#"+P+"Box").dataset.s==="sims"?"4k":"1080p"));set("Fps",c.fps||(P&&$("#"+P+"Box").dataset.s==="sims"?60:30));set("Theme",c.theme||"");set("Speed",c.speed||"");set("Cam",c.camera||"");set("Light",c.light||"");set("Count",c.count||"");
   set("Music",c.music===false?"off":"on");set("Shorts",c.shorts3d??1);set("Bg",c.stars??c.background??(P&&$("#"+P+"Box").dataset.s==="space"?"1":""));if(P==="c3")set("Min",c.minutes||"");
   if(c.scenes)document.querySelectorAll("."+P+"Scene").forEach(x=>x.checked=c.scenes.includes(x.value))}
 async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async()=>{try{

@@ -61,6 +61,8 @@ class Fill(Sim):
     def build(self):
         pass
 
+    cap, batch = 1.35, 400                                      # most balls (times target), splits at once in the last gaps
+
     def start(self, x=(0, -200), v=(220, 0), n=1):
         for k in range(n):
             self.P.add([x[0] + k * 70 - (n - 1) * 35, x[1]], [v[0] * (1 if k % 2 == 0 else -1), v[1]], self.r0, self.pal[k % len(self.pal)], 0)
@@ -113,7 +115,7 @@ class Fill(Sim):
         idx = np.unique(np.asarray(idx, int))
         u = self.t / self.T
         allowed = 3.5 * self.target ** min(1.0, u * 1.02) + 2
-        room = int(min(self.target * 1.35, allowed) - len(P)) // (k - 1)
+        room = int(min(self.target * self.cap, allowed) - len(P)) // (k - 1)
         idx = idx[P.cool[idx] <= 0]
         if room <= 0 or not len(idx):
             return 0
@@ -166,10 +168,10 @@ class Fill(Sim):
             if self.fullness > 0.975:
                 self.finish(f"*{len(P):,}* {self.unit}!")
             elif self.t > self.T and self.swell:                # last gaps: every ball may split, all swell a little
-                if len(P) < self.target * 1.3:
+                if len(P) < self.target * (self.cap - .05):
                     free = np.nonzero(P.nc < 5)[0] if len(P.nc) == len(P) else np.arange(len(P))
                     P.cool[free] = 0
-                    self.split(free[:400], 2, cool=0.3)
+                    self.split(free[:self.batch], 2, cool=0.3)
                 self.rb = min(self.rb * 1.01, 12)
                 P.r = np.maximum(P.r, self.rb)
 
@@ -221,7 +223,7 @@ class SawFill(Fill):
         r = self.rng
         self.R = float(r.uniform(66, 88))
         self.lim = 270 - self.R * 0.3
-        self.saw = Disc((r.uniform(-150, 150), 392 - self.R * 0.72), self.R, omega=float(r.choice([-1, 1]) * r.uniform(9, 13)), kick=430)
+        self.saw = Disc((r.uniform(-150, 150), 392 - self.R - 7), self.R, omega=float(r.choice([-1, 1]) * r.uniform(9, 13)), kick=430)
         self.saw.vel[0] = float(r.choice([-1, 1]) * r.uniform(110, 190))
         self.P.bodies = [self.saw]
         self.k = int(r.choice([2, 3]))

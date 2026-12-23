@@ -124,6 +124,13 @@ YouTube tokens are GitHub secrets and are never visible.
 Only use reference channels whose owner gave you written permission.
 
 SATISFYING PHYSICS SIMULATIONS (style "sims" - no audio, no reference, no AI key needed)
+  SINCE 23 DEC 2026 all these videos use the NEON STYLE (runner/sims/pro_make.py, look in style.py, sound in notes.py):
+    3840x2160 60 fps (or 1080p), black background, rule left, counter right, no channel name in the picture, about 17 scenes of
+    27-40 s, the split scene first, soft notes only on touches and splits, -14 LUFS, 2 vertical Shorts, thumbnail "1 BALL" | number.
+    Many versions are simulated first and only good ones are rendered; a scene that fails the checks is left out.
+    Used machine + rule combinations are remembered in fleet/pro_memory.json. A reference URL only sets the length.
+    PC: tools\Make-Satisfy-Motion.bat  (or: python runner\sims\pro_make.py --video --res 4k)
+  The text below describes the OLD look. It is only used on the PC: tools\Make-Sims-Video.bat
   Every video is new: 8-10 minutes, about 18-22 simulations. Almost half are little STORIES:
   chase (shark vs fish), mission (destroy every ball), dig (traps between the mouse and the cheese), slice,
   sculpture (blowtorch vs snowman), rainbow (1 ball hides 16,384), floors, eater, scale, freeze, race, blender,

@@ -304,20 +304,19 @@ def sims_reference(it, c, log):
 
 
 def produce_sims(it, c, work, log):
-    """Satisfying physics simulations: no audio, no reference - every video is new (runner/sims)."""
-    from sims import make as sims_make
+    """Satisfying physics simulations in the neon style (runner/sims/pro_make.py): every video is new. No name in the
+    picture unless the channel has its own "watermark" setting. A reference URL only sets the length."""
+    from sims import pro_make
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
-    recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else None
-    if recipe:
-        log(f"  Reference mode: recipe from {it.get('ref_name') or it['recipe']}")
-    elif it.get("ref_url"):
-        recipe = sims_reference(it, c, log)
-    r = sims_make.produce(os.path.join(work, "sims"), minutes=it.get("minutes") or c.get("minutes"), seed=seed,
-                          fps=int(it.get("fps") or c.get("fps") or 60), shorts=2 if it.get("shorts", True) else 0,
-                          watermark=(c.get("watermark") if c.get("watermark") is not None else c.get("name", "")) or "",
-                          log=log, res=str(it.get("res") or c.get("res") or "1080p"),
-                          memory=os.path.join(FLEET, "sims_memory.json"),     # no simulation ever comes back (all channels)
-                          style=it.get("look") or c.get("look") or "glow", recipe=recipe)
+    minutes = it.get("minutes") or c.get("minutes")
+    if not minutes and (it.get("recipe") or it.get("ref_url")):
+        from sims import make as sims_make
+        recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else sims_reference(it, c, log) if it.get("ref_url") else None
+        if recipe:
+            minutes = min(10.0, max(8.0, recipe["minutes"]))
+    r = pro_make.produce(os.path.join(work, "sims"), minutes=minutes, seed=seed, shorts=2 if it.get("shorts", True) else 0,
+                         watermark=c.get("watermark") or "", memory=os.path.join(FLEET, "pro_memory.json"), log=log,
+                         res=str(it.get("res") or c.get("res") or "4k"))
     meta = r["meta"]
     if it.get("title"):
         meta["title"] = it["title"]

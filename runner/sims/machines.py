@@ -103,7 +103,7 @@ class Saw(Machine):
         s = self.s
         y = np.arange(0, 440, 3.0)
         col = np.stack([np.full(len(y), self.c[0]), y], 1)
-        self.y = float(y[s.V.at(col)[0] > 2].max()) - self.r * 0.62
+        self.y = float(y[s.V.at(col)[0] > 2].max()) - self.r - 7
         x = np.arange(-420, 420, 4.0)
         ok = x[s.V.at(np.stack([x, np.full(len(x), self.y)], 1))[0] > self.r * 0.5]
         self.x0, self.x1 = float(ok.min()), float(ok.max())
@@ -160,11 +160,17 @@ class Wreck(Machine):
         ok = s.V.at(np.stack([np.full(len(y), self.c[0]), y], 1))[0] > 2
         self.top = np.array([self.c[0], float(y[ok].min())])
         self.L = float(self.c[1] - self.top[1]) + 70 * self.k
+        self.amp = 0.82                                               # the widest swing that stays inside the walls
+        while self.amp > 0.2:
+            q = np.linspace(-self.amp, self.amp, 41)
+            if s.V.at(self.top + self.L * np.stack([np.sin(q), np.cos(q)], 1))[0].min() > self.r + 4:
+                break
+            self.amp -= 0.02
         self.d = Disc(self.c, self.r, kick=90)
         self.bodies = [self.d]
 
     def at(self, t):
-        a = 0.82 * math.sin(self.w * t)
+        a = self.amp * math.sin(self.w * t)
         return self.top + self.L * np.array([math.sin(a), math.cos(a)])
 
     def update(self, dt, hits):
