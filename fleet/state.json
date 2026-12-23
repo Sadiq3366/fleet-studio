@@ -5237,12 +5237,13 @@
      {
       "kind": "fact",
       "at": "2026-12-23T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "These math-based visuals turn physical algorithms into relaxing soundscapes. Which pattern did you find most satisfying?\n\n# #s #a",
       "id": "1172492845531340",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "reel2",
@@ -6195,11 +6196,12 @@
      {
       "kind": "photo",
       "at": "2027-01-20T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "What happens when you slice a single digital burger into 12,796 pieces?\nFull story on our page.\n\n# #p #h",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-23T18:00:00+00:00",
-      "asset": "cbe9357c34d2-photo.jpg"
+      "error": null,
+      "retry_at": null,
+      "id": "1177208118393146",
+      "tries": 1
      },
      {
       "kind": "reel1",
