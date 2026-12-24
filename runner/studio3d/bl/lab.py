@@ -236,6 +236,48 @@ def solid(q, engine):
     return ob
 
 
+def liquid(P, d, m):
+    """particles -> one smooth surface (geometry nodes: points, volume, mesh, smooth)"""
+    me = bpy.data.meshes.new("drops")
+    me.vertices.add(len(P))
+    me.vertices.foreach_set("co", P.ravel())
+    ob = C.link_obj(bpy.data.objects.new("drops", me))
+    ob.data.materials.append(m)
+    g = bpy.data.node_groups.new("liquid", "GeometryNodeTree")
+    g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    N = {k: g.nodes.new(k) for k in ("NodeGroupInput", "GeometryNodeMeshToPoints", "GeometryNodePointsToVolume", "GeometryNodeVolumeToMesh", "GeometryNodeSetPosition",
+                                     "GeometryNodeInputPosition", "GeometryNodeBlurAttribute", "GeometryNodeSetShadeSmooth", "GeometryNodeSetMaterial", "NodeGroupOutput")}
+
+    def put(n, name, v):
+        for q in N[n].inputs:
+            if q.name == name and q.enabled:
+                try:
+                    q.default_value = v
+                    return
+                except (TypeError, ValueError):
+                    pass
+    put("GeometryNodeMeshToPoints", "Radius", d * 1.05)
+    for n in ("GeometryNodePointsToVolume", "GeometryNodeVolumeToMesh"):
+        C.sa(N[n], "resolution_mode", "VOXEL_SIZE")
+        put(n, "Resolution Mode", "Size")
+        put(n, "Voxel Size", d * .5)
+    put("GeometryNodePointsToVolume", "Radius", d * 1.05)
+    put("GeometryNodeVolumeToMesh", "Threshold", .1)
+    N["GeometryNodeBlurAttribute"].data_type = "FLOAT_VECTOR"
+    put("GeometryNodeBlurAttribute", "Iterations", 7)
+    put("GeometryNodeSetMaterial", "Material", m)
+    chain = ["NodeGroupInput", "GeometryNodeMeshToPoints", "GeometryNodePointsToVolume", "GeometryNodeVolumeToMesh", "GeometryNodeSetPosition", "GeometryNodeSetShadeSmooth",
+             "GeometryNodeSetMaterial", "NodeGroupOutput"]
+    for a, b in zip(chain, chain[1:]):
+        g.links.new(N[a].outputs[0], N[b].inputs[0])
+    B = N["GeometryNodeBlurAttribute"]
+    g.links.new(N["GeometryNodeInputPosition"].outputs[0], next(q for q in B.inputs if q.name == "Value" and q.enabled))
+    g.links.new(next(q for q in B.outputs if q.enabled), N["GeometryNodeSetPosition"].inputs["Position"])
+    ob.modifiers.new("liquid", "NODES").node_group = g
+    return ob
+
+
 class Lab:
     def __init__(self, job):
         with open(job["scene"], encoding="utf-8") as f:
@@ -299,6 +341,9 @@ class Lab:
             ball.parent = host
             host.instance_type = "VERTS"
             host.show_instancer_for_render = False
+        self.fluid = None
+        if "fluid" in D:
+            self.fluid = liquid(D["fluid"][0], S["fluid"]["d"], material(S["fluid"]["mat"], eng))
         self.hair = None
         if "hair" in D and len(D["hair"]):
             _, n, m, _ = D["hair"].shape
@@ -330,7 +375,7 @@ class Lab:
         M = np.array(cam.matrix_world.inverted())
         k = 1 / math.tan(cam.data.angle_x / 2)
         D, out = self.D, []
-        sets = [D[f"skin{i}"] for i, _ in self.bodies] + ([D["balls"]] if self.balls else []) + \
+        sets = [D[f"skin{i}"] for i, _ in self.bodies] + ([D["balls"]] if self.balls else []) + ([D["fluid"]] if self.fluid else []) + \
                ([D["hair"][:, :, ::2].reshape(self.frames, -1, 3)] if self.hair else [])
         move = self.move
         for f in range(self.frames):
@@ -356,7 +401,7 @@ class Lab:
 
     def update(self, f):
         D = self.D
-        for ob in [o for _, o in self.bodies] + [self.balls, self.hair] + [o for i, o in self.prims if i in self.move]:
+        for ob in [o for _, o in self.bodies] + [self.balls, self.hair, self.fluid] + [o for i, o in self.prims if i in self.move]:
             if ob:                                           # frame -1 = the empty stage
                 ob.hide_render = f < 0
                 for c in ob.children:
@@ -379,6 +424,9 @@ class Lab:
         if self.balls:
             self.balls.data.vertices.foreach_set("co", D["balls"][f].ravel())
             self.balls.data.update()
+        if self.fluid:
+            self.fluid.data.vertices.foreach_set("co", D["fluid"][f].ravel())
+            self.fluid.data.update()
         if self.hair:
             self.hair.data.attributes["position"].data.foreach_set("vector", D["hair"][f].ravel())
             self.hair.data.update_tag()

@@ -383,7 +383,7 @@ class World:
             from scipy.spatial.transform import Rotation
             q = np.roll(Rotation.from_matrix(R).as_quat(), 1)
         self.bodies.append(dict(a=a, b=b, q=q, soft=float(softness), mat=mat, sp=sp))
-        self.skins.append(self._skin(np.asarray(verts, float), P, a, sp))
+        self.skins.append(dict(self._skin(np.asarray(verts, float), P, a, sp), mat=mat))
         return len(self.bodies) - 1
 
     def _skin(self, V, P, a, sp):
@@ -398,7 +398,95 @@ class World:
         mean = P.mean(0)
         return dict(near=j + a, w=w, inv=np.linalg.inv(M), c=c - mean, off=V - c, flat=bool(np.ptp(P[:, 2]) < 1e-6))
 
+    def add_shards(self, shape, sp, pieces, pos, rot=(0, 0, 0), weight=1.0, breaks=2.2, mat="red", seed=3, centre=None):
+        """a hard, brittle body: one solid piece until something hits it faster than `breaks` m/s, then `pieces` sharp
+        pieces that move on their own. centre = where the cracks are finest (in the shape's frame).
+        Two skins: the smooth body before the break, the pieces after it. -> (body, faces of the pieces)"""
+        from scipy.spatial import ConvexHull, HalfspaceIntersection, cKDTree
+        rng = np.random.default_rng(seed)
+        b = self.add_body(shape["inside"], shape["size"], sp, 0, shape["v"], shape["n"], pos, rot, weight, .1, mat)
+        B = self.bodies[b]
+        a, z = B["a"], B["b"]
+        P = self.rest[a:z]
+        mean = (self.x[a:z] - np.asarray(pos, float)).mean(0) @ euler(*rot)
+        want = P[rng.choice(len(P), min(pieces, len(P) // 5), replace=False, p=None)]
+        if centre is not None:                               # small pieces near the hit, big ones far away
+            d = np.linalg.norm(P - (np.asarray(centre) - mean), axis=1)
+            q = np.exp(-d / (.5 * max(shape["size"]))) + .08
+            want = P[rng.choice(len(P), len(want), replace=False, p=q / q.sum())]
+        S = want + rng.normal(0, .2 * sp, want.shape)
+        while True:                                          # every piece needs a few spheres that are not in one plane
+            own = cKDTree(S).query(P)[1]
+            bad = [i for i in range(len(S)) if (own == i).sum() < 4 or np.linalg.svd(P[own == i] - P[own == i].mean(0), compute_uv=False)[2] < .3 * sp]
+            if not bad:
+                break
+            S = np.delete(S, bad[0], 0)
+        k = np.linspace(0, len(shape["v"]) - 1, min(len(shape["v"]), 420)).astype(int)
+        N, V = shape["n"][k], shape["v"][k] - mean
+        shell = np.hstack([N, -(N * V).sum(1, keepdims=True)])
+        verts, faces, own_v, n = [], [], [], 0
+        for i in range(len(S)):
+            o = np.delete(S, i, 0)
+            m = o - S[i]
+            L = np.linalg.norm(m, axis=1, keepdims=True)
+            H = np.vstack([shell, np.hstack([m / L, -((m / L) * (o + S[i]) / 2).sum(1, keepdims=True)])])
+            inner = S[i] if (H[:, :3] @ S[i] + H[:, 3]).max() < -1e-4 else P[own == i].mean(0)
+            X = HalfspaceIntersection(H, inner).intersections
+            X = X[np.unique(np.round(X, 5), axis=0, return_index=True)[1]]
+            hull = ConvexHull(X)
+            for t, e in zip(hull.simplices, hull.equations):  # own corners for every face: sharp, flat sides
+                T = X[t]
+                if np.cross(T[1] - T[0], T[2] - T[0]) @ e[:3] < 0:
+                    T = T[::-1]
+                verts.append(T)
+                faces.append((n, n + 1, n + 2))
+                own_v += [i] * 3
+                n += 3
+        self.skins[-1]["whole"] = b
+        self.skins.append(dict(shards=b, v=np.vstack(verts), own=np.array(own_v), mat=mat))
+        B.update(broken=False, breaks=breaks, own=own, count=len(S), t=None)
+        return b, faces
+
+    def _break(self, B):
+        """the solid body becomes its pieces, each with the speed it had"""
+        a, z = B["a"], B["b"]
+        self.r[a:z] *= .5 / .62                              # pieces must not overlap, or they would explode
+        P, base = self.rest[a:z].copy(), len(self.bodies)
+        order = np.argsort(B["own"], kind="stable")
+        inv = np.arange(z - a)[order]
+        for x in ("x", "v", "r", "w", "bounce", "rest"):
+            getattr(self, x)[a:z] = getattr(self, x)[a:z][inv]
+        P, own = P[inv], B["own"][inv]
+        B["parts"], B["means"] = [], np.array([P[own == i].mean(0) for i in range(B["count"])])
+        for i in range(B["count"]):
+            j = np.nonzero(own == i)[0]
+            u, v = a + j[0], a + j[-1] + 1
+            self.rest[u:v] = P[j] - B["means"][i]
+            self.body[u:v] = base + i
+            self.bodies.append(dict(a=u, b=v, q=B["q"].copy(), soft=0.0, mat=B["mat"], sp=B["sp"], piece=True))
+            B["parts"].append(base + i)
+        B["broken"], B["b"] = True, B["a"]                   # the whole body is over: an empty range
+        return inv
+
+    def _pieces(self, s):
+        B = self.bodies[s["shards"]]
+        if not B["broken"]:
+            return np.full((len(s["v"]), 3), (0, 0, -3.9))
+        out = np.empty((len(s["v"]), 3))
+        for i, k in enumerate(B["parts"]):
+            q = self.bodies[k]
+            w, x, y, z = q["q"]
+            R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                          [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+            m = s["own"] == i
+            out[m] = (s["v"][m] - B["means"][i]) @ R.T + self.x[q["a"]:q["b"]].mean(0)
+        return out
+
     def skinned(self, s):
+        if "shards" in s:
+            return self._pieces(s)
+        if "whole" in s and self.bodies[s["whole"]]["broken"]:
+            return np.full((len(s["near"]), 3), (0, 0, -3.9))
         out = np.empty((len(s["near"]), 3))
         skin(self.x, self.rest, s["near"], s["w"], s["inv"], s["c"], s["off"], s["flat"], out)
         return out
@@ -483,13 +571,21 @@ class World:
                 hv, hk, fix = np.zeros(n), np.full(n, -1, np.int64), np.zeros((n, 3))
                 _contacts(p, self.x, self.v, self.r, self.w, pairs, m, self.mu, hv, hk)
                 _solids(p, self.x, self.v, self.r, self.w, hv, hk, dt, self.K, self.A, P, R, V, W, self.B, self.F, self.bounce, fix)
+                for b in list(self.bodies):
+                    if b.get("breaks") and not b["broken"] and hv[b["a"]:b["b"]].max() > b["breaks"]:
+                        a, z = b["a"], b["b"]
+                        self.v[a:z] += .25 * (hv[a:z, None] > .5) * fix[a:z]
+                        o = self._break(b)
+                        b["t"], m = t, 0
+                        for y in (p, hv, hk, fix):
+                            y[a:z] = y[a:z][o]
                 for b in self.bodies:
-                    if b["soft"] <= 0:
+                    if b["soft"] <= 0 and b["b"] > b["a"]:
                         _match(p, self.rest, b["q"], b["a"], b["b"], 1.0)
                 self.v = (p - self.x) / dt * (1 - 0.15 * dt) + fix
                 for b in self.bodies:                       # inner friction: a jelly stops trembling
                     a, z = b["a"], b["b"]
-                    if b["soft"] <= 0:
+                    if b["soft"] <= 0 and z > a:
                         self.v[a:z] = (p[a:z] - self.x[a:z]) / dt + fix[a:z].mean(0)
                 self.x = p
                 if self.ea:
@@ -509,7 +605,7 @@ class World:
                     last[i] = t
             gone = self.x[:, 2] < -2.2                       # far below the picture: rest there
             for b in self.bodies:
-                gone[b["a"]:b["b"]] = gone[b["a"]:b["b"]].all()
+                gone[b["a"]:b["b"]] = gone[b["a"]:b["b"]].all() if b["b"] > b["a"] else False
             self.v[gone], self.w[gone] = 0, 0
             if watch and stop is None and watch(self, (f + 1) / fps):
                 stop = f + 1 + int(.5 * fps)

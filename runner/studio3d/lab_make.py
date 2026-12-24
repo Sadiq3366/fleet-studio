@@ -38,7 +38,7 @@ def play(key, k, stem):
     c = {a: (np.round(np.clip(b, -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair") or a.startswith("skin") else b) for a, b in d.items()}
     np.savez_compressed(stem + ".npz", **c)
     with open(stem + ".json", "w", encoding="utf-8") as f:
-        json.dump(dict(prims=[{a: q[a] for a in ("kind", "size", "mat", "look")} for q in w.prims], bodies=[dict(mat=b["mat"]) for b in w.bodies],
+        json.dump(dict(prims=[{a: q[a] for a in ("kind", "size", "mat", "look")} for q in w.prims], bodies=[dict(mat=b["mat"]) for b in w.skins],
                        balls=pic.get("balls"), hair=pic.get("hair"), cam=dict(height=2.35, at=(0, 0, .80)) if LS.STATIONS[key.split("|")[0]]["top"] < 1.85 else dict(height=2.75, at=(0, 0, .98))), f)
     # frames in which nothing visible moves are drawn once
     n, same = F["frames"], [0]
