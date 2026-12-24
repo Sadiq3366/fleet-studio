@@ -185,7 +185,7 @@ def finish(work, log=print):
         A.append(y / (np.sqrt(np.mean(y ** 2)) * 9 + np.abs(y).max() * .4 + 1e-6))
     wav = os.path.join(work, "a.wav")
     lufs = notes.master(ffmpeg(), np.vstack(A), wav)
-    mux(silent, wav, os.path.join(work, "video.mp4"))
+    lufs = LM.join(silent, wav, os.path.join(work, "video.mp4"))
     rng = random.Random(P["seed"] + 5)
     star, t, ch = P["scenes"][P["star"]], 0.0, []
     for s in P["scenes"]:

@@ -1,0 +1,52 @@
+name: 3D lab sound repair
+# test branch only: corrects the loudness of the finished test video, draws nothing and uploads nothing to YouTube
+on:
+  push:
+    branches: [lab3d-test]
+    paths: [".github/workflows/lab3d-sound.yml"]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  sound:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RUN: "51552265445"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg + libraries
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q numpy scipy opencv-python-headless pillow numba
+      - name: Get the finished video and its plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$RUN" -n "lab3d-$RUN" -D got
+          gh run download "$RUN" -n plan3d -D plan
+          find got plan -maxdepth 3 | head -80
+      - name: Correct the loudness and check again
+        run: |
+          mkdir -p out3d
+          mv "$(find got -name video.mp4 | head -1)" old.mp4
+          cp "$(find got plan -name lab_plan.json | head -1)" out3d/
+          cp "$(find got plan -name thumbnail.jpg | head -1)" out3d/
+          cp "$(find got plan -name meta.json | head -1)" out3d/
+          cd runner/studio3d
+          PYTHONPATH="..:../sims:." python -c "import lab_make as L; print(L.join('../../old.mp4', '../../old.mp4', '../../out3d/video.mp4'))"
+          cd ../..
+          python runner/studio3d/lab_check.py out3d
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab3d-final
+          compression-level: 0
+          path: |
+            out3d/video.mp4
+            out3d/thumbnail.jpg
+            out3d/meta.json
+            out3d/check/report.json
+          retention-days: 3

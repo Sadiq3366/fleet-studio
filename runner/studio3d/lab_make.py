@@ -88,6 +88,25 @@ def _click(kind, v, rng):
     return y * min(1.0, v / 5) ** .8
 
 
+def join(video, sound_file, out, target=-14.0):
+    """picture + sound; the gain is corrected until the FINISHED file (after AAC) measures -14 LUFS"""
+    import subprocess
+    from sims import notes
+    from sims.make import ffmpeg
+    gain, limit = 0.0, .84
+    for _ in range(6):
+        subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", video, "-i", sound_file, "-map", "0:v:0", "-map", "1:a:0",
+                        "-af", f"volume={gain:.2f}dB,alimiter=limit={limit}:attack=1:release=60:level=disabled", "-c:v", "copy", "-c:a", "aac",
+                        "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out], check=True)
+        i, tp = notes.loudness(ffmpeg(), out)
+        if abs(i - target) < .2 and tp <= -.9:
+            break
+        gain += target - i
+        if tp > -.9:
+            limit *= 10 ** ((-1.2 - tp) / 20)
+    return i, tp
+
+
 def sound(R, fps, seed):
     rng = np.random.default_rng(seed)
     total = sum(r["frames"] for r in R) / fps
@@ -226,7 +245,7 @@ def make(key, out, name, res="1080p", samples=16, fps=30, engine="EEVEE", rounds
     wav = os.path.join(work, "a.wav")
     lufs = notes.master(ffmpeg(), sound(R, fps, LS.mix(key)), wav)
     final = os.path.join(out, name + ".mp4")
-    mux(silent, wav, final)
+    lufs = join(silent, wav, final)
     cv2.imwrite(os.path.join(out, name + "_rounds.jpg"), np.vstack([np.hstack(thumbs[j:j + 3]) for j in range(0, len(thumbs), 3)]))
     if rounds is None:
         import lab_thumb
