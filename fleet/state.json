@@ -5249,17 +5249,18 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      },
      {
       "kind": "reel2",
       "at": "2026-12-24T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "623 dominoes falling in perfect harmony. Turn the sound on and relax.\n\n# #s #a",
       "id": "1828226084898849",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "question",
