@@ -81,7 +81,7 @@ def plan(work, minutes, seed, res, fps, ideas, memory, keys=None, machines=20, l
     if memory and os.path.isfile(memory):
         with open(memory, encoding="utf-8") as f:
             used = set(json.load(f))
-    keys = keys or choose(ideas, used, rng, int(minutes * 60 / 13) + 3)
+    keys = (keys or [])[:int(minutes * 60 / 9) + 2] or choose(ideas, used, rng, int(minutes * 60 / 13) + 3)
     S, total, todo = [], 0.0, []
     for i, k in enumerate(keys):
         todo += [(k, i, j, x, work) for j, x in enumerate(LS.levels(k)[0])]
@@ -112,7 +112,7 @@ def plan(work, minutes, seed, res, fps, ideas, memory, keys=None, machines=20, l
         else:
             q.append([si, j, a, b])
         load += c
-    star = max(S, key=lambda s: ("|hairs" in s["key"] or "|softness" in s["key"] or "|balls|number" in s["key"], rng.random()))
+    star = max(S, key=lambda s: ("|hairs" in s["key"] or "|softness" in s["key"] or "|balls|number" in s["key"], s is S[0], rng.random()))
     P = dict(seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
     with open(os.path.join(work, "lab_plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f)

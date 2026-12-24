@@ -33,7 +33,7 @@ def points(D):
 def moments(S, ztext):
     """the best moment of every panel: in view, below the words, already touching something, and the three pictures
     as different as possible, with the middle one really in between"""
-    C = []
+    C, fits = [], True
     for s in S:
         z0, q = s[0, :, 2].mean(), []
         for f in range(10, len(s), 2):
@@ -43,6 +43,7 @@ def moments(S, ztext):
             if ok.mean() > .45 and (p[:, 2] > ztext).mean() < .04 and p[:, 2].mean() > fall + .22:
                 v = p[ok]
                 q.append((f, v[:, 2].mean() * 1.4, v[:, 0].std() * 1.5, v[:, 2].std() * 2.2, ok.mean() * .5))
+        fits &= bool(q)
         C.append(np.array(q[::max(1, len(q) // 28)] if q else [(min(len(s) - 1, 30), 0, 0, 0, 0)]))
     A, B, D = (c[:, 1:] for c in C)
     ab = np.linalg.norm(A[:, None] - B[None], axis=2)
@@ -55,7 +56,7 @@ def moments(S, ztext):
     za, zb, zd = A[:, 0], B[:, 0], D[:, 0]                   # the middle picture shows the way from one to the other
     q = q - 2.0 * np.abs(zb[None, :, None] - (za[:, None, None] + zd[None, None]) / 2)
     i, j, k = np.unravel_index(int(q.argmax()), q.shape)
-    return [int(C[0][i, 0]), int(C[1][j, 0]), int(C[2][k, 0])]
+    return [int(C[0][i, 0]), int(C[1][j, 0]), int(C[2][k, 0])], fits
 
 
 def short(txt):
@@ -113,9 +114,13 @@ def make(key, work, out, samples=64):
     P = np.vstack([s[len(s) // 4:].reshape(-1, 3) for s in S])
     P = P[(P[:, 2] > -.1) & (P[:, 2] < 1.6)]
     half = float(np.clip(np.percentile(np.abs(P[:, 0]), 90) + .16, .68, .82)) if len(P) else .75
-    height = 2 * half * PH / PW
-    at = (0, 0, -.36 + height / 2)
-    F = moments(S, at[2] + .26 * height)
+    for _ in range(5):                                       # step back until every panel has a moment below the words
+        height = 2 * half * PH / PW
+        at = (0, 0, -.36 + height / 2)
+        F, fits = moments(S, at[2] + .26 * height)
+        if fits:
+            break
+        half *= 1.09
     panels = []
     for j, i in enumerate(pick):
         with open(os.path.join(work, f"r{i}.json"), encoding="utf-8") as h:
@@ -164,7 +169,7 @@ def sketch(key, work, out):
     ks = LS.levels(key)[0]
     pick = [1, 2, 3] if key.endswith("|hairs") else [0, len(ks) // 2, len(ks) - 1]
     S = [points(np.load(os.path.join(work, f"r{i}.npz"))) for i in pick]
-    F, im = moments(S, 1.3), np.zeros((300, 540, 3), np.uint8)
+    (F, _), im = moments(S, 1.3), np.zeros((300, 540, 3), np.uint8)
     for j in range(3):
         for x, _, z in S[j][F[j]]:
             if abs(x) < .8:

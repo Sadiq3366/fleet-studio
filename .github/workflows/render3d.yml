@@ -123,14 +123,26 @@ jobs:
           else
             python runner/fleet.py finish3d --item "$ITEM"
           fi
+      - name: Check the lab video and make a small preview
+        if: inputs.style == 'lab'
+        run: python runner/studio3d/lab_check.py out3d
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.style == 'lab'
+        with:
+          name: check-${{ github.run_id }}
+          path: |
+            out3d/check
+            out3d/thumbnail.jpg
+            out3d/meta.json
+          retention-days: 3
       - name: Keep the files of this run
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: videos-${{ github.run_id }}
+          name: ${{ inputs.style == 'lab' && 'lab3d' || 'videos' }}-${{ github.run_id }}
           path: |
             out3d/*.mp4
             out3d/thumbnail.*
             out3d/meta.json
           if-no-files-found: ignore
-          retention-days: 1
+          retention-days: ${{ inputs.style == 'lab' && 3 || 1 }}
