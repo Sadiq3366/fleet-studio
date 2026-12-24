@@ -12,3 +12,4 @@ rembg
 opencv-python-headless
 numpy
 scipy
+numba

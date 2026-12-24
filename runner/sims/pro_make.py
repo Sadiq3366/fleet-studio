@@ -43,6 +43,9 @@ def pool(n):
 
 
 def build(key, seed, seconds, lead, speed=1.0):
+    if key.startswith("idea|"):
+        import lab
+        return lab.SCENES[int(key.split("|")[1])](seed, seconds, lead)
     if key in pro.SCENES:
         return pro.SCENES[key](seed, seconds, lead)
     return upgrade.Upgraded(key, seed, seconds, lead, speed)
