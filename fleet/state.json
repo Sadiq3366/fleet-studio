@@ -5249,7 +5249,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 4
+      "ctries": 5
      },
      {
       "kind": "reel2",
@@ -6213,11 +6213,12 @@
      {
       "kind": "reel1",
       "at": "2027-01-21T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "16,384 balls dropped from a single point, where every bounce plays a note.\n\n# #p #h",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-24T18:00:00+00:00",
-      "asset": "cbe9357c34d2-reel1.mp4"
+      "error": null,
+      "retry_at": null,
+      "id": "1923555688999538",
+      "tries": 1
      },
      {
       "kind": "fact",
