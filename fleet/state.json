@@ -57,9 +57,8 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-02-01T10:23:00+00:00",
+   "last_slot": "2027-02-04T10:23:00+00:00",
    "slots": [
-    "2026-11-23T10:23:00+00:00",
     "2026-11-26T10:23:00+00:00",
     "2026-11-29T10:23:00+00:00",
     "2026-12-02T10:23:00+00:00",
@@ -83,7 +82,8 @@
     "2027-01-24T10:23:00+00:00",
     "2027-01-27T10:23:00+00:00",
     "2027-01-29T10:23:00+00:00",
-    "2027-02-01T10:23:00+00:00"
+    "2027-02-01T10:23:00+00:00",
+    "2027-02-04T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -6762,6 +6762,73 @@
     "  Reel 2: Fri 29 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 09d8e4837478-question.jpg in release 'fb-media' for the retry",
     "  question post: Sat 30 Jan 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "75a76fa7b889": {
+   "status": "done",
+   "run": "51500493487",
+   "started": "2026-12-24T03:29:04+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "7TRlK1otueU",
+     "publish": "2027-02-04T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "8OmNvIC5eY8",
+     "publish": "2027-02-05T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "PJP6ygDugws",
+     "publish": "2027-02-06T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-24T04:32:19+00:00",
+   "title": "POR QUÉ TU SILENCIO AFECTA AL NARCISISTA Y LE HACE NOTAR TU AUSENCIA | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 200/274 (pexels calls 180, match score 0.383)",
+    "  clips 225/274 (pexels calls 180, match score 0.347)",
+    "  clips 250/274 (pexels calls 180, match score 0.326)",
+    "  average match score 0.383",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (31.5 min)",
+    "  main: 274 scenes, 31.5 min, 4 at a time (superfast)",
+    "  main: 40/274 scenes ready",
+    "  main: 80/274 scenes ready",
+    "  main: 120/274 scenes ready",
+    "  main: 160/274 scenes ready",
+    "  main: 200/274 scenes ready",
+    "  main: 240/274 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 9 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1173 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 71%",
+    "  upload 81%",
+    "  upload 91%",
+    "  uploaded https://youtu.be/7TRlK1otueU (public at 2027-02-04 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (27 MB)",
+    "  upload 61%",
+    "  uploaded https://youtu.be/8OmNvIC5eY8 (public at 2027-02-05 10:23 UTC)",
+    "  uploading short_2.mp4 (13 MB)",
+    "  uploaded https://youtu.be/PJP6ygDugws (public at 2027-02-06 10:23 UTC)"
    ]
   }
  }
