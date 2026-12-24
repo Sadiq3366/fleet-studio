@@ -50,7 +50,7 @@ def ring(R, r, n=72):
 
     def inside(P, d):
         return np.hypot(np.hypot(P[:, 0], P[:, 1]) - R, P[:, 2]) <= r - d + 1e-9
-    return dict(v=C + r * N, f=F, n=N, inside=inside, size=(R + r, R + r, r))
+    return dict(v=C + r * N, f=F, n=N, inside=inside, size=(R + r, R + r, r), local=1.7 * r)
 
 
 def block(hx, hy, hz, rd=0.04, n=14):

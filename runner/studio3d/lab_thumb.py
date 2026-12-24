@@ -18,6 +18,7 @@ for p in (HERE, os.path.dirname(HERE)):
 import cv2  # noqa: E402
 
 import lab_scenes as LS  # noqa: E402
+import lab_hero  # noqa: E402,F401  (adds the strong scenes)
 
 PW, PH = 852, 1440                                           # one panel; the picture is 3 x this, saved as 1280x720
 
@@ -26,8 +27,8 @@ def points(D):
     """everything that moves by physics: frames x points x 3"""
     n = len(D["pos"])
     k8 = lambda a: a.astype(np.float32) / 8000 if a.dtype == np.int16 else a                                       # noqa: E731
-    return np.concatenate([k8(D[k]).reshape(n, -1, 3)[:, ::(8 if k == "hair" else 3 if k.startswith("skin") else 1)] for k in D.files
-                           if k in ("balls", "hair") or k.startswith("skin")], 1)
+    return np.concatenate([k8(D[k]).reshape(n, -1, 3)[:, ::(8 if k in ("hair", "fluid") else 3 if k.startswith("skin") else 1)] for k in D.files
+                           if k in ("balls", "hair", "fluid") or k.startswith("skin")], 1)
 
 
 def moments(S, ztext):
@@ -63,6 +64,8 @@ def short(txt):
     """'Softness 50%' -> 'SOFT 50%', '10,000 Brushes' -> '10,000': readable on a phone"""
     if txt.startswith("Softness"):
         return "SOFT " + txt.split()[1]
+    if txt.startswith("Thickness"):
+        return "THICK " + txt.split()[1]
     if txt.startswith("Gravity"):
         return txt.split(": ")[1].upper()
     m = re.match(r"^([\d,]+) (Brushes|Balls|Cubes|Soft Balls)$", txt)
@@ -107,7 +110,7 @@ def make(key, work, out, samples=64):
     work = os.path.abspath(work)
     ks, lab = LS.levels(key)
     pick = [0, len(ks) // 2, len(ks) - 1]
-    if key.endswith("|hairs"):                               # ten hairs are hardly seen: start with some
+    if key.endswith("|hairs") or key == "hair_ring":                               # ten hairs are hardly seen: start with some
         pick = [1, 2, 3]
     D = [np.load(os.path.join(work, f"r{i}.npz"), allow_pickle=False) for i in pick]
     S = [points(d) for d in D]

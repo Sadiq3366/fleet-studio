@@ -421,7 +421,7 @@ class World:
             if not bad:
                 break
             S = np.delete(S, bad[0], 0)
-        k = np.linspace(0, len(shape["v"]) - 1, min(len(shape["v"]), 420)).astype(int)
+        k = np.linspace(0, len(shape["v"]) - 1, min(len(shape["v"]), 1500 if shape.get("local") else 420)).astype(int)
         N, V = shape["n"][k], shape["v"][k] - mean
         shell = np.hstack([N, -(N * V).sum(1, keepdims=True)])
         verts, faces, own_v, n = [], [], [], 0
@@ -429,8 +429,17 @@ class World:
             o = np.delete(S, i, 0)
             m = o - S[i]
             L = np.linalg.norm(m, axis=1, keepdims=True)
-            H = np.vstack([shell, np.hstack([m / L, -((m / L) * (o + S[i]) / 2).sum(1, keepdims=True)])])
-            inner = S[i] if (H[:, :3] @ S[i] + H[:, 3]).max() < -1e-4 else P[own == i].mean(0)
+            near = shell
+            if shape.get("local"):                           # a ring is not convex: only the skin close to this piece counts
+                k = np.nonzero(np.linalg.norm(V - S[i], axis=1) < shape["local"])[0]
+                own_c = P[own == i].mean(0)
+                near = shell[k][(N[k] @ own_c + shell[k, 3]) < -.15 * sp]
+            H = np.vstack([near, np.hstack([m / L, -((m / L) * (o + S[i]) / 2).sum(1, keepdims=True)])])
+            inner = S[i]
+            if (H[:, :3] @ S[i] + H[:, 3]).max() > -1e-3:    # the point that is deepest inside
+                from scipy.optimize import linprog
+                q = linprog([0, 0, 0, -1], A_ub=np.hstack([H[:, :3], np.ones((len(H), 1))]), b_ub=-H[:, 3], bounds=[(-3, 3)] * 3 + [(None, None)])
+                inner = q.x[:3]
             X = HalfspaceIntersection(H, inner).intersections
             X = X[np.unique(np.round(X, 5), axis=0, return_index=True)[1]]
             hull = ConvexHull(X)

@@ -184,6 +184,8 @@ def make(key, out, name, res="1080p", samples=16, fps=30, engine="EEVEE", rounds
     out = os.path.abspath(out)
     W, H = RES[res]
     work = os.path.join(out, "_work_" + name)
+    import shutil
+    shutil.rmtree(work, ignore_errors=True)                  # parts of an older drawing must never be mixed in
     os.makedirs(work, exist_ok=True)
     ks, lab = LS.levels(key)
     ks = ks if rounds is None else [ks[i] for i in rounds]

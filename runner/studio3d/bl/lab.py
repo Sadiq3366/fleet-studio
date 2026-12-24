@@ -162,6 +162,25 @@ def material(name, engine):
             nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs[0])
             C.sa(m, "surface_render_method", "BLENDED")
             C.sa(m, "use_transparency_overlap", True)
+    elif name.startswith("jelly:"):                          # clear and coloured: light goes through, the edges are deeper
+        c = PAINT[name[6:]]
+        m = C.mat(name, c, 0, .05, 1.0)
+        nt = m.node_tree
+        tr, gl, mx, fr = (nt.nodes.new(k) for k in ("ShaderNodeBsdfTransparent", "ShaderNodeBsdfPrincipled", "ShaderNodeMixShader", "ShaderNodeLayerWeight"))
+        t = [x ** .30 for x in c]
+        tr.inputs[0].default_value = (*[min(1, .25 + .75 * x / max(t)) for x in t], 1)
+        gl.inputs["Base Color"].default_value = (*[min(1, x * 1.6 + .02) for x in c], 1)
+        gl.inputs["Roughness"].default_value = .06
+        fr.inputs[0].default_value = .35
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .22, .92
+        nt.links.new(fr.outputs["Facing"], mr.inputs["Value"])
+        nt.links.new(mr.outputs[0], mx.inputs[0])
+        nt.links.new(tr.outputs[0], mx.inputs[1])
+        nt.links.new(gl.outputs[0], mx.inputs[2])
+        nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs[0])
+        C.sa(m, "surface_render_method", "BLENDED")
+        C.sa(m, "use_transparency_overlap", True)
     elif name.startswith("metal:"):                          # coloured mirror balls
         m = C.mat(name, PAINT[name[6:]], 1, .12)
     elif name.startswith("hair:"):
@@ -380,16 +399,19 @@ class Lab:
         move = self.move
         for f in range(self.frames):
             P = [s[f] for s in sets]
+            loose = sum(len(q) for q in P)                   # points of things; after them the corners of moving shapes
             for i in move:
                 b = self.reach[i]
                 P.append(D["pos"][f][i] + np.array([[x, y, z] for x in (-b, b) for y in (-b, b) for z in (-b, b)]))
             P = np.vstack(P).astype(float)
+            shape = np.tile(np.arange(len(P)) >= loose, 3)
             t = np.clip(P[:, 2:3], 0, None)
             P = np.vstack([P, np.hstack([P[:, :2] + t * (.75, .65), 0 * t]), np.hstack([P[:, :2] - t * (0, .3), 0 * t])])
             C4 = P @ M[:3, :3].T + M[:3, 3]
             u = .5 + .5 * k * C4[:, 0] / -C4[:, 2]
             v = .5 + .5 * k * C4[:, 1] / -C4[:, 2] * W / H
-            ok = (u > -.05) & (u < 1.05) & (v > -.05) & (v < 1.05)
+            m = np.where(shape, 1.5, .05)                    # a rod that leaves the picture must be drawn up to the edge
+            ok = (u > -m) & (u < 1 + m) & (v > -m) & (v < 1 + m)
             if not ok.any():
                 out.append([.45, .55, .0, .1])
                 continue

@@ -25,6 +25,7 @@ for p in (HERE, os.path.dirname(HERE)):
 import cv2  # noqa: E402
 
 import lab_make as LM  # noqa: E402
+import lab_hero as LH  # noqa: E402
 import lab_scenes as LS  # noqa: E402
 
 THING = dict(soft="Soft Ball", sheet="Soft Sheet", hairy="Brush Ball", balls="Balls", cubes="Cubes")
@@ -59,6 +60,8 @@ def choose(ideas, used, rng, n):
 
 
 def name(key):
+    if key in LH.SCENES:
+        return LH.NAMES[key]
     s, t, v = key.split("|")
     return f"{THING[t]} vs {LS.STATIONS[s]['words']}"
 
@@ -98,7 +101,8 @@ def plan(work, minutes, seed, res, fps, ideas, memory, keys=None, machines=20, l
         S.append(dict(key=k, id=i, name=name(k), labels=[LS.words(LS.levels(k)[1], x) for x in LS.levels(k)[0]], rounds=rounds, seconds=sec))
         total += sec
     # chunks of about the same work, cut inside a round when it is long
-    parts = [(COST[s["key"].split("|")[1]] * len(set(r["same"][a:a + 40])), si, j, a, min(r["frames"], a + 40))
+    cost = lambda k: COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") else 2.0 if k == "hair_ring" else 1.3                    # noqa: E731
+    parts = [(cost(s["key"]) * len(set(r["same"][a:a + 40])), si, j, a, min(r["frames"], a + 40))
              for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], 40)]
     n = min(240, max(1, machines * (3 if res == "4k" else 2)))
     lim, chunks, load = sum(p[0] for p in parts) / n, [[]], 0.0
@@ -112,7 +116,7 @@ def plan(work, minutes, seed, res, fps, ideas, memory, keys=None, machines=20, l
         else:
             q.append([si, j, a, b])
         load += c
-    star = max(S, key=lambda s: ("|hairs" in s["key"] or "|softness" in s["key"] or "|balls|number" in s["key"], s is S[0], rng.random()))
+    star = S[0] if S[0]["key"] in LH.SCENES else max(S, key=lambda s: ("|hairs" in s["key"] or "|softness" in s["key"] or "|balls|number" in s["key"], s is S[0], rng.random()))
     P = dict(seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
     with open(os.path.join(work, "lab_plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f)
