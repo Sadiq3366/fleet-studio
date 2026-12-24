@@ -6830,6 +6830,73 @@
     "  uploading short_2.mp4 (13 MB)",
     "  uploaded https://youtu.be/PJP6ygDugws (public at 2027-02-06 10:23 UTC)"
    ]
+  },
+  "d811d096ad51": {
+   "status": "done",
+   "run": "51501989152",
+   "started": "2026-12-24T04:35:03+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "BTa2JJeZLRE",
+     "publish": "2027-02-04T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "dUIhDTH-KiE",
+     "publish": "2027-02-05T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "aKVkBBqHyfU",
+     "publish": "2027-02-06T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-24T05:42:34+00:00",
+   "title": "EL NARCISISTA COMIENZA A PERDER EL CONTROL CUANDO DEJAS DE ESTAR PARA ÉL | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 250/279 (pexels calls 180, match score 0.303)",
+    "  clips 275/279 (pexels calls 180, match score 0.272)",
+    "  average match score 0.361",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (31.3 min)",
+    "  main: 279 scenes, 31.3 min, 4 at a time (superfast)",
+    "  main: 40/279 scenes ready",
+    "  main: 80/279 scenes ready",
+    "  main: 120/279 scenes ready",
+    "  main: 160/279 scenes ready",
+    "  main: 200/279 scenes ready",
+    "  main: 240/279 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 11 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 11 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 0.8 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1234 MB)",
+    "  upload 1%",
+    "  upload 12%",
+    "  upload 23%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 53%",
+    "  upload 63%",
+    "  upload 73%",
+    "  upload 84%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/BTa2JJeZLRE (public at 2027-02-04 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (19 MB)",
+    "  upload 87%",
+    "  uploaded https://youtu.be/dUIhDTH-KiE (public at 2027-02-05 10:23 UTC)",
+    "  uploading short_2.mp4 (25 MB)",
+    "  upload 67%",
+    "  uploaded https://youtu.be/aKVkBBqHyfU (public at 2027-02-06 10:23 UTC)"
+   ]
   }
  }
 }
