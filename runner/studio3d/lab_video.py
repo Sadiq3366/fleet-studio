@@ -88,12 +88,12 @@ def design(minutes, rng, mem, recipe):
     return fmt, look, [dict(kind=k, rounds=0, slow=slow, hue=None) for k in LX.kinds_of(fmt, n, rng)]
 
 
-def dress(key, slot, look, before, rng, walls=None):
+def dress(key, slot, look, before, rng, walls=None, place=0):
     """colour, studio, rounds, slow motion. Never the colour of the scene before, never the main colour of the reference scene"""
     away = lambda c: slot.get("hue") is None or min(abs(LX.HUE[c] - slot["hue"]), 360 - abs(LX.HUE[c] - slot["hue"])) > 40        # noqa: E731
     if look == "every scene":
-        look = rng.choice([x for x in LX.LOOKS if x not in walls[-4:]])
-        walls.append(look)
+        look = rng.choice([x for x in LX.LOOKS if x not in [walls.get(place + i) for i in (-3, -2, -1, 1, 2, 3)]])
+        walls[place] = look
     c = rng.choice([x for x in LX.COLOURS if x not in before[-2:] and away(x) and x not in LX.CLASH.get(look, [])] or [x for x in LX.COLOURS if x not in LX.CLASH.get(look, [])])
     before.append(c)
     return f"{key}@{c},{look}" + (f",r{slot['rounds']}" if slot["rounds"] else "") + f",x{slot['slow']:.2f}"
@@ -127,7 +127,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         fmt, look, slots = "mix", "beige", [dict(key=k) for k in keys]
     else:
         fmt, look, slots = design(minutes, rng, mem, recipe)
-    used, taken, colours, walls, idn, good = set(mem["used"]), set(), [], [], 0, {}
+    used, taken, colours, walls, idn, good = set(mem["used"]), set(), [], {}, 0, {}
     log(f"== format {fmt}, studio {look}, {len(slots)} places: {[q.get('kind') or q['key'] for q in slots]}")
     for attempt in range(5):
         with ProcessPoolExecutor(max(1, os.cpu_count() or 4)) as ex:     # new helpers every time: a crashed one stops only this try
@@ -146,7 +146,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                         continue
                     used.add(key)
                     taken |= set(key.split("/")[0].split("+"))
-                    key = dress(key, q, look, colours, rng, walls)
+                    key = dress(key, q, look, colours, rng, walls, p)
                 todo.append((p, idn, key))
                 idn += 1
             jobs = {(i, j): ex.submit(_play, (k, i, j, x, work)) for _, i, k in todo for j, x in enumerate(LS.levels(k)[0])}

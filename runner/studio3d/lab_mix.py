@@ -68,10 +68,18 @@ def is_mix(key):
     return key.count("/") == 2
 
 
+# where the jelly stays until the steel ball lands on it (all 64 machines tried)
+MEET = ["disc", "cross", "pegs", "rollers", "globe", "launcher", "belt", "shaker", "domeclimb", "stilts", "catapult", "twofunnels", "arch", "vortex"]
+
+
+def fits(m, s):
+    return m in MEET if s == "weight" else s != "station" or "+" not in m and bool(LS.STATIONS[m]["knob"])
+
+
 def ideas():
     """every idea of the library"""
-    out = [f"{m}/{c}/{s}" for m, q in LS.STATIONS.items() for c, v in SET.items() for s in v if s != "station" or q["knob"]]
-    return out + [f"{a}+{b}/{c}/{s}" for a in UP for b in LOW for c, v in SET.items() for s in v if s != "station"]
+    out = [f"{m}/{c}/{s}" for m, q in LS.STATIONS.items() for c, v in SET.items() for s in v if fits(m, s)]
+    return out + [f"{a}+{b}/{c}/{s}" for a in UP for b in LOW for c, v in SET.items() for s in v if fits(a + "+" + b, s)]
 
 
 def levels(key):
@@ -211,7 +219,7 @@ def play(key, k, stem):
     w, F, faces, pic, T, cam = build(key, k)
     if F is None:
         F = w.run(T, watch=LS.calm)
-    return LH.pack(w, F, faces, pic, stem, cam, look, slow)
+    return dict(LH.pack(w, F, faces, pic, stem, cam, look, slow), weight=split(key)[2] == "weight")
 
 
 def spikes(D):
@@ -231,6 +239,15 @@ def spikes(D):
     return worst
 
 
+def meets(D):
+    """steel ball on jelly: for how many pictures do they touch, in view?"""
+    x, b = D["skin0"].astype(np.float32) / 8000, D["skin1"].astype(np.float32) / 8000
+    c = b.mean(1)
+    r = np.linalg.norm(b[0] - c[0], axis=1).max()
+    d = np.linalg.norm(x - c[:, None], axis=2)
+    return int((((d < r * 1.12).sum(1) >= 3) & (np.abs(c[:, 0]) < 1.2) & (c[:, 2] > .1)).sum())
+
+
 def judge(R, stems):
     """is it worth watching? every round is in view, something is touched, and the rounds end in different ways.
     -> (reason or "", how different the rounds are)"""
@@ -239,6 +256,8 @@ def judge(R, stems):
         with np.load(stem + ".npz", allow_pickle=False) as D:
             if spikes(D) >= 12:
                 return "the skin is pulled into spikes", 0
+            if r.get("weight") and meets(D) < 15:
+                return "the steel ball misses the jelly", 0
             q = [D[a].reshape(r["frames"], -1, 3)[:, ::7].astype(np.float32) / 8000 for a in D.files if a in ("balls", "hair", "fluid") or a.startswith("skin")]
         x = np.concatenate(q, 1)
         away = x[..., 2] < -3.5                              # pieces before the break, the whole after it
@@ -322,8 +341,8 @@ def pick(kind, used, taken, prev, rng):
         if prev and prev.split("/", 1)[1] == cs and len(KIND[kind]) > 1:
             continue
         c, s = cs.split("/")
-        M_ = [m for m, q in LS.STATIONS.items() if s != "station" or q["knob"]]
-        if s != "station":
+        M_ = [m for m in LS.STATIONS if fits(m, s)]
+        if s not in ("station", "weight"):
             M_ += [f"{a}+{b}" for a in UP for b in LOW if rng.random() < .3]
         C += [f"{m}/{cs}" for m in M_ if f"{m}/{cs}" not in used and not set(m.split("+")) & taken]
     if not C:
