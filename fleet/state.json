@@ -88,7 +88,7 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-18T11:28:00+00:00",
+   "last_slot": "2027-01-21T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
@@ -100,7 +100,8 @@
     "2027-01-09T11:28:00+00:00",
     "2027-01-12T11:28:00+00:00",
     "2027-01-15T11:28:00+00:00",
-    "2027-01-18T11:28:00+00:00"
+    "2027-01-18T11:28:00+00:00",
+    "2027-01-21T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-22",
@@ -7409,6 +7410,63 @@
     "  Reel 2: Mon 22 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 986b52a84ec9-question.jpg in release 'fb-media' for the retry",
     "  question post: Tue 23 Feb 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "d3c8d468cfae": {
+   "status": "waiting",
+   "run": "51806644608",
+   "started": "2026-12-25T15:27:15+00:00",
+   "error": "<HttpError 400 when requesting None returned \"The user has exceeded the number of videos they may upload.\". Details: \"[{'message': 'The user has exceeded the number of videos they may upload.', 'domain': 'youtube.video', 'reason': 'uploadLimitExceeded'}]\">",
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Y2Bc4gKttNI",
+     "publish": "2027-01-21T11:28:00+00:00"
+    }
+   ],
+   "finished": "2026-12-25T16:13:41+00:00",
+   "retry_at": "2026-12-26T16:13:41+00:00",
+   "log": [
+    "18  30.1 s  w|swingfunnel+lift|float|number  -> 68%",
+    "19  34.4 s  w|cage+blinds|bricks|speed  -> 94%",
+    "19 scenes, 8.9 min",
+    "== rendering 19 scenes, 2 at a time",
+    "  w|clapper+jaws|balls|number: 24.58 s, 0% -> 46%, ok (render 259 s)",
+    "  w|wave+pistons|jelly|softness: 34.5 s, 0% -> 100%, ok (render 431 s)",
+    "  w|clapper+steps|sand|grip: 31.88 s, 0% -> 1%, ok (render 297 s)",
+    "  w|jumpspikes+twowheels|rings|speed: 29.97 s, 0% -> 46%, ok (render 259 s)",
+    "  w|gate+snake|balls|gravity: 28.6 s, 0% -> 34%, ok (render 225 s)",
+    "  w|pendulum+doublecage|glass|number: 16.22 s, 0% -> 100%, ok (render 129 s)",
+    "  w|cubes+biggear|jelly|speed: 26.75 s, 0% -> 100%, ok (render 228 s)",
+    "  w|catapult+snake|noodles|length: 25.43 s, 0% -> 63%, ok (render 303 s)",
+    "  w|twodrums+seesaw|water|thickness: 30.68 s, 0% -> 100%, ok (render 383 s)",
+    "  w|spiral+doublecage|noodles|speed: 24.18 s, 0% -> 72%, ok (render 194 s)",
+    "  w|sweeper+pegs|all|material: 33.82 s, 0% -> 100%, ok (render 300 s)",
+    "  w|biggear+triangle|bricks|size: 28.2 s, 0% -> 40%, ok (render 231 s)",
+    "  w|funnel+wheel|rings|softness: 26.57 s, 0% -> 72%, ok (render 219 s)",
+    "  w|cage+flippers|glass|gravity: 25.48 s, 0% -> 97%, ok (render 210 s)",
+    "  w|jaws+twowheels|water|gravity: 26.75 s, 0% -> 100%, ok (render 243 s)",
+    "  w|twodrums+cubes|float|speed: 35.15 s, 0% -> 91%, ok (render 371 s)",
+    "  w|dancepegs+bowl|glass|speed: 28.13 s, 0% -> 81%, ok (render 238 s)",
+    "  w|swingfunnel+lift|float|number: 30.13 s, 0% -> 74%, ok (render 297 s)",
+    "  w|cage+blinds|bricks|speed: 34.43 s, 0% -> 94%, ok (render 235 s)",
+    "  video: Jelly Meets A Moving Wave and Six Pistons - 19 Relaxing Simulations, 9.02 min, -14.0 LUFS, peak -1.8 dB, 2 Shorts",
+    "  title: Jelly Meets A Moving Wave and Six Pistons - 19 Relaxing Simulations",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (671 MB)",
+    "  upload 2%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/Y2Bc4gKttNI (public at 2027-01-21 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (37 MB)"
    ]
   }
  }
