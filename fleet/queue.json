@@ -1,5 +1,236 @@
 [
  {
+  "id": "labtest1",
+  "channel_id": "labtest",
+  "style": "lab",
+  "aspect": "16:9",
+  "minutes": 4,
+  "res": "1080p",
+  "shorts": true,
+  "upload": false,
+  "facebook": false,
+  "schedule": "now",
+  "recipe": {
+   "source": "reference",
+   "seconds": 486,
+   "scene_seconds": 28.0,
+   "scenes": [
+    {
+     "kind": "soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0,
+      100.0
+     ],
+     "seconds": 22.0,
+     "hue": 208
+    },
+    {
+     "kind": "liquid",
+     "levels": [
+      1.0,
+      20.0,
+      50.0,
+      100.0
+     ],
+     "seconds": 24.0,
+     "hue": 62
+    },
+    {
+     "kind": "magnet",
+     "levels": [
+      10.0,
+      50.0,
+      100.0,
+      200.0,
+      500.0
+     ],
+     "seconds": 30.0,
+     "hue": 196
+    },
+    {
+     "kind": "liquid",
+     "levels": [
+      20.0,
+      50.0,
+      80.0
+     ],
+     "seconds": 18.0,
+     "hue": 36
+    },
+    {
+     "kind": "liquid",
+     "levels": [
+      20.0,
+      50.0,
+      80.0,
+      100.0
+     ],
+     "seconds": 24.0,
+     "hue": 178
+    },
+    {
+     "kind": "hair",
+     "levels": [
+      2.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+     ],
+     "seconds": 30.0,
+     "hue": 89
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      25.0,
+      50.0
+     ],
+     "seconds": 8.0,
+     "hue": 2
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      1.0,
+      100.0
+     ],
+     "seconds": 4.0,
+     "hue": 0
+    },
+    {
+     "kind": "hair",
+     "levels": [
+      2.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+     ],
+     "seconds": 30.0,
+     "hue": 302
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0,
+      75.0,
+      100.0
+     ],
+     "seconds": 28.0,
+     "hue": 133
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0,
+      75.0,
+      100.0
+     ],
+     "seconds": 28.0,
+     "hue": 352
+    },
+    {
+     "kind": "hair",
+     "levels": [
+      2.0,
+      50.0,
+      1000.0,
+      10000.0,
+      100000.0
+     ],
+     "seconds": 30.0,
+     "hue": 22
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0,
+      75.0,
+      100.0
+     ],
+     "seconds": 30.0,
+     "hue": 270
+    },
+    {
+     "kind": "hair+soft",
+     "levels": [
+      0.0,
+      5.0,
+      25.0,
+      50.0,
+      1000.0
+     ],
+     "seconds": 32.0,
+     "hue": 143
+    },
+    {
+     "kind": "cubes",
+     "levels": [
+      1.0,
+      8.0,
+      64.0,
+      512.0,
+      4096.0
+     ],
+     "seconds": 34.0,
+     "hue": 58
+    },
+    {
+     "kind": "soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0,
+      75.0,
+      100.0
+     ],
+     "seconds": 32.0,
+     "hue": 268
+    },
+    {
+     "kind": "hair+soft",
+     "levels": [
+      0.0,
+      25.0,
+      50.0
+     ],
+     "seconds": 20.0,
+     "hue": 183
+    },
+    {
+     "kind": "hair+soft",
+     "levels": [
+      1.0,
+      100.0
+     ],
+     "seconds": 12.0,
+     "hue": 185
+    }
+   ]
+  }
+ },
+ {
+  "id": "labtest2",
+  "channel_id": "labtest",
+  "style": "lab",
+  "aspect": "16:9",
+  "minutes": 0.5,
+  "res": "4k",
+  "shorts": true,
+  "upload": false,
+  "facebook": false,
+  "schedule": "now"
+ },
+ {
   "id": "d811d096ad51",
   "channel_id": "31a85b08eecd",
   "ref_url": "https://www.youtube.com/watch?v=Q6Iog-Ong2U",
