@@ -528,3 +528,4 @@ def calm(w, t):
 
 
 import lab_more  # noqa: E402  (adds more stations, wind and magnet)
+import lab_new  # noqa: E402  (38 more machines)

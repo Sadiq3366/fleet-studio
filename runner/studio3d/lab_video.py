@@ -361,7 +361,8 @@ def finish(work, log=print):
     if words == LX.FORMATS["mix"][1]:
         words += f" ({star['labels'][0]} to {star['labels'][-1].split()[-1] if star['labels'][-1].startswith(('Softness', 'Thickness')) else star['labels'][-1]})"
     title = f"{n} {adj} {words}"
-    title = title if len(title) <= 95 else f"{n} {adj} 3D Physics Simulations"
+    who = star["name"]                                       # the main scene makes every title a different one
+    title = next((t_ for t_ in (f"{title} | {who}", f"{n} {adj} {words.split(':')[0].split(' (')[0]} | {who}", f"{who} | {n} {adj} 3D Simulations", f"{who} | 3D Simulation") if len(t_) <= 98), who[:98])
     desc = first + " What happens at the end?\n\n" + "\n".join(ch) + \
            "\n\nEvery scene is a real physics simulation and is used in one video only.\n\n#satisfying #physics #simulation #3danimation #oddlysatisfying"
     meta = dict(title=title, description=desc, tags=TAGS, seed=P["seed"], short_titles=[f"{star['name']}: {star['labels'][-1]}"[:88]], thumbnail_text=star["labels"][-1],

@@ -57,10 +57,14 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
         self.end_headers(); self.wfile.write(b)
 
-    def _idea(self, src, name=None):
+    def _idea(self, src, name=None, style=""):
         """the idea of a 3D physics video (which settings change, how many rounds, how long): only numbers, no pictures"""
-        import lab_ref
-        rep = lab_ref.analyse(src, log=lambda s: print(s, flush=True))
+        if style == "sims":                                  # 2D simulations: the kinds of scenes, from chapter names, texts and preview pictures
+            import worldplan
+            rep = worldplan.from_url(src, log=lambda s: print(s, flush=True))
+        else:
+            import lab_ref
+            rep = lab_ref.analyse(src, log=lambda s: print(s, flush=True))
         rep["source"] = name or rep["source"]
         b = json.dumps(rep).encode()
         self.send_response(200); self._cors()
@@ -102,7 +106,7 @@ class H(BaseHTTPRequestHandler):
             return self._text(400, "only YouTube links")
         if u.path == "/idea":
             try:
-                return self._idea(url)
+                return self._idea(url, style=(parse_qs(u.query).get("style") or [""])[0])
             except Exception as e:  # noqa: BLE001
                 return self._text(500, str(e)[:300])
         tmp = tempfile.mkdtemp(prefix="bridge_")

@@ -27,6 +27,8 @@ import notes  # noqa: E402
 import pro  # noqa: E402
 import style  # noqa: E402
 import upgrade  # noqa: E402
+import world  # noqa: E402
+import worldplan  # noqa: E402
 
 FF = shutil.which("ffmpeg") or "ffmpeg"
 FPS = style.FPS
@@ -43,6 +45,8 @@ def pool(n):
 
 
 def build(key, seed, seconds, lead, speed=1.0):
+    if key.startswith("w|"):
+        return world.World(key, seed, seconds, lead)
     if key.startswith("idea|"):
         import lab
         return lab.SCENES[int(key.split("|")[1])](seed, seconds, lead)
@@ -67,19 +71,22 @@ def rehearse(job):
         marks, last, same, stuck = [], sc.number(), 0.0, 0.0
         while sc.live:
             sc.frame(1 / FPS)
-            if key == "turf":
+            if key == "turf" or key.startswith("w|") and int(sc.t * FPS) % 6 == 0:
                 sc.audit()
             elif sc.number() != last:
                 marks.append(sc.t)
             same = same + 1 / FPS if sc.number() == last else 0.0
             stuck = max(stuck, same)
             last = sc.number()
-            if time.process_time() - t0 > 150:                                 # computing time, not waiting time
+            if time.process_time() - t0 > (500 if key.startswith("w|") else 150):                                 # computing time, not waiting time
                 return 999, {"key": key, "seed": seed, "error": "too slow"}
     except Exception as e:  # noqa: BLE001
         return 999, {"key": key, "seed": seed, "error": repr(e)}
     total = sc.t + lead + style.HOLD
     dull = longest_gap(sc, sc.t)
+    if key.startswith("w|"):
+        p = sc.dull() + max(0, dull - 1.6) * 4 + (100 if dull > 3.3 or sc.t >= sc.limit or not 13 <= total <= 59 or sc.outside > 40 or sc.worst_wall * style.S1 > 1 else 0)
+        return round(p, 2), {"key": key, "seed": seed, "speed": 1.0, "total": round(total, 1), "dull": round(dull, 2), "end": sc.number(), "landed": [round(max(c or [0]), 2) for c in sc.curves]}
     if key not in pro.SCENES and speed == 1.0 and not 26 <= total <= 46:        # natural pace too short / long: slower or faster motion
         return rehearse((key, seed, secs, lead, float(np.clip(total / 31, .6, 1.5))))
     late = sc.t - sc.climax
@@ -129,6 +136,10 @@ def render(job):
             st.begin()
             sc.draw(st, dt)
             st.glow(sc.glow)
+            if getattr(sc, "snap", None) is not None:                # a picture for the thumbnail in the middle of a round
+                if not saved:
+                    cv2.imwrite(f"{base}_snap{sc.snap}.png", cv2.cvtColor(st.img, cv2.COLOR_RGB2BGR))
+                sc.snap = None
         else:
             sc.marks = []
         if start is None:
@@ -180,7 +191,7 @@ def render(job):
     facts = {"key": sc.key, "seed": sc.seed, "rule": sc.rule, "frames": n, "seconds": round(n / FPS, 2), "planned": job["seconds"], "climax_at": round(lead + sc.done_at, 2),
             "ended": "limit" if sc.done_at >= sc.limit else "goal", "before": before, "after": sc.number(),
             "longest_without_event_s": round(longest_gap(sc, sc.done_at + lead), 2), "outside_px": getattr(sc, "outside", 0), "name": job.get("name") or sc.key,
-            "counter_same_for_s": round(stuck, 2),
+            "counter_same_for_s": round(stuck, 2), "title": getattr(sc, "title", sc.rule), "levels": getattr(sc, "thumb", None),
             "longest_still_picture_s": worst_still, "deepest_into_wall_px": round(max(0, sc.worst_wall) * style.S1, 2),
             "overlap_pct_typical_and_worst": [round(100 * float(f(sc.pairs_log or [0])), 1) for f in (np.median, np.max)], "notes": len(onsets),
             "most_notes_in_1s": max(sum(a <= b < a + 1 - 1e-6 for b in onsets) for a in onsets), "render_s": round(time.time() - t0)}
@@ -210,15 +221,15 @@ def problems(c):
     if c["planned"] < 20:
         if abs(c["seconds"] - c["planned"]) > .12 * c["planned"]:
             out.append(f"length {c['seconds']} s instead of {c['planned']} s")
-    elif not 25 <= c["seconds"] <= 60:
+    elif not (13 if c["key"].startswith("w|") else 25) <= c["seconds"] <= 60:
         out.append(f"length {c['seconds']} s is outside 25-60 s")
     if c["outside_px"] > 40:
         out.append(f"{c['outside_px']} px of picture outside the arena")
     if c["ended"] != "goal":
         out.append("stopped by the time limit, not by its climax")
-    if c["longest_without_event_s"] > 2:
+    if c["longest_without_event_s"] > (3.5 if c["key"].startswith("w|") else 2):
         out.append(f"nothing new for {c['longest_without_event_s']} s")
-    if c["counter_same_for_s"] > 5:
+    if c["counter_same_for_s"] > 5 and not c["key"].startswith("w|"):
         out.append(f"counter shows the same number for {c['counter_same_for_s']} s")
     if c["longest_still_picture_s"] >= 1:
         out.append(f"frozen picture for {c['longest_still_picture_s']} s")
@@ -236,44 +247,32 @@ def adjacent_ok(order):
     return all(a != b for a, b in zip(f, f[1:]))
 
 
-def plan_video(minutes, seed, used, procs, log):
-    """rehearse many scenes, keep the best ones: the split scene first, never the same family twice in a row"""
+def plan_video(minutes, seed, used, procs, log, recipe=None):
+    """rehearse many new scenes of the 2D library and keep the best ones. A scene that was in any video before never comes again"""
     rng = random.Random(seed)
-    minutes = max(1.0, minutes)
-    jobs = [(k, rng.randrange(1, 10 ** 8), 34.0, 0.0 if k == "split" else style.RULE_TIME) for k in ("split", "rings", "turf") for _ in range(5)]
-    old = [k if k.startswith("st|") is False else rng.choice([q for q in upgrade.stories.all_keys(k[3:]) if "|ball" in q or k in ("st|rainbow", "st|stamp")]) for k in upgrade.GOOD]
-    new = upgrade.candidates(rng, 14, used)
-    if minutes < 3:                                                  # a short sample: only a few of them
-        old, new = rng.sample(old, 3), new[:3]
-    jobs += [(k, rng.randrange(1, 10 ** 8), rng.uniform(31, 38), style.RULE_TIME) for k in old + new for _ in range(2)]
-    best = {}
-    with pool(procs) as ex:
-        for j, (p, f) in zip(jobs, ex.map(rehearse, jobs)):
-            log(f"  {p:7} {f}")
-            if p < best.get(j[0], (50,))[0]:
-                best[j[0]] = (p, {"key": j[0], "seed": f["seed"], "seconds": j[2], "speed": f["speed"], "total": f["total"], "end": f["end"]})
-    if "split" not in best:
-        raise RuntimeError("no good split scene found")
-    head = [best.pop(k)[1] for k in ("split", "rings", "turf") if k in best]
-    if minutes < 2:
-        head = head[:1]
-    rest = sorted(best.values(), key=lambda x: x[0] + rng.random() * 1.5)
-    pick, fam = [], {}
-    total = sum(h["total"] for h in head)
-    for cap in (1, 2, 3, 4):
-        for p, c in rest:
-            f = upgrade.family(c["key"])
-            if c in pick or fam.get(f, 0) >= cap or total + c["total"] > minutes * 60 + 20:
-                continue
-            pick.append(c)
-            fam[f] = fam.get(f, 0) + 1
-            total += c["total"]
-    for _ in range(4000):
-        mid = head[1:] + pick
-        rng.shuffle(mid)
-        if adjacent_ok(head[:1] + mid):
-            break
-    return head[:1] + mid
+    minutes = max(.5, minutes)
+    n = max(5, int(minutes * 60 / 26 * 1.6))
+    seen, best = list(used), {}
+    for turn in range(4):
+        keys = worldplan.candidates(rng, n if not turn else n // 2 + 1, seen, recipe)
+        if not turn and not recipe and minutes > 3:
+            keys += [k for k in ("idea|1", "idea|2", "idea|3") if k not in used][:1]     # the big hand-made ones, one in a video
+        seen += keys
+        jobs = [(k, rng.randrange(1, 10 ** 8), rng.uniform(30, 38), style.RULE_TIME) for k in keys]
+        with pool(procs) as ex:
+            for j, (p, f) in zip(jobs, ex.map(rehearse, jobs)):
+                log(f"  {p:7} {f}")
+                if p < 25:
+                    best[j[0]] = (p, {"key": j[0], "seed": f["seed"], "seconds": j[2], "speed": f["speed"], "total": f["total"], "end": f["end"]})
+        try:
+            order = worldplan.choose(best, minutes, used, rng)
+        except RuntimeError:
+            continue
+        if sum(c["total"] for c in order) >= minutes * 60:
+            return order
+    if not best:
+        raise RuntimeError("no good scene found")
+    return worldplan.choose(best, minutes, used, rng)
 
 
 def join(clips, out):
@@ -312,7 +311,7 @@ def tags_of(clips):
     return out[:30]
 
 
-def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, jobs=None, log=print, dry=False, res="4k"):
+def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, jobs=None, log=print, dry=False, res="4k", recipe=None):
     """a whole new video -> {"main", "shorts", "thumb", "meta", "clips"} (the same answer as make.produce)
 
     Finished scenes are kept in `work`: the same call again continues where it stopped."""
@@ -326,7 +325,7 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
     path = os.path.join(work, "plan.json")
     if not os.path.isfile(path):
         log(f"== simulations: seed {seed}, {minutes:.1f} min, {style.W}x{style.H} 60 fps - trying scenes without pictures")
-        write_json(path, plan_video(minutes, seed, used, max(1, min(6, cores - (2 if cores > 4 else 0))), log))
+        write_json(path, plan_video(minutes, seed, used, max(1, min(6, cores - (2 if cores > 4 else 0))), log, recipe))
     plan = read_json(path, [])
     for i, c in enumerate(plan):
         log(f"{i + 1:2} {c['total']:5} s  {c['key']}  -> {c['end']}")
@@ -361,29 +360,33 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
             except Exception as e:                                       # noqa: BLE001 - one bad scene must not cost the whole video
                 log(f"  {j['key']} failed, left out: {e}")
     clips = [done[f"scene{c['seed']}"] for c in plan if f"scene{c['seed']}" in done]
-    if not clips or clips[0]["key"] != "split":
-        raise RuntimeError("the split scene could not be rendered")
+    if not clips:
+        raise RuntimeError("no scene could be rendered")
     for c in clips:
         c["problems"] = problems(c)
     for c in [c for c in clips[1:] if c["problems"]]:                    # nobody watches the automatic videos first: a scene with a fault stays out
         log(f"  quality check: {c['key']} left out: {c['problems']}")
         clips.remove(c)
-    if clips[0]["problems"]:
-        log(f"  quality check: split scene: {clips[0]['problems']}")
+    if clips[0]["problems"] and len(clips) > 1:
+        log(f"  quality check: first scene {clips[0]['key']} left out: {clips[0]['problems']}")
+        clips.pop(0)
+    if not clips[0]["key"].startswith("w|"):                             # the first scene gives title and thumbnail
+        clips.sort(key=lambda c: not c["key"].startswith("w|"))
     final = join(clips, work)
-    shot = lambda q: cv2.cvtColor(cv2.imread(os.path.join(work, f"{clips[0]['name']}_{q}.png")), cv2.COLOR_BGR2RGB)  # noqa: E731
+    lv = clips[0]["levels"]
+    pics = [cv2.cvtColor(cv2.imread(os.path.join(work, f"{clips[0]['name']}_snap{k}.png")), cv2.COLOR_BGR2RGB) for k in range(len(lv)) if os.path.isfile(os.path.join(work, f"{clips[0]['name']}_snap{k}.png"))]
     thumb = os.path.join(work, "thumbnail.png")
-    style.thumbnail(shot("start"), shot("climax"), "1 BALL", clips[0]["after"], thumb)
-    title = f"{len(clips)} Most Satisfying Physics Simulations (1 Ball Becomes {clips[0]['after']})"
+    style.panels(pics, lv, thumb, seed)
+    title = worldplan.title(clips, random.Random(seed), {k[6:] for k in used if k.startswith("title|")})
     with open(os.path.join(work, "title.txt"), "w", encoding="utf-8") as f:
         f.write(title + "\n")
     lufs, peak = notes.loudness(FF, final)
     chapters, t = [], 0.0
     for c in clips:
-        chapters.append(f"{make.mmss(t)} {c['rule']}")
+        chapters.append(f"{make.mmss(t)} {c['title']}")
         t += c["seconds"]
     desc = (f"{len(clips)} satisfying physics simulations in one video. Every note is a real touch, split or break.\n"
-            "Turn the sound on, relax, and guess the final number before it appears!\n\n" + "\n".join(chapters) +
+            f"{clips[0]['rule']} Turn the sound on, relax, and guess what happens in the next round!\n\n" + "\n".join(chapters) +
             "\n\nAll simulations are made from scratch with code: real 2D physics, generated sound.\n\n"
             "#satisfying #simulation #physics #oddlysatisfying #asmr")
     files, names = [], []
@@ -395,13 +398,13 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
             subprocess.run([FF, "-y", "-loglevel", "error", "-i", tall, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
                             "-shortest", "-movflags", "+faststart", out], check=True)
             files.append(out)
-            names.append(c["rule"])
-    meta = {"title": title, "description": desc, "tags": tags_of(clips), "short_titles": names, "thumbnail_text": f"1 BALL | {clips[0]['after']}",
+            names.append(f"{c['title']}: {c['rule']}"[:90])
+    meta = {"title": title, "description": desc, "tags": tags_of(clips), "short_titles": names, "thumbnail_text": f"{lv[0]} | {lv[-1]}",
             "seed": seed, "chapters": chapters}
     write_json(os.path.join(work, "report.json"), {"title": title, "scenes": len(clips), "minutes": round(t / 60, 2), "lufs": lufs, "true_peak_db": peak,
                                                    "meta": meta, "clips": clips})
     if memory:
-        write_json(memory, sorted(set(used) | {c["key"] for c in clips if c["key"].startswith(("mix|", "st|"))}))
+        write_json(memory, used + [c["key"] for c in clips if c["key"] not in used] + [f"open|{clips[0]['key']}", f"title|{title}"])      # oldest first, never delete
     if os.environ.get("GITHUB_ACTIONS"):            # the pieces are inside the finished files: do not store them twice
         for c in clips:
             for end in ("_silent.mp4", "_tall.mp4"):

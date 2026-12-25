@@ -368,7 +368,7 @@ const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert"
 const SCENES3D=[["solar","Solar systems"],["planet","Planets close-up"],["blackhole","Black holes"],["galaxy","Galaxies"],["nebula","Nebulae"],["asteroids","Asteroid belts"]];
 function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");const sp=style==="space";
   if(style==="sims")return `${P==="p3"?`
-  <div class="mute">Neon style on black, 60 fps, starts with the "1 ball becomes ..." scene, no name in the picture. Optional: a competitor's video in "Reference YouTube URL" above only sets the length.</div>`:""}<div class="row">
+  <div class="mute">Neon style on black, 60 fps, no name in the picture. Every scene, first picture and title is new; no scene is ever used twice. <b>With a link</b> in "Reference YouTube URL" above, the video gets the same kinds of scenes, made with our own machines. <button class="btn sec sm" id="p3Read" type="button">Read the idea now</button> <span id="p3Msg" class="mute"></span></div>`:""}<div class="row">
    ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="4k" selected>3840x2160 4K (takes a few hours)</option><option value="1080p">1920x1080 Full HD (faster)</option></select></div>
    <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps</option></select></div></div>
@@ -408,8 +408,8 @@ function fill3d(P,c){const set=(id,val)=>{const e=$("#"+P+id);if(e&&val!==undefi
   if(c.scenes)document.querySelectorAll("."+P+"Scene").forEach(x=>x.checked=c.scenes.includes(x.value))}
 /* the idea of a reference video is read on this PC (YouTube blocks the cloud): only numbers go to the cloud, no pictures */
 let idea=null;
-async function readIdea(){const url=$("#pUrl").value.trim(),f=$("#p3File")&&$("#p3File").files[0],key=f?f.name+f.size:url;if(!key)return null;if(idea&&idea.key===key)return idea.r;
-  let r;try{r=f?await fetch(BRIDGE+"/idea",{method:"POST",body:f,headers:{"X-Filename":encodeURIComponent(f.name)}}):await fetch(`${BRIDGE}/idea?url=${encodeURIComponent(url)}`)}
+async function readIdea(){const url=$("#pUrl").value.trim(),f=$("#p3File")&&$("#p3File").files[0],key=f?f.name+f.size:url&&url+$("#pStyle").value;if(!key)return null;if(idea&&idea.key===key)return idea.r;
+  let r;try{r=f?await fetch(BRIDGE+"/idea",{method:"POST",body:f,headers:{"X-Filename":encodeURIComponent(f.name)}}):await fetch(`${BRIDGE}/idea?url=${encodeURIComponent(url)}&style=${$("#pStyle").value}`)}
   catch(e){throw new Error("The helper on your PC is not running. Start tools/Start-Audio-Bridge.bat and try again.")}
   if(!r.ok){const t=await r.text();throw new Error(r.status===404?"The helper on your PC is an old version. Close its window and start the new tools/Start-Audio-Bridge.bat.":t||"the video could not be read")}
   const j=await r.json();const c={source:String(j.source||"").slice(0,120),seconds:j.seconds,scene_seconds:j.scene_seconds,studios:j.studios,scenes:j.scenes.slice(0,40).map(s=>({kind:s.kind,levels:s.levels.slice(0,8),seconds:s.seconds,hue:s.hue}))};
@@ -422,7 +422,7 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   const url=$("#pUrl").value.trim(),vid=(url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/)||[])[1]||null,id=rid();
   const sims=$("#pStyle").value==="sims"||IS3D($("#pStyle").value);const audio=sims?null:($("#pAudio").files[0]||bridgeAudio);if(!sims&&!url&&!audio)throw new Error("Give a reference URL or an audio file.");
   let recipe=null,note="";
-  if($("#pStyle").value==="lab"&&(url||($("#p3File")&&$("#p3File").files[0]))){msg("#pMsg","Reading the idea of the reference video on your PC...");
+  if(["lab","sims"].includes($("#pStyle").value)&&(url||($("#p3File")&&$("#p3File").files[0]))){msg("#pMsg","Reading the idea of the reference video on your PC...");
     try{recipe=await readIdea();note=" Idea read: "+ideaText(recipe).slice(2)+"."}
     catch(e){if(!confirm(e.message+"\n\nOK = make the video anyway (the cloud then only knows the title of the link).\nCancel = stop, so you can choose the video file."))throw e;note=" The link could not be read on your PC, so the cloud uses its title only."}}
   msg("#pMsg","Uploading files to the cloud...");

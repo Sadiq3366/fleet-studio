@@ -283,9 +283,10 @@ def next_slot(st, gap_h):
 
 def sims_reference(it, c, log):
     """a competitor URL: learn the format and the kinds of mechanics from its page (no download, no AI), else automatic"""
-    from sims import make as sims_make, urlref
+    from sims import make as sims_make, urlref, worldplan
     try:
-        return sims_make.load_recipe(urlref.analyse(it["ref_url"], log))
+        info = urlref.page(urlref.ID.search(it["ref_url"]).group(1))
+        return dict(sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info)), names=worldplan.names_of(info))
     except Exception as e:  # noqa: BLE001
         log(f"  reference page not readable ({str(e)[:150]}) - trying the YouTube API")
     try:
@@ -297,7 +298,7 @@ def sims_reference(it, c, log):
         hms = re.match(r"P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d)
         secs = sum(int(x or 0) * k for x, k in zip(hms.groups(), (3600, 60, 1)))
         info = {"id": vid, "title": s.get("title", ""), "seconds": secs, "description": s.get("description", ""), "chapters": [], "storyboard": ""}
-        return sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info))
+        return dict(sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info)), names=worldplan.names_of(info))
     except Exception as e:  # noqa: BLE001
         log(f"  reference not readable ({str(e)[:150]}) - making an automatic video instead")
     return None
@@ -305,18 +306,21 @@ def sims_reference(it, c, log):
 
 def produce_sims(it, c, work, log):
     """Satisfying physics simulations in the neon style (runner/sims/pro_make.py): every video is new. No name in the
-    picture unless the channel has its own "watermark" setting. A reference URL only sets the length."""
+    picture unless the channel has its own "watermark" setting. A reference URL sets the length and the kinds of scenes, never the scenes themselves."""
     from sims import pro_make
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
     minutes = it.get("minutes") or c.get("minutes")
-    if not minutes and (it.get("recipe") or it.get("ref_url")):
+    recipe = it["recipe"] if isinstance(it.get("recipe"), dict) else None                  # read on the user's PC by the website
+    if recipe:
+        minutes = minutes or min(10.0, max(6.0, (recipe.get("seconds") or 520) / 60))
+    elif it.get("recipe") or it.get("ref_url"):
         from sims import make as sims_make
         recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else sims_reference(it, c, log) if it.get("ref_url") else None
         if recipe:
-            minutes = min(10.0, max(8.0, recipe["minutes"]))
+            minutes = minutes or min(10.0, max(8.0, recipe["minutes"]))
     r = pro_make.produce(os.path.join(work, "sims"), minutes=minutes, seed=seed, shorts=2 if it.get("shorts", True) else 0,
                          watermark=c.get("watermark") or "", memory=os.path.join(FLEET, "pro_memory.json"), log=log,
-                         res=str(it.get("res") or c.get("res") or "4k"))
+                         res=str(it.get("res") or c.get("res") or "4k"), recipe=recipe)
     meta = r["meta"]
     if it.get("title"):
         meta["title"] = it["title"]

@@ -1,6 +1,6 @@
 """The big scene library of the "lab" style: MACHINE / CHARACTER / SETTING.
 
-  machine    one of the 64 stations, or two of them on top of each other ("funnel+spikes")
+  machine    one of the 102 stations, or two of them on top of each other ("funnel+spikes")
   character  solid, glass, jelly, liquid, hairy, balls, cubes, rings, pills
   setting    what changes from round to round: softness, material, shape, planet, litres, number ...
 An idea = "machine/character/setting". What comes after "@" (colour, studio, rounds, slow motion) is only its dress:
@@ -22,18 +22,19 @@ from lab_sim import World, prim as P
 UP = ["funnel", "hoop", "grid", "cross", "rollers", "gates", "hole", "sieve", "cutter", "slot", "trapdoor", "paddle", "blade", "comb"]
 LOW = ["disc", "spikes", "steps", "bowl", "belt", "pistons", "trampoline", "vortex", "sweeper", "shaker", "wave", "carousel", "pinwheel", "screw", "rods", "domino", "rockets",
        "launcher"]
+UP, LOW = UP + LS.lab_new.UP3, LOW + LS.lab_new.LOW3
 GRAV = ([1.62, 3.71, 9.81, 24.8], "Gravity: {planet}")
 # character: {setting: (levels, label)}
 SET = {
     "solid": {"softness": ([0, 25, 50, 75, 100], "Softness {k}%"), "material": (["Glass", "Steel", "Rubber", "Jelly", "Honey"], "{k}"),
               "shape": (["Ball", "Cube", "Ring", "Capsule"], "{k}"), "size": ([.16, .24, .32, .42], "Size {cm} cm"), "number": ([1, 3, 6, 12], "{k} Soft Balls"), "station": None},
     "glass": {"gravity": GRAV, "height": ([.15, .4, .8, 1.4], "Drop {k} m"), "number": ([1, 3, 6, 12], "{k} Glass Balls")},
-    "jelly": {"size": ([.16, .24, .32, .42], "Jelly {cm} cm"), "gravity": GRAV, "weight": ([1, 10, 50, 300], "{k} kg"), "station": None},
-    "liquid": {"thickness": ([0, 30, 60, 90], "Thickness {k}%"), "amount": ([5, 20, 70, 180], "{k} Liters"), "station": None},
-    "hairy": {"hairs": ([100, 1000, 3000, 10000], "{k:,} Brushes"), "length": ([.06, .14, .24, .36], "Brush {cm1} cm"), "station": None},
+    "jelly": {"size": ([.16, .24, .32, .42], "Jelly {cm} cm"), "gravity": GRAV, "number": ([1, 3, 6, 12], "{k} Jelly Cubes"), "weight": ([1, 10, 50, 300], "{k} kg"), "station": None},
+    "liquid": {"thickness": ([0, 30, 60, 90], "Thickness {k}%"), "amount": ([5, 20, 70, 180], "{k} Liters"), "gravity": GRAV, "station": None},
+    "hairy": {"hairs": ([100, 1000, 3000, 10000], "{k:,} Brushes"), "length": ([.06, .14, .24, .36], "Brush {cm1} cm"), "gravity": GRAV, "station": None},
     "balls": {"number": ([10, 100, 400, 1000], "{k:,} Balls"), "size": ([.025, .04, .065, .10], "Balls {mm2} mm"), "magnet": ([0, 20, 60, 200], "Magnet Force {k}"),
               "gravity": GRAV, "station": None},
-    "cubes": {"number": ([1, 8, 27, 64], "{k} Cubes"), "station": None},
+    "cubes": {"number": ([1, 8, 27, 64], "{k} Cubes"), "gravity": GRAV, "station": None},
     "rings": {"number": ([1, 5, 15, 40], "{k} Rings")},
     "pills": {"number": ([1, 8, 25, 60], "{k} Capsules")},
 }
@@ -68,12 +69,13 @@ def is_mix(key):
     return key.count("/") == 2
 
 
-# where the jelly stays until the steel ball lands on it (all 64 machines tried)
-MEET = ["disc", "cross", "pegs", "rollers", "globe", "launcher", "belt", "shaker", "domeclimb", "stilts", "catapult", "twofunnels", "arch", "vortex"]
+# where the jelly stays until the steel ball lands on it (all 102 machines tried)
+MEET = ["disc", "cross", "pegs", "rollers", "globe", "launcher", "belt", "shaker", "domeclimb", "stilts", "catapult", "twofunnels", "arch", "vortex",
+        "cake", "drawbridge", "helix", "rake", "slicer", "steamroller", "swingrings"]
 
 
 def fits(m, s):
-    return m in MEET if s == "weight" else s != "station" or "+" not in m and bool(LS.STATIONS[m]["knob"])
+    return m in MEET if s == "weight" else s != "station" or bool(LS.STATIONS[m.split("+")[0]]["knob"])      # of two machines the upper one changes: everything meets it
 
 
 def ideas():
@@ -84,7 +86,7 @@ def ideas():
 
 def levels(key):
     m, c, s, q = split(key)
-    L, lab = (LS.STATIONS[m]["levels"], LS.STATIONS[m]["label"]) if s == "station" else SET[c][s]
+    L, lab = (LS.STATIONS[m.split("+")[0]]["levels"], LS.STATIONS[m.split("+")[0]]["label"]) if s == "station" else SET[c][s]
     n = q["rounds"]
     if n and 2 <= n < len(L):                                # fewer rounds: keep the first and the last
         L = [L[round(i * (len(L) - 1) / (n - 1))] for i in range(n)]
@@ -102,7 +104,7 @@ def machine(m, knob=None):
     def up(f):
         return lambda t: (lambda r: ((r[0][0], r[0][1], r[0][2] + dz), r[1]))(f(t))
     top = []
-    for p in LS.STATIONS[a]["fn"](None):
+    for p in LS.STATIONS[a]["fn"](knob):
         if p["kind"] == "cyl" and p["size"][0] <= .06 and p["mat"] in ("chrome", "steel"):
             continue                                         # legs would hang in the air
         p = dict(p)
@@ -181,9 +183,14 @@ def build(key, k):
             b, sp, _ = shape("Ball", r)
             f += LH.soft_or_glass(w, b, sp * (1 if n == 1 else 1.25), 0, p, "jelly:" + col, breaks=2.9 if s != "number" else 2.0, pieces=90 if n == 1 else max(14, 60 // n))
     elif c == "jelly":
-        r = k if s == "size" else .28
+        r = k if s == "size" else .28 if s != "number" or k == 1 else .17 if k < 12 else .14
         b, sp, h = shape("Cube", r * 1.1)
-        f = LH.soft_or_glass(w, b, sp, 66, (.02, .01, z + h), "jelly:" + col, rot=(10, 6, 20) if s != "weight" else (0, 0, 20))
+        if s == "number" and k > 1:
+            for p, rot in crowd(k, 1.45 * r, z + h):
+                w.add_body(b["inside"], b["size"], sp * 1.1, 60, b["v"], b["n"], p, rot, mat="jelly:" + col)
+                f.append(b["f"])
+        else:
+            f = LH.soft_or_glass(w, b, sp, 66, (.02, .01, z + h), "jelly:" + col, rot=(10, 6, 20) if s != "weight" else (0, 0, 20))
         if s == "weight":                                    # a steel ball follows; it gets heavier and bigger every round
             q = {1: .085, 10: .12, 50: .16, 300: .21}[k]
             o = S.ball(q, 36)
@@ -289,26 +296,26 @@ def judge(R, stems):
 def name(key):
     m, c, s, q = split(key)
     who = {"softness": "Glass to Jelly", "material": "5 Materials", "shape": "4 Shapes", "number": "Soft Balls"}.get(s, "Rubber Ball") if c == "solid" else \
-        ("Steel Ball and Jelly" if s == "weight" else "Clear Jelly") if c == "jelly" else {"thickness": "Thin to Thick Paint", "amount": "Liters of Paint"}.get(s, "Liquid Paint") if c == "liquid" else THING[c]
+        ("Steel Ball and Jelly" if s == "weight" else "Clear Jelly") if c == "jelly" else {"thickness": "Thin to Thick Paint", "amount": "Liters of Paint", "gravity": "Moon Paint"}.get(s, "Liquid Paint") if c == "liquid" else THING[c]
     W = [LS.STATIONS[x]["words"] for x in m.split("+")]
     return f"{who} vs {W[0]}" + (f" and {W[1]}" if len(W) > 1 else "")
 
 
 # ---------------------------------------------------------------- formats: how a whole video is built
-KIND = {"liquid": ["liquid/thickness", "liquid/amount"], "hair": ["hairy/hairs", "hairy/length"], "magnet": ["balls/magnet"], "soft": ["solid/softness", "solid/material", "jelly/size"], "weight": ["jelly/weight"],
-        "cubes": ["cubes/number"], "balls": ["balls/number", "rings/number", "pills/number", "solid/number"],
-        "speed": [c + "/station" for c in ("solid", "jelly", "liquid", "hairy", "balls", "cubes")], "gravity": ["glass/gravity", "jelly/gravity", "balls/gravity"],
+KIND = {"liquid": ["liquid/thickness", "liquid/amount", "liquid/gravity"], "hair": ["hairy/hairs", "hairy/length", "hairy/gravity"], "magnet": ["balls/magnet"], "soft": ["solid/softness", "jelly/size", "jelly/number"], "weight": ["jelly/weight"],
+        "cubes": ["cubes/number", "cubes/gravity"], "balls": ["balls/number", "rings/number", "pills/number", "solid/number", "jelly/number"],
+        "speed": [c + "/station" for c in ("solid", "jelly", "liquid", "hairy", "balls", "cubes")], "gravity": [c + "/gravity" for c in ("glass", "jelly", "balls", "liquid", "hairy", "cubes")],
         "size": ["solid/size", "balls/size", "glass/height"], "material": ["solid/material"], "shape": ["solid/shape"], "glass": ["glass/number", "glass/height", "glass/gravity", "solid/softness"]}
 # name: (kinds and how often, title, first words of the description)
 FORMATS = {
-    "mix": (dict(liquid=3, soft=3, glass=2, balls=2, hair=2, speed=2, magnet=1, weight=1, material=2, cubes=1, size=1, gravity=1, shape=1), "3D Physics Simulations", "One setting changes in every round."),
-    "materials": (dict(material=7, soft=2, shape=3, liquid=2, glass=2), "Material Tests in 3D: Glass vs Steel vs Rubber vs Jelly", "The same machine meets glass, steel, rubber, jelly and honey."),
-    "numbers": (dict(balls=7, cubes=3, glass=2, liquid=2, hair=2), "Number Simulations in 3D: 1 vs 1,000", "Every round has more of the same thing."),
+    "mix": (dict(liquid=3, soft=3, glass=2, balls=2, hair=2, speed=3, magnet=1, weight=1, material=1, cubes=1, size=1, gravity=1, shape=1), "3D Physics Simulations", "One setting changes in every round."),
+    "materials": (dict(material=4, soft=3, shape=3, liquid=3, glass=2, cubes=1), "Material Tests in 3D: Glass vs Steel vs Rubber vs Jelly", "The same machine meets glass, steel, rubber, jelly and honey."),
+    "numbers": (dict(balls=5, cubes=2, glass=3, liquid=3, hair=3), "Number Simulations in 3D: 1 vs 1,000", "Every round has more of the same thing."),
     "liquids": (dict(liquid=9, soft=3, glass=2, balls=2), "Liquid Simulations in 3D: Water to Honey", "Paint, water and honey run through the strangest machines."),
     "breaking": (dict(glass=7, soft=4, material=3, speed=2), "Breaking Simulations in 3D: Glass to Jelly", "What breaks, what bends and what bounces back?"),
     "speed": (dict(speed=10, glass=2, liquid=2, magnet=2), "Machine Simulations in 3D: Slow to Fast", "The machines get faster in every round."),
     "planets": (dict(gravity=8, glass=2, liquid=2, size=2, soft=2), "Gravity Simulations in 3D: Moon to Jupiter", "The same drop on the Moon, Mars, Earth and Jupiter."),
-    "sizes": (dict(size=6, weight=3, liquid=2, hair=3, shape=2), "Size Simulations in 3D: Small to Giant", "The same thing gets bigger in every round."),
+    "sizes": (dict(size=6, weight=1, liquid=3, hair=3, soft=2, shape=1), "Size Simulations in 3D: Small to Giant", "The same thing gets bigger in every round."),
 }
 
 
@@ -334,17 +341,31 @@ def kinds_of(fmt, n, rng):
     return out
 
 
-def pick(kind, used, taken, prev, rng):
-    """an unused idea of this kind; every machine (also as a part of two) appears once in a video"""
+def _free(kind, used, taken, prev, rng):
     C = []
     for cs in [x for x in KIND[kind] if x not in taken] or KIND[kind]:      # a setting that is not in this video yet, if there is one
         if prev and prev.split("/", 1)[1] == cs and len(KIND[kind]) > 1:
             continue
-        c, s = cs.split("/")
+        s = cs.split("/")[1]
         M_ = [m for m in LS.STATIONS if fits(m, s)]
-        if s not in ("station", "weight"):
-            M_ += [f"{a}+{b}" for a in UP for b in LOW if rng.random() < .3]
-        C += [f"{m}/{cs}" for m in M_ if f"{m}/{cs}" not in used and not set(m.split("+")) & taken]
+        if s != "weight":
+            M_ += [f"{a}+{b}" for a in UP if a not in taken for b in LOW if b not in taken and rng.random() < .3]
+        C += [x for x in (f"{m}/{cs}" for m in M_) if x not in used and x.split("/")[0] not in taken]
+    return C
+
+
+def pick(kind, used, taken, prev, rng):
+    """an unused idea of this kind; every machine (also as a part of two) appears once in a video.
+    A kind that is used up (few machines suit the steel ball) gives its place to a kind that is not"""
+    C = _free(kind, used, taken, prev, rng)
+    if not C:
+        have = {x for x in taken if "/" in x}
+        rest = [k for k in KIND if k != kind]
+        rng.shuffle(rest)
+        for k in sorted(rest, key=lambda k: sum(x in have for x in KIND[k]) / len(KIND[k])):      # first what this video has least of
+            C = _free(k, used, taken, prev, rng)
+            if C:
+                break
     if not C:
         raise RuntimeError("no unused idea left for " + kind)
     return rng.choice(C)

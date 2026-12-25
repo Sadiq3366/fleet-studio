@@ -255,3 +255,30 @@ def thumbnail(start, climax, before, after, out):
     pic[:, w - 2:w + 2] = 255
     cv2.imwrite(out, cv2.cvtColor(pic, cv2.COLOR_RGB2BGR))
     return out
+
+
+def panels(pics, words, out, seed=0):
+    """1280x720 thumbnail from rounds of one scene: 2 or 3 close-ups side by side, the setting on top, arrows in between"""
+    pick = [0, len(pics) - 1] if len(pics) < 3 or seed % 3 == 0 else [0, len(pics) // 2, len(pics) - 1]
+    n, w0 = len(pick), 1280 // len(pick)
+    im = np.zeros((720, 1280, 3), np.uint8)
+    hot = [(255, 255, 255), (255, 214, 0), (255, 60, 40)] if n == 3 else [(255, 255, 255), (255, 214, 0)]
+    for i, k in enumerate(pick):
+        p = pics[k]
+        h, w = p.shape[:2]
+        ch = int(h * .90)
+        cw = min(w, int(ch * w0 / 590))
+        ch = int(cw * 590 / w0)
+        y = (h - ch) // 2
+        a = cv2.resize(p[y:y + ch, (w - cw) // 2:(w + cw) // 2], (w0, 590), interpolation=cv2.INTER_AREA)
+        im[130:, i * w0:(i + 1) * w0] = np.clip(a.astype(np.float32) * 1.15, 0, 255).astype(np.uint8)
+        t = _big(words[k], 104, w0 - 34, "#%02x%02x%02x" % hot[i])
+        blit(im, t, i * w0 + w0 // 2 - t.shape[1] // 2, 66 - t.shape[0] // 2)
+    for i in range(1, n):
+        x = i * w0
+        im[:, x - 4:x + 4] = 255
+        c, e = np.array([(x - 62, 395), (x + 14, 395), (x + 14, 360), (x + 70, 415), (x + 14, 470), (x + 14, 435), (x - 62, 435)], np.int32), hot[i]
+        cv2.fillPoly(im, [c], e, cv2.LINE_AA)
+        cv2.polylines(im, [c], True, (0, 0, 0), 6, cv2.LINE_AA)
+    cv2.imwrite(out, cv2.cvtColor(im, cv2.COLOR_RGB2BGR))
+    return out
