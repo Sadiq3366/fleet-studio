@@ -57,7 +57,7 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-02-04T10:23:00+00:00",
+   "last_slot": "2027-02-07T10:23:00+00:00",
    "slots": [
     "2026-11-26T10:23:00+00:00",
     "2026-11-29T10:23:00+00:00",
@@ -83,7 +83,8 @@
     "2027-01-27T10:23:00+00:00",
     "2027-01-29T10:23:00+00:00",
     "2027-02-01T10:23:00+00:00",
-    "2027-02-04T10:23:00+00:00"
+    "2027-02-04T10:23:00+00:00",
+    "2027-02-07T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -6898,6 +6899,73 @@
     "  uploading short_2.mp4 (25 MB)",
     "  upload 67%",
     "  uploaded https://youtu.be/aKVkBBqHyfU (public at 2027-02-06 10:23 UTC)"
+   ]
+  },
+  "a697ce81d029": {
+   "status": "done",
+   "run": "51710404327",
+   "started": "2026-12-25T02:37:41+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "32tJtxaCUv4",
+     "publish": "2027-02-07T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "JRxTYLGiB4U",
+     "publish": "2027-02-08T10:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "Gts2V1PorKo",
+     "publish": "2027-02-09T10:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-25T04:03:43+00:00",
+   "title": "HAZ ESTO AL ABRAZARLO Y HARÁS QUE ESE MOMENTO SEA INOLVIDABLE | NILDA CHIARAVIGLIO",
+   "log": [
+    "  average match score 0.338",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (48.5 min)",
+    "  main: 344 scenes, 48.5 min, 4 at a time (superfast)",
+    "  main: 40/344 scenes ready",
+    "  main: 80/344 scenes ready",
+    "  main: 120/344 scenes ready",
+    "  main: 160/344 scenes ready",
+    "  main: 200/344 scenes ready",
+    "  main: 240/344 scenes ready",
+    "  main: 280/344 scenes ready",
+    "  main: 320/344 scenes ready",
+    "== 5. thumbnail",
+    "thumbnail made",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 1.0 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 6 scenes, 1.0 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1982 MB)",
+    "  upload 0%",
+    "  upload 10%",
+    "  upload 20%",
+    "  upload 30%",
+    "  upload 40%",
+    "  upload 50%",
+    "  upload 60%",
+    "  upload 70%",
+    "  upload 80%",
+    "  upload 90%",
+    "  uploaded https://youtu.be/32tJtxaCUv4 (public at 2027-02-07 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (26 MB)",
+    "  upload 64%",
+    "  uploaded https://youtu.be/JRxTYLGiB4U (public at 2027-02-08 10:23 UTC)",
+    "  uploading short_2.mp4 (20 MB)",
+    "  upload 82%",
+    "  uploaded https://youtu.be/Gts2V1PorKo (public at 2027-02-09 10:23 UTC)"
    ]
   }
  }
