@@ -6777,6 +6777,19 @@
     "== 2 Insanely Satisfying Breaking Simulations in 3D: Glass to Jelly  0.7 min  (-14.1, -1.6)",
     "== Short: ['5 Materials vs Steel Bars and a Spinning Bowl', '5 Materials vs a Spinning Disc'], 45 s"
    ]
+  },
+  "labtest1": {
+   "status": "done",
+   "run": "51710312841",
+   "started": "2026-12-25T05:07:52+00:00",
+   "error": null,
+   "finished": "2026-12-25T05:10:06+00:00",
+   "youtube": [],
+   "title": "10 Insanely Satisfying 3D Physics Simulations (Softness 0% to 100%)",
+   "log": [
+    "== 10 Insanely Satisfying 3D Physics Simulations (Softness 0% to 100%)  3.0 min  (-14.2, -0.9)",
+    "== Short: ['Glass to Jelly vs a Turnstile', 'Liters of Paint vs a Glass Funnel and Falling Slabs'], 51 s"
+   ]
   }
  }
 }
