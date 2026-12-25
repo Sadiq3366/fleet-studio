@@ -88,7 +88,7 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-09T11:28:00+00:00",
+   "last_slot": "2027-01-12T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
@@ -97,11 +97,10 @@
     "2026-12-31T11:28:00+00:00",
     "2027-01-03T11:28:00+00:00",
     "2027-01-06T11:28:00+00:00",
-    "2027-01-09T11:28:00+00:00"
+    "2027-01-09T11:28:00+00:00",
+    "2027-01-12T11:28:00+00:00"
    ],
    "fb_days": [
-    "2026-12-20",
-    "2026-12-21",
     "2026-12-22",
     "2026-12-23",
     "2026-12-24",
@@ -147,7 +146,13 @@
     "2027-02-02",
     "2027-02-03",
     "2027-02-04",
-    "2027-02-05"
+    "2027-02-05",
+    "2027-02-06",
+    "2027-02-07",
+    "2027-02-08",
+    "2027-02-09",
+    "2027-02-10",
+    "2027-02-11"
    ]
   }
  },
@@ -6978,6 +6983,143 @@
    "log": [
     "== reference: CUANDO UN HOMBRE SE HACE ESTAS 3 PREGUNTAS, ESTÁ REALMENTE ENAMORADO | NILDA CHIARAVIGLIO:",
     "== getting audio from the reference video"
+   ]
+  },
+  "2d4fbe8cd048": {
+   "status": "done",
+   "run": "51724504831",
+   "started": "2026-12-25T04:34:38+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Ifc_mdN6xkM",
+     "publish": "2027-01-12T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "B8KKjg18Iw8",
+     "publish": "2027-01-13T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "QqriKyx-bnA",
+     "publish": "2027-01-14T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "Ifc_mdN6xkM",
+    "youtube_public": "2027-01-12T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-02-06T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Can you guess the final number of balls before the simulation ends?\nEvery note you hear is generated from a real touch, split, or break created with code.\nWhich of these 15 physics simulations was your favorite?\n\n#satisfying #physics #simulation",
+      "title": "Watch 1 single ball split into 1,800 using real 2D physics",
+      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/2d4fbe8cd048/sims/thumbnail.png",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-09T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-video.mp4"
+     },
+     {
+      "kind": "photo",
+      "at": "2027-02-07T17:00:00+00:00",
+      "status": "pending",
+      "caption": "One single bounce splits the ball into thousands in seconds.\nFull story on our page.\n\n#satisfying #physics #simulation",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-10T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-photo.png"
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-02-08T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Watch one ball turn into 1,800 using real 2D physics code. Turn sound on!\n\n#satisfying #physics #simulation",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-11T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-reel1.mp4"
+     },
+     {
+      "kind": "fact",
+      "at": "2027-02-09T17:00:00+00:00",
+      "status": "pending",
+      "caption": "All simulations were coded from scratch using real 2D physics. Did you find the sound design relaxing?\n\n#satisfying #physics #simulation",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-12T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-02-10T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Can you guess the final number of balls before the simulation finishes?\n\n#satisfying #physics #simulation",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-13T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-reel2.mp4"
+     },
+     {
+      "kind": "question",
+      "at": "2027-02-11T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Drop your best guess in the comments below!\n\n#satisfying #physics #simulation",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-14T18:00:00+00:00",
+      "asset": "2d4fbe8cd048-question.jpg"
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "Every sound in these 15 physics simulations is generated in real time from physical touches, splits, and breaks.",
+     "question": "Can you guess the final ball count before the simulation ends?"
+    },
+    "status": "pending",
+    "error": "scheduled more than 28 days ahead - posted later"
+   },
+   "finished": "2026-12-25T05:23:07+00:00",
+   "title": "15 Most Satisfying Physics Simulations (1 Ball Becomes 1,800)",
+   "log": [
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1078 MB)",
+    "  upload 1%",
+    "  upload 12%",
+    "  upload 23%",
+    "  upload 34%",
+    "  upload 45%",
+    "  upload 56%",
+    "  upload 66%",
+    "  upload 76%",
+    "  upload 87%",
+    "  upload 98%",
+    "  uploaded https://youtu.be/Ifc_mdN6xkM (public at 2027-01-12 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (101 MB)",
+    "  upload 16%",
+    "  upload 33%",
+    "  upload 50%",
+    "  upload 66%",
+    "  upload 83%",
+    "  uploaded https://youtu.be/B8KKjg18Iw8 (public at 2027-01-13 11:28 UTC)",
+    "  uploading short_2.mp4 (39 MB)",
+    "  upload 43%",
+    "  upload 86%",
+    "  uploaded https://youtu.be/QqriKyx-bnA (public at 2027-01-14 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Sat 06 Feb, image post Sun 07 Feb, Reel 1 Mon 08 Feb, fact card Tue 09 Feb, Reel 2 Wed 10 Feb, question post Thu 11 Feb",
+    "  kept 2d4fbe8cd048-video.mp4 in release 'fb-media' for the retry",
+    "  main video: Sat 06 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2d4fbe8cd048-photo.png in release 'fb-media' for the retry",
+    "  image post: Sun 07 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2d4fbe8cd048-reel1.mp4 in release 'fb-media' for the retry",
+    "  Reel 1: Mon 08 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2d4fbe8cd048-fact.jpg in release 'fb-media' for the retry",
+    "  fact card: Tue 09 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2d4fbe8cd048-reel2.mp4 in release 'fb-media' for the retry",
+    "  Reel 2: Wed 10 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2d4fbe8cd048-question.jpg in release 'fb-media' for the retry",
+    "  question post: Thu 11 Feb 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
   }
  }
