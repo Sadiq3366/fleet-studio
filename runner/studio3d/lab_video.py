@@ -122,8 +122,8 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         fmt, look, slots = design(minutes, rng, mem, recipe)
     used, taken, colours, idn, good = set(mem["used"]), set(), [], 0, {}
     log(f"== format {fmt}, studio {look}, {len(slots)} places: {[q.get('kind') or q['key'] for q in slots]}")
-    with ProcessPoolExecutor(max(1, os.cpu_count() or 4)) as ex:
-        for attempt in range(5):
+    for attempt in range(5):
+        with ProcessPoolExecutor(max(1, os.cpu_count() or 4)) as ex:     # new helpers every time: a crashed one stops only this try
             todo = []
             for p, q in enumerate(slots):
                 if p in good or (keys and attempt):

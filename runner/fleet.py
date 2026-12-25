@@ -395,14 +395,33 @@ def lab_recipe(it, c, log):
     return None
 
 
+def remember_lab(P, item):
+    """the ideas of a planned video are used up: no other video may show them. Two videos can be planned at the same time, so
+    ours are always ADDED to the newest list on GitHub (a normal merge could drop the other video's ideas)"""
+    from studio3d import lab_video
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return lab_video.remember(LAB_USED, P)
+    if item == "test":
+        return None
+    br = git("rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.strip() or "main"
+    for n in range(12):
+        git("fetch", "-q", "origin", br)
+        git("reset", "-q", "--hard", f"origin/{br}")
+        lab_video.remember(LAB_USED, P)
+        git("add", "fleet/lab_used.json")
+        git("commit", "-q", "-m", f"3D ideas used by {item}")
+        if not git("push", "-q", "origin", br, check=False).returncode:
+            return None
+        time.sleep(2 + 3 * n)
+    raise RuntimeError("could not save the list of used 3D ideas")
+
+
 def plan_lab(it, c, work, log=print):
     from studio3d import lab_video
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
     P = lab_video.plan(work, float(it.get("minutes") or c.get("minutes") or 4), seed, it.get("res") or c.get("res") or "1080p", 30, LAB_USED,
                        recipe=lab_recipe(it, c, log), log=log)
-    if os.environ.get("GITHUB_ACTIONS"):                 # another video may have been planned meanwhile: add to the newest list
-        git("pull", "--rebase", "-q", check=False)
-    lab_video.remember(LAB_USED, P)                      # these ideas are used up now: no other video may show them
+    remember_lab(P, it["id"])
     return P
 
 
@@ -721,8 +740,6 @@ def main():
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                     f.write("chunks=" + json.dumps(list(range(len(P["chunks"]) + 1))) + "\n")
-            if a.item != "test":
-                commit(f"3D ideas used by {a.item}", ["fleet/lab_used.json"])
             summary(f"3D video: format {P['format']}, studio {P['look']}, {len(P['scenes'])} scenes, {P['seconds'] / 60:.1f} min\n\n"
                     + "\n".join(f"- {s['name']}: {s['labels'][0]} ... {s['labels'][-1]}" for s in P["scenes"]))
             return
