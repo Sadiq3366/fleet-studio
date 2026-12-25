@@ -6967,6 +6967,18 @@
     "  upload 82%",
     "  uploaded https://youtu.be/Gts2V1PorKo (public at 2027-02-09 10:23 UTC)"
    ]
+  },
+  "980d27bf3f38": {
+   "status": "error",
+   "run": "51710514762",
+   "started": "2026-12-25T04:13:50+00:00",
+   "error": "ERROR: [youtube] 7HgkuFwTTEQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See  https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp  for how to manually pass cookies. Also see  https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies  for tips on effectively exporting Y",
+   "finished": "2026-12-25T04:13:52+00:00",
+   "retry_at": null,
+   "log": [
+    "== reference: CUANDO UN HOMBRE SE HACE ESTAS 3 PREGUNTAS, ESTÁ REALMENTE ENAMORADO | NILDA CHIARAVIGLIO:",
+    "== getting audio from the reference video"
+   ]
   }
  }
 }
