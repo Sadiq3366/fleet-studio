@@ -104,7 +104,7 @@ def choose(best, minutes, used, rng):
     pool = sorted(best.values(), key=lambda x: x[0] + rng.random() * 1.5)
     kind = lambda c: tuple(c["key"].split("|")[2:]) if c["key"].startswith("w|") else (c["key"], "")                # noqa: E731
     ms = lambda c: c["key"].split("|")[1].split("+") if c["key"].startswith("w|") else [c["key"]]                     # noqa: E731
-    strong = ("water", "jelly", "glass", "all", "float", "sand", "noodles", "cloth")          # looks best in the first seconds
+    strong = ("water", "jelly", "glass", "all", "float", "sand", "noodles", "bricks", "rings")          # looks best in the first seconds
     first = [c for p, c in pool if c["key"].startswith("w|") and "|".join(kind(c)) not in opened and kind(c)[0] in strong] or [c for p, c in pool if c["key"].startswith("w|")]
     if not first:
         raise RuntimeError("no good first scene found")

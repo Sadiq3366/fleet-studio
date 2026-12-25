@@ -172,7 +172,8 @@ class World(Lab):
             for i in range(n):
                 Q.append(("glass", v if s == "strength" else 2.2, (h + i * .08) % 1))
         if t == "cloth":
-            Q.append(("cloth", v if s == "size" else 12, v if s == "strength" else 2.0, h))
+            for i in range(4 if s == "size" and v > 12 else 6):       # several sheets: one alone looks empty
+                Q.append(("cloth", v if s == "size" else 12, v if s == "strength" else 2.0, (h + i * .13) % 1))
         self.x_of = X
 
     def room(self, x, y, w):
@@ -310,9 +311,11 @@ class World(Lab):
         if len(self.curves[-1]) < self.u * 4:
             self.curves[-1].append(share)
         n = len(self.levels)
-        if self.live and self.k not in self.shots and m.n and self.u > .40 * self.round_time:
-            self.snap = self.k
-            self.shots[self.k] = True
+        if self.live and m.n and self.u > .15 * self.round_time:       # thumbnail: the moment with the most things in the machines
+            much = int(((y > -300) & (y < DOOR)).sum())
+            if much > 1.15 * self.shots.get(self.k, 0):
+                self.snap = self.k
+                self.shots[self.k] = much
         n_ = .5 * self.round_time
         over = self.u > self.round_time or pct >= 100 and self.u - self.landed_at > .7 or not self.queue and self.u > max(4.5, n_) and self.u - self.landed_at > 1.5
         if over and self.live:

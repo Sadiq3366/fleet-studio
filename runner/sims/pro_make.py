@@ -370,8 +370,10 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
     if clips[0]["problems"] and len(clips) > 1:
         log(f"  quality check: first scene {clips[0]['key']} left out: {clips[0]['problems']}")
         clips.pop(0)
-    if not clips[0]["key"].startswith("w|"):                             # the first scene gives title and thumbnail
-        clips.sort(key=lambda c: not c["key"].startswith("w|"))
+    lead = [c for c in clips if c["key"].startswith("w|") and "|cloth|" not in c["key"]] or [c for c in clips if c["key"].startswith("w|")]
+    if lead and lead[0] is not clips[0]:                                 # the first scene gives title and thumbnail
+        clips.remove(lead[0])
+        clips.insert(0, lead[0])
     final = join(clips, work)
     lv = clips[0]["levels"]
     pics = [cv2.cvtColor(cv2.imread(os.path.join(work, f"{clips[0]['name']}_snap{k}.png")), cv2.COLOR_BGR2RGB) for k in range(len(lv)) if os.path.isfile(os.path.join(work, f"{clips[0]['name']}_snap{k}.png"))]
