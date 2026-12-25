@@ -119,8 +119,8 @@ def make(key, work, out, samples=64):
     S = [points(d) for d in D]
     P = np.vstack([s[len(s) // 4:].reshape(-1, 3) for s in S])
     P = P[(P[:, 2] > -.1) & (P[:, 2] < 1.6)]
-    half = float(np.clip(np.percentile(np.abs(P[:, 0]), 90) + .16, .68, .82)) if len(P) else .75
-    for _ in range(5):                                       # step back until every panel has a moment below the words
+    half = float(np.clip(np.percentile(np.abs(P[:, 0]), 88) + .10, .58, .80)) if len(P) else .75
+    for _ in range(7):                                       # step back until every panel has a moment below the words
         height = 2 * half * PH / PW
         at = (0, 0, -.36 + height / 2)
         F, fits = moments(S, at[2] + .26 * height)

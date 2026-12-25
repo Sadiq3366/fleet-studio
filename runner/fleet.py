@@ -400,6 +400,8 @@ def plan_lab(it, c, work, log=print):
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
     P = lab_video.plan(work, float(it.get("minutes") or c.get("minutes") or 4), seed, it.get("res") or c.get("res") or "1080p", 30, LAB_USED,
                        recipe=lab_recipe(it, c, log), log=log)
+    if os.environ.get("GITHUB_ACTIONS"):                 # another video may have been planned meanwhile: add to the newest list
+        git("pull", "--rebase", "-q", check=False)
     lab_video.remember(LAB_USED, P)                      # these ideas are used up now: no other video may show them
     return P
 

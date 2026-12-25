@@ -236,7 +236,7 @@ def judge(R, stems):
     d = [float(np.abs(a[15:] - b[15:]).mean(0).sum()) for a, b in zip(P, P[1:])]
     e = float(np.abs(P[0][15:] - P[-1][15:]).mean(0).sum())
     look = {"Glass", "Ball"} & {str(r.get("level")) for r in R}     # other materials and shapes are different to look at
-    if e < (.12 if look else .22) or sorted(d)[len(d) // 2] < .07:
+    if e < (.25 if look else .22) or sorted(d)[len(d) // 2] < .07:
         return f"the rounds look alike ({e:.2f}, {min(d):.2f})", e
     return "", e
 

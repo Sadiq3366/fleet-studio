@@ -32,6 +32,7 @@ jobs:
           TEST_MINUTES: ${{ inputs.minutes }}
           STUDIO3D_WORK: ${{ github.workspace }}/out3d
           RES: ${{ inputs.res }}
+          NUMBA_NUM_THREADS: "1"
         run: |
           if [ "$ITEM" = test ] && [ "$TEST_STYLE" = lab ]; then
             K=""; if [ -f fleet/lab_recipe_test.json ]; then K="--recipe fleet/lab_recipe_test.json"; fi
