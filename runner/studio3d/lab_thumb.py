@@ -19,6 +19,7 @@ import cv2  # noqa: E402
 
 import lab_scenes as LS  # noqa: E402
 import lab_hero  # noqa: E402,F401  (adds the strong scenes)
+import lab_mix  # noqa: E402,F401  (adds the big library)
 
 PW, PH = 852, 1440                                           # one panel; the picture is 3 x this, saved as 1280x720
 
@@ -68,10 +69,12 @@ def short(txt):
         return "THICK " + txt.split()[1]
     if txt.startswith("Gravity"):
         return txt.split(": ")[1].upper()
-    m = re.match(r"^([\d,]+) (Brushes|Balls|Cubes|Soft Balls)$", txt)
+    m = re.match(r"^([\d,]+) (Brushes|Balls|Cubes|Soft Balls|Glass Balls|Rings|Capsules)$", txt)
     if m:
         return m[1]
     m = re.search(r"[\d.,]+ ?(%|cm|mm|°|m/s|RPM|Hz|km/h|m|Claps/s)?", txt)
+    if not m:                                                # "Glass", "Cube"
+        return txt.upper()
     return m[0].strip().upper().replace("CM", "cm").replace("M/S", "m/s").replace("KM/H", "km/h").replace("MM", "mm").replace("HZ", "Hz").replace("CLAPS/S", "x")
 
 

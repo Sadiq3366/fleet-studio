@@ -1,0 +1,34 @@
+{
+"used": [
+"hammer_pillar",
+"rollers_pit",
+"press_ring",
+"ring_cone",
+"spike_drop",
+"jelly_shot",
+"paint_globe",
+"paint_funnel",
+"paint_steps",
+"hair_ring",
+"magnet_lift",
+"wreck_cubes",
+"disc/balls/station",
+"trampoline/solid/number",
+"balance/balls/number",
+"rollers/solid/softness",
+"hammer/solid/softness",
+"press/solid/softness",
+"spikes/solid/softness",
+"globe/liquid/thickness",
+"funnel/liquid/thickness",
+"steps/liquid/thickness"
+],
+"videos": [
+{
+"format": "mix",
+"look": "beige",
+"seed": 0,
+"keys": []
+}
+]
+}

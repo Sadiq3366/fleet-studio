@@ -14,6 +14,15 @@ PAINT = {"red": (.62, .012, .02), "blue": (.01, .10, .62), "green": (.01, .36, .
          "orange": (.85, .16, .01), "pink": (.80, .03, .26), "yellow": (.80, .50, .01)}
 
 
+# the studio of a video: colour of the wall (upper, lower part), brightness of the wall, marble (veins, middle, stone), granite tint
+LOOKS = {"beige": ((1, .925, .83), (1, .86, .70), 1.0, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1, 1, 1)),
+         "sage": ((.80, .90, .76), (.70, .80, .60), .86, ((.10, .22, .16), (.45, .56, .50), (.78, .80, .76)), (.86, .95, .88)),
+         "dusk": ((.70, .82, 1.0), (.60, .68, .92), .84, ((.12, .16, .28), (.50, .54, .64), (.79, .80, .82)), (.86, .92, 1.0)),
+         "blush": ((1, .80, .76), (.96, .66, .60), .92, ((.42, .20, .16), (.70, .52, .47), (.84, .76, .72)), (1.0, .90, .86)),
+         "graphite": ((.62, .68, .80), (.40, .43, .52), .17, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.62, .63, .66))}
+LOOK = ["beige"]
+
+
 def studio_light():
     """a drawn 360 degree studio: warm room, big soft windows. Gives the clean highlights on glossy bodies"""
     W, H = 1024, 512
@@ -57,7 +66,8 @@ def backdrop(cam):
     x, y = np.meshgrid(np.linspace(-1, 1, W), np.linspace(-1, 1, H))
     k = .80 + .05 * y - .62 * np.clip(-y - .2, 0, 1) ** 1.3 - .10 * np.abs(x) ** 2.2 + .035 * np.exp(-((x + .1) ** 2 + (y - .1) ** 2) * 2)
     warm = np.clip(-y * .5, 0, .5)[..., None]
-    im = k[..., None] * (np.array([1, .925, .83]) * (1 - warm) + np.array([1, .86, .70]) * warm)
+    hi, lo, power = LOOKS[LOOK[0]][:3]
+    im = k[..., None] * power * (np.array(hi) * (1 - warm) + np.array(lo) * warm)
     img = bpy.data.images.new("wall", W, H, float_buffer=True)
     img.pixels.foreach_set(np.dstack([im, np.ones((H, W))]).astype(np.float32).ravel())
     img.pack()
@@ -99,7 +109,7 @@ def stone(name):
         a = C.node(m, "ShaderNodeMath", operation="ABSOLUTE")
         C.link(m, n.outputs[0], s.inputs[0])
         C.link(m, s.outputs[0], a.inputs[0])
-        dark, mid, base = ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)) if name == "marble" else ((.75, .72, .66), (.10, .10, .10), (.02, .02, .022))
+        dark, mid, base = LOOKS[LOOK[0]][3] if name == "marble" else ((.75, .72, .66), (.10, .10, .10), (.02, .02, .022))
         r = C.ramp(m, [(0, dark), (.012, mid), (.05, base), (1, base)])
         C.link(m, a.outputs[0], r.inputs[0])
         C.link(m, r.outputs[0], b.inputs["Base Color"])
@@ -107,7 +117,7 @@ def stone(name):
         b.inputs["Coat Weight"].default_value = .35
     else:                                                    # granite: fine grains in three greys
         col = None
-        for sc, lo, hi in ((34, (.36, .36, .365), (.56, .555, .55)), (90, (.42, .42, .42), (1, 1, 1))):
+        for sc, lo, hi in ((34, tuple(np.array((.36, .36, .365)) * LOOKS[LOOK[0]][4]), tuple(np.array((.56, .555, .55)) * LOOKS[LOOK[0]][4])), (90, (.42, .42, .42), (1, 1, 1))):
             n = C.node(m, "ShaderNodeTexNoise")
             n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = sc, 3
             C.link(m, v, n.inputs["Vector"])
@@ -163,7 +173,7 @@ def material(name, engine):
             C.sa(m, "surface_render_method", "BLENDED")
             C.sa(m, "use_transparency_overlap", True)
     elif name.startswith("jelly:"):                          # clear and coloured: light goes through, the edges are deeper
-        c = PAINT[name[6:]]
+        c = PAINT[name[6:]] if name[6:] in PAINT else PAINT["yellow"]
         m = C.mat(name, c, 0, .05, 1.0)
         nt = m.node_tree
         tr, gl, mx, fr = (nt.nodes.new(k) for k in ("ShaderNodeBsdfTransparent", "ShaderNodeBsdfPrincipled", "ShaderNodeMixShader", "ShaderNodeLayerWeight"))
@@ -301,6 +311,7 @@ class Lab:
     def __init__(self, job):
         with open(job["scene"], encoding="utf-8") as f:
             S = json.load(f)
+        LOOK[0] = S.get("look") or "beige"
         D = np.load(job["sim"], allow_pickle=False)
         eng = job["engine"]
         sc = bpy.context.scene

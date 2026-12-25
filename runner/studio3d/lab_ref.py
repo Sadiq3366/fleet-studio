@@ -136,6 +136,21 @@ def analyse(url, log=print, info=None):
                 scene_seconds=float(np.median([s["seconds"] for s in scenes])), read=round(ok / len(F), 2))
 
 
+def from_words(title, text="", log=print):
+    """only the title and description of the reference are known: the kinds of scenes they name"""
+    low, scenes = (title + "\n" + text).lower(), []
+    rules = KINDS + [(r"glass|break|shatter|smash|crush|destr", "glass"), (r"material", "material"), (r"shape", "shape"), (r"gear|machine|roller|spin|rotat", "speed"),
+                     (r"paint|slime|honey|lava|pour", "liquid"), (r"rigid|domino|tower", "cubes")]
+    for rx, k in rules:
+        n = min(4, len(re.findall(rx, low)))
+        scenes += [dict(kind=k, levels=[0, 1, 2, 3], seconds=20.0, hue=None)] * n
+    if len({s["kind"] for s in scenes}) < 2:                 # one word is not a plan: mix the usual kinds in
+        scenes += [dict(kind=k, levels=[0, 1, 2, 3], seconds=20.0, hue=None) for k in ("soft", "liquid", "balls", "hair", "glass", "speed")]
+    kinds = {k: sum(s["kind"] == k for s in scenes) for k in dict.fromkeys(s["kind"] for s in scenes)}
+    log(f"== reference (title and description only): {title[:80]} -> {kinds}")
+    return dict(source=title, seconds=0, kinds=kinds, scenes=scenes, scene_seconds=20.0, read=0)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     r = analyse(sys.argv[1])

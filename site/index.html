@@ -82,7 +82,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
     </div>
     <div class="row">
       <div><label>Format</label><select id="pAspect"><option value="16:9">16:9 full video</option><option value="9:16">9:16 vertical Shorts</option></select></div>
-      <div><label>Video style</label><select id="pStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations - new 8-10 min compilation, no audio needed</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (new video every time)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (new video every time)</option></select></div>
+      <div><label>Video style</label><select id="pStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations - new 8-10 min compilation, no audio needed</option><option value="lab">3D physics tests - glass, jelly, paint, hair, balls in a studio (new video every time, or like a reference link)</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (new video every time)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (new video every time)</option></select></div>
       <div id="pMinBox" class="hide"><label>Length in minutes (empty = random 8-10)</label><input id="pMin" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>
       <div id="pSubjBox" class="hide"><label>Main subject (optional - AI finds it)</label><input id="pSubject" placeholder="Michael Jackson"></div>
       <div id="pBgBox"><label>Background</label><select id="pBg"><option value="pexels">Pexels clips matched to every sentence (recommended)</option><option value="video">Reference video (muted)</option><option value="image">Thumbnail with slow motion</option></select></div>
@@ -154,7 +154,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 8px;border-bottom:1p
       <div><label>Owner portal (profile username)</label><input id="cOwner"></div>
     </div>
     <div class="row">
-      <div><label>Channel style</label><select id="cStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations (autopilot makes a new one every slot)</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (autopilot makes a new one every slot)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (autopilot makes a new one every slot)</option></select></div>
+      <div><label>Channel style</label><select id="cStyle"><option value="viral">Viral - Pexels clips + avatar</option><option value="documentary">Documentary - real archive photos &amp; film, subtitles only</option><option value="sims">Satisfying physics simulations (autopilot makes a new one every slot)</option><option value="lab">3D physics tests - glass, jelly, paint, hair, balls in a studio (autopilot makes a new one every slot)</option><option value="marble">3D Marble Run races - realistic marbles, loops, tunnels, boosters (autopilot makes a new one every slot)</option><option value="space">3D Space &amp; Universe - planets, black holes, galaxies, nebulae (autopilot makes a new one every slot)</option></select></div>
       <div><label>Look</label><select id="cLook"><option value="">New look - documentary: prints on a dark desk, typewriter labels, date cards, gliding camera, sound effects / viral: cinematic grade, push-in, punch on every cut</option><option value="classic">Classic - full-screen photos / plain clips (old look)</option></select></div>
       <div><label>Usual documentary subject (optional)</label><input id="cSubject" placeholder="leave empty - AI finds it per video"></div>
       <div><label>Background music (MP3, optional, any style)</label><input type="file" id="cMusic" accept=".mp3,.m4a,.wav,.ogg"><div class="mute" id="cMusicNow"></div></div>
@@ -337,7 +337,7 @@ function draw(){
   const ids=new Set(mine().map(c=>c.id)),qc=$("#qChan").value;
   const q=D.queue.filter(x=>ids.has(x.channel_id)&&(!qc||x.channel_id===qc)&&itemState(x).status!=="done");
   $("#qBody").innerHTML=q.map((x,i)=>{const st=itemState(x),s=st.status||"queued";return`<tr><td>${i+1}</td>
-    <td>${esc(x.title||x.ref_url||(x.style==="sims"?"New satisfying simulations video":x.style==="marble"?"New 3D marble race video":x.style==="space"?"New 3D space video":"(audio file)"))}<div class="mute">${x.ref_url?`<a href="${esc(x.ref_url)}" target="_blank">${esc(x.video_id||x.ref_url)}</a>`:""} ${IS3D(x.style)?`· 3D ${x.style} · ${x.res||"1080p"} ${x.fps||30}fps`+(x.minutes?` · ${x.minutes} min`:"")+(st.status==="rendering"?" · rendering on the cloud machines":""):x.style==="sims"?"· simulations"+(x.minutes?` · ${x.minutes} min`:""):x.audio?"· audio ready":"· audio: cloud download"}</div>${st.error?`<div class="mute" style="color:var(--err)">${esc(st.error)}</div>`:""}</td>
+    <td>${esc(x.title||x.ref_url||(x.style==="sims"?"New satisfying simulations video":x.style==="lab"?"New 3D physics video":x.style==="marble"?"New 3D marble race video":x.style==="space"?"New 3D space video":"(audio file)"))}<div class="mute">${x.ref_url?`<a href="${esc(x.ref_url)}" target="_blank">${esc(x.video_id||x.ref_url)}</a>`:""} ${IS3D(x.style)?`· 3D ${x.style} · ${x.res||"1080p"} ${x.fps||30}fps`+(x.minutes?` · ${x.minutes} min`:"")+(st.status==="rendering"?" · rendering on the cloud machines":""):x.style==="sims"?"· simulations"+(x.minutes?` · ${x.minutes} min`:""):x.audio?"· audio ready":"· audio: cloud download"}</div>${st.error?`<div class="mute" style="color:var(--err)">${esc(st.error)}</div>`:""}</td>
     <td>${esc(chanName(x.channel_id))}</td><td class="mute">${x.aspect}${x.shorts?" + 2 Shorts":""}<br>${x.upload?(x.schedule==="now"?"publish now":x.schedule.replace("auto","")+"h gap"):"no upload"}</td>
     <td><span class="st ${s}">${s}</span></td>
     <td style="white-space:nowrap"><button class="btn sm" onclick="runItem('${x.id}')">Run now</button> <button class="btn sec sm" onclick="qTop('${x.id}')">Top</button> <button class="btn sec sm" onclick="qDel('${x.id}')">×</button></td></tr>`}).join("")||`<tr><td colspan=6 class="mute">Queue is empty.</td></tr>`;
@@ -360,7 +360,7 @@ async function busy(btn,fn){const b=typeof btn==="string"?$(btn):btn;if(b)b.disa
 /* produce */
 let bridgeAudio=null;
 /* 3D categories (Marble Run / Space & Universe): one settings panel for the video form and the channel form */
-const IS3D=s=>s==="marble"||s==="space";const HASBOX=s=>IS3D(s)||s==="sims";
+const IS3D=s=>s==="marble"||s==="space"||s==="lab";const HASBOX=s=>IS3D(s)||s==="sims";
 const THEMES3D={marble:[["","A different world every race (no repeats)"],["garden","Wooden garden"],["neon","Neon night"],["crystal","Crystal studio"],["candy","Candy land"],["chrome","Chrome tower"],["desert","Desert canyon"],["midnight","Midnight gold"],["ice","Frozen ice"],["toy","Toy factory"],["volcano","Volcano"],["moon","Moon base"],["ocean","Ocean pier"]],
   space:[["","Random colours every scene"],["cosmic","Cosmic purple/blue"],["fire","Fire orange"],["ice","Ice blue"],["emerald","Emerald green"],["sunset","Sunset pink"]]};
 const BG3D={marble:[["","Matches the theme"],["garden","Sunny garden"],["desert","Desert sunset"],["studio","White studio"],["pastel","Pastel studio"],["dark","Dark studio"],["neon","Neon city floor"],["snow","Snow"],["lava","Lava field"],["moon","Moon surface"],["ocean","Ocean"]],
@@ -373,6 +373,14 @@ function box3d(P,style){const o=a=>a.map(([v,t])=>`<option value="${v}">${t}</op
    <div><label>Resolution (rendered natively)</label><select id="${P}Res"><option value="4k" selected>3840x2160 4K (takes a few hours)</option><option value="1080p">1920x1080 Full HD (faster)</option></select></div>
    <div><label>Frames per second</label><select id="${P}Fps"><option value="60">60 fps</option></select></div></div>
   <div class="mute">Shorts are made in 9:16 at the same quality (2160x3840 / 1080x1920).</div>`;
+  if(style==="lab")return `${P==="p3"?`
+  <div class="mute"><b>With a link:</b> paste a video in "Reference YouTube URL" above. The tool reads its idea (kinds of scenes, rounds, speed) and makes that type of video with its own machines, colours and characters. <b>Without a link:</b> it makes its own unique video. No idea is used twice.</div>
+  <div class="row"><div><label>Reference video file (only if the link cannot be read)</label><input type="file" id="p3File" accept=".mp4,.webm,.mkv,.mov"></div>
+   <div><label>Idea of the link</label><div><button class="btn sec sm" id="p3Read" type="button">Read the idea now</button> <span id="p3Msg" class="mute"></span></div></div></div>`:""}<div class="row">
+   ${P==="c3"?`<div><label>Length in minutes (empty = 4)</label><input id="c3Min" type="number" min="0.5" max="6" step="0.5" placeholder="4"></div>`:""}
+   <div><label>Resolution</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (about 3 hours)</option><option value="4k">3840x2160 4K (takes much longer)</option></select></div>
+   <div><label>Frames per second</label><select id="${P}Fps"><option value="30">30 fps</option></select></div></div>
+  <div class="mute">3-5 minutes is best. Real physics, sound only when things touch, no name in the picture.</div>`;
   return `<div class="row">
    ${P==="c3"?`<div><label>Length in minutes (empty = random 8-10)</label><input id="c3Min" type="number" min="0.5" max="10" step="0.5" placeholder="8-10"></div>`:""}
    <div><label>Resolution</label><select id="${P}Res"><option value="1080p">1920x1080 Full HD (recommended)</option><option value="1440p">2560x1440 QHD (about 1.8x slower)</option><option value="4k">3840x2160 4K (about 4x slower, short videos)</option><option value="720p">1280x720 (fastest)</option></select></div>
@@ -398,13 +406,28 @@ function fill3d(P,c){const set=(id,val)=>{const e=$("#"+P+id);if(e&&val!==undefi
   set("Res",c.res||(P&&$("#"+P+"Box").dataset.s==="sims"?"4k":"1080p"));set("Fps",c.fps||(P&&$("#"+P+"Box").dataset.s==="sims"?60:30));set("Theme",c.theme||"");set("Speed",c.speed||"");set("Cam",c.camera||"");set("Light",c.light||"");set("Count",c.count||"");
   set("Music",c.music===false?"off":"on");set("Shorts",c.shorts3d??1);set("Bg",c.stars??c.background??(P&&$("#"+P+"Box").dataset.s==="space"?"1":""));if(P==="c3")set("Min",c.minutes||"");
   if(c.scenes)document.querySelectorAll("."+P+"Scene").forEach(x=>x.checked=c.scenes.includes(x.value))}
+/* the idea of a reference video is read on this PC (YouTube blocks the cloud): only numbers go to the cloud, no pictures */
+let idea=null;
+async function readIdea(){const url=$("#pUrl").value.trim(),f=$("#p3File")&&$("#p3File").files[0],key=f?f.name+f.size:url;if(!key)return null;if(idea&&idea.key===key)return idea.r;
+  let r;try{r=f?await fetch(BRIDGE+"/idea",{method:"POST",body:f,headers:{"X-Filename":encodeURIComponent(f.name)}}):await fetch(`${BRIDGE}/idea?url=${encodeURIComponent(url)}`)}
+  catch(e){throw new Error("The helper on your PC is not running. Start tools/Start-Audio-Bridge.bat and try again.")}
+  if(!r.ok){const t=await r.text();throw new Error(r.status===404?"The helper on your PC is an old version. Close its window and start the new tools/Start-Audio-Bridge.bat.":t||"the video could not be read")}
+  const j=await r.json();const c={source:String(j.source||"").slice(0,120),seconds:j.seconds,scene_seconds:j.scene_seconds,scenes:j.scenes.slice(0,40).map(s=>({kind:s.kind,levels:s.levels.slice(0,8),seconds:s.seconds,hue:s.hue}))};
+  idea={key,r:c};return c}
+const ideaText=r=>`✓ ${r.scenes.length} scenes: ${[...new Set(r.scenes.map(s=>s.kind.split("+")[0]))].join(", ")}`;
+document.addEventListener("click",e=>{if(e.target.id!=="p3Read")return;busy(e.target,async()=>{const m=$("#p3Msg");m.textContent="Reading the video on your PC (about 1 minute)...";
+  try{const r=await readIdea();m.textContent=r?ideaText(r):"Paste a link above or choose a file first."}catch(x){m.textContent=x.message}})});
 async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async()=>{try{
   const cid=$("#pChan").value;if(!cid)throw new Error("Add a channel first (Channels tab).");
   const url=$("#pUrl").value.trim(),vid=(url.match(/(?:v=|youtu\.be\/|shorts\/|live\/)([\w-]{11})/)||[])[1]||null,id=rid();
   const sims=$("#pStyle").value==="sims"||IS3D($("#pStyle").value);const audio=sims?null:($("#pAudio").files[0]||bridgeAudio);if(!sims&&!url&&!audio)throw new Error("Give a reference URL or an audio file.");
+  let recipe=null,note="";
+  if($("#pStyle").value==="lab"&&(url||($("#p3File")&&$("#p3File").files[0]))){msg("#pMsg","Reading the idea of the reference video on your PC...");
+    try{recipe=await readIdea();note=" Idea read: "+ideaText(recipe).slice(2)+"."}
+    catch(e){if(!confirm(e.message+"\n\nOK = make the video anyway (the cloud then only knows the title of the link).\nCancel = stop, so you can choose the video file."))throw e;note=" The link could not be read on your PC, so the cloud uses its title only."}}
   msg("#pMsg","Uploading files to the cloud...");
   const it={id,channel_id:cid,ref_url:url,video_id:vid,title:$("#pTitle").value.trim(),aspect:$("#pAspect").value,background:$("#pBg").value,style:$("#pStyle").value,subject:$("#pSubject").value.trim(),
-    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,...(sims&&+$("#pMin").value?{minutes:+$("#pMin").value}:{}),...(HASBOX($("#pStyle").value)?read3d("p3"):{}),facebook:$("#pFb").checked&&$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
+    shorts:$("#pShorts").checked,upload:$("#pUpload").checked,...(sims&&+$("#pMin").value?{minutes:+$("#pMin").value}:{}),...(HASBOX($("#pStyle").value)?read3d("p3"):{}),...(recipe?{recipe}:{}),facebook:$("#pFb").checked&&$("#pUpload").checked,schedule:$("#pSched").value,created:new Date().toISOString(),by:S.user};
   const ext=f=>(f.name.match(/\.\w+$/)||[".bin"])[0].toLowerCase();
   if(audio)it.audio=await putFile(`inbox/${id}-audio${ext(audio)}`,audio,`audio for ${id}`);
   if($("#pThumb").files[0])it.thumb=await putFile(`inbox/${id}-thumb${ext($("#pThumb").files[0])}`,$("#pThumb").files[0],`thumbnail for ${id}`);
@@ -412,11 +435,11 @@ async function produce(now_){const btn=now_?"#pGo":"#pAdd";await busy(btn,async(
   if($("#pSpeaker").files[0])it.speaker=await putFile(`inbox/${id}-speaker${ext($("#pSpeaker").files[0])}`,$("#pSpeaker").files[0],`speaker for ${id}`);
   await mutate("fleet/queue.json",[],q=>{now_?q.unshift(it):q.push(it)},`queue ${id}`);
   if(now_)await dispatch({mode:"produce",item:id,title:(it.title||vid||id).slice(0,80)});
-  msg("#pMsg",now_?"Started in the cloud. Watch it in Cloud runs (about 3-10 minutes).":"Added to the queue.");
+  msg("#pMsg",now_?$("#pStyle").value==="lab"?"Started in the cloud. A 4-minute Full HD video takes about 3 hours."+note:"Started in the cloud. Watch it in Cloud runs (about 3-10 minutes).":"Added to the queue.");
   ["#pUrl","#pTitle"].forEach(s=>$(s).value="");["#pAudio","#pThumb","#pSpeaker"].forEach(s=>$(s).value="");bridgeAudio=null;$("#pBridgeMsg").textContent="";load()}
   catch(e){msg("#pMsg",e.message,1)}})}
 $("#pGo").onclick=()=>produce(1);$("#pAdd").onclick=()=>produce(0);
-$("#pStyle").onchange=()=>{const st=$("#pStyle").value,doc=st==="documentary",sims=st==="sims"||IS3D(st);$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc||sims);$("#pMinBox").classList.toggle("hide",!sims);show3d("p3",st)};
+$("#pStyle").onchange=()=>{const st=$("#pStyle").value,doc=st==="documentary",sims=st==="sims"||IS3D(st);$("#pSubjBox").classList.toggle("hide",!doc);$("#pBgBox").classList.toggle("hide",doc||sims);$("#pMinBox").classList.toggle("hide",!sims);$("#pMinBox label").textContent=st==="lab"?"Length in minutes (empty = 4)":"Length in minutes (empty = random 8-10)";$("#pMin").placeholder=st==="lab"?"4":"8-10";show3d("p3",st)};
 $("#pChan").onchange=()=>{const c=D.channels.find(x=>x.id===$("#pChan").value);if(c){$("#pStyle").value=c.style||"viral";$("#pSubject").value=c.subject||"";$("#pStyle").onchange();if(IS3D(c.style))fill3d("p3",c);$("#pAspect").value=c.aspect||"16:9";$("#pSched").value=c.schedule;$("#pShorts").checked=!!c.shorts;$("#pFb").checked=!!c.facebook;delete $("#pFb").dataset.t}};
 $("#pFb").onchange=()=>{$("#pFb").dataset.t=1};
 async function bridgeGet(url){const r=await fetch(`${BRIDGE}/audio?url=${encodeURIComponent(url)}`);if(!r.ok)throw new Error(await r.text()||"bridge error");

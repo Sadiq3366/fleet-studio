@@ -11,7 +11,7 @@ import sys
 import tempfile
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "runner", "sims"))
@@ -84,8 +84,8 @@ class H(BaseHTTPRequestHandler):
                         break
                     f.write(b); left -= len(b)
             if urlparse(self.path).path == "/idea":
-                return self._idea(mp4, os.path.basename(self.headers.get("X-Filename") or "video.mp4"))
-            self._analyse(mp4, os.path.basename(self.headers.get("X-Filename") or "video.mp4"))
+                return self._idea(mp4, os.path.basename(unquote(self.headers.get("X-Filename") or "video.mp4")))
+            self._analyse(mp4, os.path.basename(unquote(self.headers.get("X-Filename") or "video.mp4")))
         except Exception as e:  # noqa: BLE001
             self._text(500, str(e)[:300])
         finally:

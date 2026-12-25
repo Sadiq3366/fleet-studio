@@ -326,7 +326,7 @@ def produce_sims(it, c, work, log):
     return r["main"], r["shorts"], meta, thumb
 
 
-STYLES_3D = ("marble", "space")                       # runner/studio3d (Blender)
+STYLES_3D = ("marble", "space", "lab")                       # runner/studio3d (Blender)
 AUTO_STYLES = ("sims",) + STYLES_3D                     # need no reference video -> autopilot queues them itself
 
 
@@ -374,10 +374,61 @@ def produce_3d(it, c, work, log):
     return r["main"], r["shorts"], meta, thumb
 
 
+LAB_USED = os.path.join(FLEET, "lab_used.json")
+
+
+def lab_recipe(it, c, log):
+    """the idea of the reference video. Best: read by the Local Audio Bridge on the user's PC (saved with the queue item).
+    Else the title and description from the official YouTube API: they name the kinds of scenes. Else None = own ideas"""
+    if (it.get("recipe") or {}).get("scenes") if isinstance(it.get("recipe"), dict) else None:
+        return it["recipe"]
+    if not it.get("ref_url"):
+        return None
+    from sims import urlref
+    from studio3d import lab_ref
+    try:
+        vid = urlref.ID.search(it["ref_url"]).group(1)
+        s = youtube(c["id"]).videos().list(part="snippet", id=vid).execute()["items"][0]["snippet"]
+        return lab_ref.from_words(s.get("title", ""), s.get("description", ""), log)
+    except Exception as e:                               # noqa: BLE001
+        log(f"  the reference video could not be read ({str(e)[:150]}) - making a video with own ideas")
+    return None
+
+
+def plan_lab(it, c, work, log=print):
+    from studio3d import lab_video
+    seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    P = lab_video.plan(work, float(it.get("minutes") or c.get("minutes") or 4), seed, it.get("res") or c.get("res") or "1080p", 30, LAB_USED,
+                       recipe=lab_recipe(it, c, log), log=log)
+    lab_video.remember(LAB_USED, P)                      # these ideas are used up now: no other video may show them
+    return P
+
+
+def produce_lab(it, c, work, log):
+    """3D physics tests (runner/studio3d/lab_*.py). GitHub: the parts were drawn by render3d.yml and are joined here"""
+    from studio3d import lab_check, lab_video
+    w = os.environ.get("STUDIO3D_WORK")
+    if not w:
+        w = os.path.join(work, "lab")
+        P = plan_lab(it, c, w, log)
+        for i in range(len(P["chunks"]) + 1):
+            lab_video.chunk(w, i, log=log)
+    meta = lab_video.finish(w, log)
+    lab_check.gate(w)                                    # a broken video is never uploaded
+    short = lab_video.short(w, log=log) if it.get("shorts", True) else None
+    if it.get("title"):
+        meta["title"] = it["title"]
+    thumb = repo_file(it.get("thumb")) or os.path.join(w, "thumbnail.jpg")
+    thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1]))
+    return os.path.join(w, "video.mp4"), [short] if short else [], meta, thumb
+
+
 def dispatch_3d(it, res, log, extra=()):
     """One GitHub machine cannot render minutes of 3D: render3d.yml splits the frames over up to 20 machines and
     calls `fleet.py finish3d` at the end (join + upload)."""
     ref = os.environ.get("GITHUB_REF_NAME") or "main"
+    if it.get("style") == "lab" and not extra:
+        extra = ["-f", "style=lab"]
     cmd = ["gh", "workflow", "run", "render3d.yml", "--ref", ref, "-f", f"item={it['id']}", *extra]
     p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     if p.returncode:
@@ -401,7 +452,7 @@ def produce(it, c, state):
     try:
         style0 = it.get("style") or c.get("style")
         if style0 in STYLES_3D and os.environ.get("GITHUB_ACTIONS") and not os.environ.get("STUDIO3D_WORK"):
-            dispatch_3d(it, res, log)
+            dispatch_3d(dict(it, style=style0), res, log)
             return True
         yt = youtube(c["id"]) if (it.get("upload") or it.get("video_id")) else None
         if style0 == "sims":
@@ -409,7 +460,7 @@ def produce(it, c, state):
             suffix = (c.get("title_suffix") or "").strip()
             transcript, info, lang = meta["description"], {}, "en"
         elif style0 in STYLES_3D:
-            main, shorts, meta, thumb = produce_3d(it, c, work, log)
+            main, shorts, meta, thumb = (produce_lab if style0 == "lab" else produce_3d)(it, c, work, log)
             suffix = (c.get("title_suffix") or "").strip()
             transcript, info, lang = meta["description"], {}, "en"
         else:
@@ -663,6 +714,16 @@ def main():
             if not it:
                 raise SystemExit(f"queue item {a.item} not found")
             tc = channels.get(it["channel_id"]) or {"id": it["channel_id"], "name": ""}
+        if a.mode == "plan3d" and (it.get("style") or tc.get("style")) == "lab":
+            P = plan_lab(it, tc, work3d)
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                    f.write("chunks=" + json.dumps(list(range(len(P["chunks"]) + 1))) + "\n")
+            if a.item != "test":
+                commit(f"3D ideas used by {a.item}", ["fleet/lab_used.json"])
+            summary(f"3D video: format {P['format']}, studio {P['look']}, {len(P['scenes'])} scenes, {P['seconds'] / 60:.1f} min\n\n"
+                    + "\n".join(f"- {s['name']}: {s['labels'][0]} ... {s['labels'][-1]}" for s in P["scenes"]))
+            return
         if a.mode == "plan3d":
             from studio3d import make as m3
             P = plan_3d(it, tc, work3d)

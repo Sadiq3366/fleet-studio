@@ -105,7 +105,7 @@ def hair_ring(k, c):
     b = S.capsule(.17, .20, 36)
     i = w.add_body(b["inside"], b["size"], .055, 0, b["v"], b["n"], (0, 0, 1.75), mat=c)
     Q, N = S.spots(b, k)
-    w.add_hair(i, Q, N, .24, stiff=.10, back=.012)
+    w.add_hair(i, Q, N, .24, stiff=.10, back=.022)
     return w, w.run(3.4, watch=ended(2.0)), [b["f"]], dict(hair=dict(r=.0065 if k <= 100 else .0042 if k <= 1000 else .003, mat="hair:" + c))
 
 
@@ -147,7 +147,7 @@ SOFT, VISC, HAIR = ([0, 25, 50, 75, 100], "Softness {k}%"), ([0, 30, 60, 90], "T
 SCENES = {"hammer_pillar": (hammer_pillar, *SOFT, "blue"), "rollers_pit": (rollers_pit, *SOFT, "orange"), "press_ring": (press_ring, *SOFT, "red"),
           "ring_cone": (ring_cone, *SOFT, "purple"), "spike_drop": (spike_drop, *SOFT, "gold"), "jelly_shot": (jelly_shot, *SOFT, "teal"),
           "paint_globe": (paint_globe, *VISC, "pink"), "paint_funnel": (paint_funnel, *VISC, "green"), "paint_steps": (paint_steps, *VISC, "gold"),
-          "hair_ring": (hair_ring, *HAIR, "teal"), "magnet_lift": (magnet_lift, [0, 300, 500, 800], "Magnet Force {k}", "blue"),
+          "hair_ring": (hair_ring, *HAIR, "teal"), "magnet_lift": (magnet_lift, [100, 300, 500, 800], "Magnet Force {k}", "blue"),
           "wreck_cubes": (wreck_cubes, [1, 8, 64, 216], "{k} Cubes", "gold")}
 
 
@@ -170,23 +170,40 @@ LS.levels, M.play = levels, any_play                         # every maker (clip
 
 def play(name, k, stem):
     w, F, faces, pic = SCENES[name][0](k, SCENES[name][3])
-    d = dict(pos=F["pos"], rot=F["rot"])
-    for n in ("balls", "hair", "fluid"):
-        if n in F and len(F[n]):
-            d[n] = F[n]
+    return pack(w, F, faces, pic, stem, dict(height=2.35, at=(0, 0, .80)))
+
+
+def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0):
+    """save one played round for Blender -> the facts for sound and picture. The end of a round with an empty stage is cut"""
+    n = F["frames"]
+    X = [F[a].reshape(n, -1, 3) for a in ("balls", "hair", "fluid") if a in F and len(F[a])] + [s.reshape(n, -1, 3) for s in F["skins"]]
+    seen = np.array([np.mean(np.concatenate([(x[f, ::5, 2] > -.35) & (np.abs(x[f, ::5, 0]) < 1.9) for x in X])) for f in range(n)])
+    busy = np.nonzero(seen > .04 * max(.05, seen.max()))[0]
+    n = min(n, max(30, int(busy[-1]) + 10 if len(busy) else n))
+    d = dict(pos=F["pos"][:n], rot=F["rot"][:n])
+    for a in ("balls", "hair", "fluid"):
+        if a in F and len(F[a]):
+            d[a] = F[a][:n]
     for i, s in enumerate(F["skins"]):
-        d[f"skin{i}"] = s
+        d[f"skin{i}"] = s[:n]
         d[f"face{i}"] = np.array([tuple(t) + (-1,) * (4 - len(t)) for t in faces[i]], np.int32)
-    np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(b, -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid") or a.startswith("skin") else b
+    np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(np.nan_to_num(b), -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid") or a.startswith("skin") else b
                                           for a, b in d.items()})
     with open(stem + ".json", "w", encoding="utf-8") as f:
         json.dump(dict(prims=[{a: q[a] for a in ("kind", "size", "mat", "look")} for q in w.prims], bodies=[dict(mat=b["mat"]) for b in w.skins],
-                       balls=pic.get("balls"), hair=pic.get("hair"), fluid=pic.get("fluid"), cam=dict(height=2.35, at=(0, 0, .80))), f)
-    n, soft, rub = F["frames"], [b["soft"] for b in w.bodies], []
+                       balls=pic.get("balls"), hair=pic.get("hair"), fluid=pic.get("fluid"), cam=cam, look=look), f)
+    soft, rub, E = [b["soft"] for b in w.bodies], list(F["rub"]), np.array(F["events"], float).reshape(-1, 7)
     if "fluid" in d:                                         # wet: low soft pats and a rustle as strong as the flow
-        F["events"][:, 6], soft = 0, [60]
-        rub = np.cumsum(F["flow"]) * .12
-    return dict(frames=n, same=list(range(n)), events=F["events"], rub=rub, mats=[q["mat"] for q in w.prims], soft=soft, balls=False,
+        soft, rub = [60], np.cumsum(F["flow"]) * .12
+        if len(E):
+            E[:, 6] = 0
+    E[:, 0] *= slow                                          # slow motion: the film runs longer than the physics
+    E = E[E[:, 0] < n / 30 - .02]
+    S_, same = [d[x].reshape(n, -1) for x in d if not x.startswith("face")], [0]
+    for f in range(1, n):
+        g = same[-1]
+        same.append(g if all(np.abs(a[f] - a[g]).max() < 4e-4 for a in S_) else f)
+    return dict(frames=n, same=same, events=E, rub=rub[:n], mats=[q["mat"] for q in w.prims], soft=soft, balls=bool(w.balls),
                 small=len(w.bodies) > 4, deep=0.0, calm=0.0)
 
 
