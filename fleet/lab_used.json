@@ -22,16 +22,8 @@
 "globe/liquid/thickness",
 "funnel/liquid/thickness",
 "steps/liquid/thickness",
-"turnstile/solid/softness",
-"funnel+domino/liquid/amount",
-"cross+disc/solid/material",
-"gates+vortex/cubes/number",
-"guillotine/jelly/size",
-"balance/hairy/length",
-"trapdoor+steps/balls/magnet",
-"hammer/hairy/length",
-"ringstack/hairy/length",
-"logroll/hairy/hairs"
+"grid+vortex/solid/material",
+"disc/solid/material"
 ],
 "videos": [
 {
@@ -41,20 +33,12 @@
 "keys": []
 },
 {
-"format": "reference",
-"look": "sage",
-"seed": 1804501341,
+"format": "breaking",
+"look": "dusk",
+"seed": 1804510500,
 "keys": [
-"turnstile/solid/softness@purple,sage,r4,x1.55",
-"funnel+domino/liquid/amount@red,sage,r4,x1.55",
-"cross+disc/solid/material@yellow,sage,r5,x1.55",
-"gates+vortex/cubes/number@pink,sage,r5,x1.55",
-"guillotine/jelly/size@purple,sage,r3,x1.15",
-"balance/hairy/length@yellow,sage,r5,x1.55",
-"trapdoor+steps/balls/magnet@red,sage,r5,x1.55",
-"hammer/hairy/length@purple,sage,r5,x1.55",
-"ringstack/hairy/length@yellow,sage,r3,x1.33",
-"logroll/hairy/hairs@teal,sage,r5,x1.55"
+"grid+vortex/solid/material@purple,dusk,x1.50",
+"disc/solid/material@pink,dusk,x1.50"
 ]
 }
 ]
