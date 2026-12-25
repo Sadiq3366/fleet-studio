@@ -148,7 +148,8 @@
     "2027-02-04",
     "2027-02-05"
    ]
-  }
+  },
+  "labtest": {}
  },
  "items": {
   "e6df1f4602ab": {
@@ -6762,6 +6763,19 @@
     "  Reel 2: Fri 29 Jan 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 09d8e4837478-question.jpg in release 'fb-media' for the retry",
     "  question post: Sat 30 Jan 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "labtest2": {
+   "status": "done",
+   "run": "51712957536",
+   "started": "2026-12-25T05:03:00+00:00",
+   "error": null,
+   "finished": "2026-12-25T05:07:22+00:00",
+   "youtube": [],
+   "title": "2 Insanely Satisfying Breaking Simulations in 3D: Glass to Jelly",
+   "log": [
+    "== 2 Insanely Satisfying Breaking Simulations in 3D: Glass to Jelly  0.7 min  (-14.1, -1.6)",
+    "== Short: ['5 Materials vs Steel Bars and a Spinning Bowl', '5 Materials vs a Spinning Disc'], 45 s"
    ]
   }
  }
