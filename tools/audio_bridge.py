@@ -11,10 +11,11 @@ import sys
 import tempfile
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "runner", "sims"))
+sys.path.insert(1, os.path.join(os.path.dirname(HERE), "runner", "studio3d"))
 REPORTS = os.path.join(os.path.dirname(HERE), "out", "reference")
 PORT = 7871
 MAX_MP4 = 2 * 1024 ** 3
@@ -56,8 +57,18 @@ class H(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
         self.end_headers(); self.wfile.write(b)
 
+    def _idea(self, src, name=None):
+        """the idea of a 3D physics video (which settings change, how many rounds, how long): only numbers, no pictures"""
+        import lab_ref
+        rep = lab_ref.analyse(src, log=lambda s: print(s, flush=True))
+        rep["source"] = name or rep["source"]
+        b = json.dumps(rep).encode()
+        self.send_response(200); self._cors()
+        self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b)))
+        self.end_headers(); self.wfile.write(b)
+
     def do_POST(self):
-        if urlparse(self.path).path != "/analyse":
+        if urlparse(self.path).path not in ("/analyse", "/idea"):
             return self._text(404, "not found")
         n = int(self.headers.get("Content-Length") or 0)
         if not 0 < n <= MAX_MP4:
@@ -72,7 +83,9 @@ class H(BaseHTTPRequestHandler):
                     if not b:
                         break
                     f.write(b); left -= len(b)
-            self._analyse(mp4, os.path.basename(self.headers.get("X-Filename") or "video.mp4"))
+            if urlparse(self.path).path == "/idea":
+                return self._idea(mp4, os.path.basename(unquote(self.headers.get("X-Filename") or "video.mp4")))
+            self._analyse(mp4, os.path.basename(unquote(self.headers.get("X-Filename") or "video.mp4")))
         except Exception as e:  # noqa: BLE001
             self._text(500, str(e)[:300])
         finally:
@@ -82,11 +95,16 @@ class H(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if u.path == "/ping":
             return self._text(200, "ok")
-        if u.path not in ("/audio", "/analyse"):
+        if u.path not in ("/audio", "/analyse", "/idea"):
             return self._text(404, "not found")
         url = (parse_qs(u.query).get("url") or [""])[0]
         if not OK_URL.match(url):
             return self._text(400, "only YouTube links")
+        if u.path == "/idea":
+            try:
+                return self._idea(url)
+            except Exception as e:  # noqa: BLE001
+                return self._text(500, str(e)[:300])
         tmp = tempfile.mkdtemp(prefix="bridge_")
         if u.path == "/analyse":
             try:
