@@ -88,7 +88,7 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-15T11:28:00+00:00",
+   "last_slot": "2027-01-18T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
@@ -99,7 +99,8 @@
     "2027-01-06T11:28:00+00:00",
     "2027-01-09T11:28:00+00:00",
     "2027-01-12T11:28:00+00:00",
-    "2027-01-15T11:28:00+00:00"
+    "2027-01-15T11:28:00+00:00",
+    "2027-01-18T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-22",
@@ -159,7 +160,13 @@
     "2027-02-14",
     "2027-02-15",
     "2027-02-16",
-    "2027-02-17"
+    "2027-02-17",
+    "2027-02-18",
+    "2027-02-19",
+    "2027-02-20",
+    "2027-02-21",
+    "2027-02-22",
+    "2027-02-23"
    ]
   }
  },
@@ -7265,6 +7272,143 @@
     "  Reel 2: Tue 16 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept d79cabdda767-question.jpg in release 'fb-media' for the retry",
     "  question post: Wed 17 Feb 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "986b52a84ec9": {
+   "status": "done",
+   "run": "51792351898",
+   "started": "2026-12-25T13:29:56+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "1HyM7t-BU0A",
+     "publish": "2027-01-18T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "WUAhCRA2b7Y",
+     "publish": "2027-01-19T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "r5CENo7R1JI",
+     "publish": "2027-01-20T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "1HyM7t-BU0A",
+    "youtube_public": "2027-01-18T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-02-18T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Watch 16 satisfying physics simulations turn one ball into 1,914. Sound on, relax, and guess the final number before it appears!\n\n# #s #a",
+      "title": "16 Physics Simulations: One Ball Becomes 1,914",
+      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/986b52a84ec9/sims/thumbnail.png",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-21T18:00:00+00:00",
+      "asset": "986b52a84ec9-video.mp4"
+     },
+     {
+      "kind": "photo",
+      "at": "2027-02-19T17:00:00+00:00",
+      "status": "pending",
+      "caption": "One ball, 16 simulations, 1,914 balls later. Full story on our page\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-22T18:00:00+00:00",
+      "asset": "986b52a84ec9-photo.png"
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-02-20T17:00:00+00:00",
+      "status": "pending",
+      "caption": "One ball splits 16 times. Can you guess the final number?\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-23T18:00:00+00:00",
+      "asset": "986b52a84ec9-reel1.mp4"
+     },
+     {
+      "kind": "fact",
+      "at": "2027-02-21T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Watch how one ball multiplies through satisfying splits and breaks.\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-24T18:00:00+00:00",
+      "asset": "986b52a84ec9-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-02-22T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Relaxing physics simulations that grow with every bounce.\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-25T18:00:00+00:00",
+      "asset": "986b52a84ec9-reel2.mp4"
+     },
+     {
+      "kind": "question",
+      "at": "2027-02-23T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Guess the final number before it appears!\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-01-26T18:00:00+00:00",
+      "asset": "986b52a84ec9-question.jpg"
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "Every bounce splits the ball into two.",
+     "question": "What is the final number?"
+    },
+    "status": "pending",
+    "error": "scheduled more than 28 days ahead - posted later"
+   },
+   "finished": "2026-12-25T14:11:26+00:00",
+   "title": "16 Most Satisfying Physics Simulations (1 Ball Becomes 1,914)",
+   "log": [
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1053 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 65%",
+    "  upload 76%",
+    "  upload 86%",
+    "  upload 97%",
+    "  uploaded https://youtu.be/1HyM7t-BU0A (public at 2027-01-18 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (113 MB)",
+    "  upload 14%",
+    "  upload 29%",
+    "  upload 44%",
+    "  upload 59%",
+    "  upload 74%",
+    "  upload 89%",
+    "  uploaded https://youtu.be/WUAhCRA2b7Y (public at 2027-01-19 11:28 UTC)",
+    "  uploading short_2.mp4 (12 MB)",
+    "  uploaded https://youtu.be/r5CENo7R1JI (public at 2027-01-20 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  AI (gemini) try 1: HTTP Error 503: Service Unavailable",
+    "  week plan: main video Thu 18 Feb, image post Fri 19 Feb, Reel 1 Sat 20 Feb, fact card Sun 21 Feb, Reel 2 Mon 22 Feb, question post Tue 23 Feb",
+    "  kept 986b52a84ec9-video.mp4 in release 'fb-media' for the retry",
+    "  main video: Thu 18 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 986b52a84ec9-photo.png in release 'fb-media' for the retry",
+    "  image post: Fri 19 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 986b52a84ec9-reel1.mp4 in release 'fb-media' for the retry",
+    "  Reel 1: Sat 20 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 986b52a84ec9-fact.jpg in release 'fb-media' for the retry",
+    "  fact card: Sun 21 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 986b52a84ec9-reel2.mp4 in release 'fb-media' for the retry",
+    "  Reel 2: Mon 22 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 986b52a84ec9-question.jpg in release 'fb-media' for the retry",
+    "  question post: Tue 23 Feb 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
   }
  }
