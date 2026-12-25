@@ -244,8 +244,11 @@ def short(work, sec=55, log=print):
                 f = cv2.resize(f[:, (w - q) // 2:(w + q) // 2], (W, H), interpolation=cv2.INTER_CUBIC)
                 if al is None:
                     al, sh = LM.label(f, s["labels"][j])
-                f = f * (1 - sh) * (1 - al) + 255 * al
-                last = f.astype(np.uint8)[..., ::-1].tobytes()
+                    y = np.nonzero((np.maximum(al, sh) > .002).reshape(H, -1).any(1))[0]
+                    y0, y1 = (int(y[0]), int(y[-1]) + 1) if len(y) else (0, 1)           # only the lines with words
+                    A, B = ((1 - sh) * (1 - al))[y0:y1].astype(np.float32), (255 * al)[y0:y1].astype(np.float32)
+                f[y0:y1] = (f[y0:y1] * A + B).astype(np.uint8)
+                last = f[..., ::-1].tobytes()
                 enc.stdin.write(last)
     enc.stdin.close()
     if enc.wait():
