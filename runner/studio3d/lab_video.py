@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -61,6 +62,9 @@ def design(minutes, rng, mem, recipe):
     speed, in a new order. Without: a format and a studio the last videos did not have"""
     last = mem["videos"][-4:]
     look = rng.choice([x for x in LX.LOOKS if x not in [v["look"] for v in last[-2:]]])
+    n_ = (recipe or {}).get("studios")                       # another studio in every scene, like the reference; own ideas: in every third video
+    if n_ and n_ >= 4 or not n_ and rng.random() < .35 and "every scene" not in [v["look"] for v in last[-2:]]:
+        look = "every scene"
     if recipe and recipe.get("scenes"):
         W = [dict(kind=k["kind"].split("+")[0], rounds=min(5, max(3, len(k["levels"]))), hue=k.get("hue"), sec=k["seconds"]) for k in recipe["scenes"] if k["kind"].split("+")[0] in LX.KIND]
         if not W:
@@ -84,10 +88,13 @@ def design(minutes, rng, mem, recipe):
     return fmt, look, [dict(kind=k, rounds=0, slow=slow, hue=None) for k in LX.kinds_of(fmt, n, rng)]
 
 
-def dress(key, slot, look, before, rng):
+def dress(key, slot, look, before, rng, walls=None):
     """colour, studio, rounds, slow motion. Never the colour of the scene before, never the main colour of the reference scene"""
     away = lambda c: slot.get("hue") is None or min(abs(LX.HUE[c] - slot["hue"]), 360 - abs(LX.HUE[c] - slot["hue"])) > 40        # noqa: E731
-    c = rng.choice([x for x in LX.COLOURS if x not in before[-2:] and away(x)])
+    if look == "every scene":
+        look = rng.choice([x for x in LX.LOOKS if x not in walls[-4:]])
+        walls.append(look)
+    c = rng.choice([x for x in LX.COLOURS if x not in before[-2:] and away(x) and x not in LX.CLASH.get(look, [])] or [x for x in LX.COLOURS if x not in LX.CLASH.get(look, [])])
     before.append(c)
     return f"{key}@{c},{look}" + (f",r{slot['rounds']}" if slot["rounds"] else "") + f",x{slot['slow']:.2f}"
 
@@ -120,7 +127,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         fmt, look, slots = "mix", "beige", [dict(key=k) for k in keys]
     else:
         fmt, look, slots = design(minutes, rng, mem, recipe)
-    used, taken, colours, idn, good = set(mem["used"]), set(), [], 0, {}
+    used, taken, colours, walls, idn, good = set(mem["used"]), set(), [], [], 0, {}
     log(f"== format {fmt}, studio {look}, {len(slots)} places: {[q.get('kind') or q['key'] for q in slots]}")
     for attempt in range(5):
         with ProcessPoolExecutor(max(1, os.cpu_count() or 4)) as ex:     # new helpers every time: a crashed one stops only this try
@@ -139,7 +146,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                         continue
                     used.add(key)
                     taken |= set(key.split("/")[0].split("+"))
-                    key = dress(key, q, look, colours, rng)
+                    key = dress(key, q, look, colours, rng, walls)
                 todo.append((p, idn, key))
                 idn += 1
             jobs = {(i, j): ex.submit(_play, (k, i, j, x, work)) for _, i, k in todo for j, x in enumerate(LS.levels(k)[0])}
@@ -216,6 +223,7 @@ def short(work, sec=55, log=print):
     if not take:
         return None
     c = cv2.VideoCapture(os.path.join(work, "video.mp4"))
+    miss, last = 0, b""
     silent, out = os.path.join(work, "short_silent.mp4"), os.path.join(work, "short1.mp4")
     enc = encoder(silent, W, H, P["fps"], 17)
     for i in take:
@@ -225,22 +233,27 @@ def short(work, sec=55, log=print):
             al = None
             for _ in range(r["frames"]):
                 ok, f = c.read()
-                if not ok:
-                    raise RuntimeError("the finished video is shorter than its plan")
+                if not ok:                                   # the reader may lose the very last pictures: hold the one before
+                    miss += 1
+                    if al is None or miss > 5:
+                        raise RuntimeError("the finished video is shorter than its plan")
+                    enc.stdin.write(last)
+                    continue
                 h, w = f.shape[:2]
                 q = int(h * 9 / 16) // 2 * 2
                 f = cv2.resize(f[:, (w - q) // 2:(w + q) // 2], (W, H), interpolation=cv2.INTER_CUBIC)
                 if al is None:
                     al, sh = LM.label(f, s["labels"][j])
                 f = f * (1 - sh) * (1 - al) + 255 * al
-                enc.stdin.write(f.astype(np.uint8)[..., ::-1].tobytes())
+                last = f.astype(np.uint8)[..., ::-1].tobytes()
+                enc.stdin.write(last)
     enc.stdin.close()
     if enc.wait():
         raise RuntimeError("the Short failed")
     cut = "".join(f"[1:a]atrim={start[i] / P['fps']:.4f}:{start[i + 1] / P['fps']:.4f},asetpts=N/SR/TB[a{n}];" for n, i in enumerate(take))
     subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", silent, "-i", os.path.join(work, "video.mp4"), "-filter_complex",
                     cut + "".join(f"[a{n}]" for n in range(len(take))) + f"concat=n={len(take)}:v=0:a=1[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy",
-                    "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], check=True)
+                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
     os.remove(silent)
     log(f"== Short: {[P['scenes'][i]['name'] for i in take]}, {n / P['fps']:.0f} s")
     return out
@@ -262,7 +275,7 @@ def chunk(work, cid, samples=None, log=print):
         s = P["scenes"][P["star"]]
         for j in range(len(s["rounds"])):                    # the thumbnail maker expects r0, r1 ...
             for e in (".npz", ".json"):
-                os.replace(os.path.join(work, f"s{s['id']:02d}r{j}{e}"), os.path.join(work, f"r{j}{e}"))
+                shutil.copy(os.path.join(work, f"s{s['id']:02d}r{j}{e}"), os.path.join(work, f"r{j}{e}"))
         log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48))
         return
     samples = samples or (8 if P["res"] == "4k" else 10 if engine == "CYCLES" else 16)

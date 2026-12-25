@@ -20,40 +20,75 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "sims"))
 import urlref  # noqa: E402
 
-KINDS = [(r"visc|fluid|liquid|thick|honey|water|melt", "liquid"), (r"brush|hair|\bfur|bristl|spike", "hair"), (r"magnet", "magnet"), (r"soft|stiff|hard|jelly|elastic", "soft"),
-         (r"cube|block|brick", "cubes"), (r"ball|marble|sphere|bead", "balls"), (r"rpm|speed|m/s|km/h|\bmph", "speed"), (r"grav|moon|mars|jupiter", "gravity"),
-         (r"met(?:er|re)|\bcm\b|height|\bfaces?\b|size", "size")]
+KINDS = [(r"visc|fluid|liquid|thick|honey|water|melt", "liquid"), (r"brush|hair|\bfur|bristl|spike|grass", "hair"), (r"magnet", "magnet"), (r"soft|stiff|hard|jelly|elastic", "soft"),
+         (r"cube|block|brick|faces?\b", "cubes"), (r"ball|marble|sphere|bead", "balls"), (r"rpm|speed|m/s|km/h|\bmph", "speed"), (r"grav|moon|mars|jupiter", "gravity"),
+         (r"\d\s?k?g\b|\bweight|\bton", "weight"), (r"\d\s?m\b", "size"), (r"met(?:er|re)|\bcm\b|height|size", "size")]
 
 
-def words(imgs):
-    """the white words in the upper part of every preview picture. Windows: its own text reader; Linux: tesseract"""
+MATERIAL = r"\b(silk|slime|rubber|chain|sand|lava|beer|lotion|acid|obsidian|steel|iron|metal|water|grass|glass|wood|honey|jelly|paper|ice|gold|cloth|leather|concrete|stone|plastic|foam|clay|mud|oil|milk)\b"
+SHAPE = r"\b(cube|sphere|torus|ring|cylinder|cone|capsule|pyramid|ball)\b"
+
+
+def _text(masks):
+    """the words in black on white pictures. Windows: its own text reader; Linux: tesseract"""
     tmp = tempfile.mkdtemp(prefix="ref_")
     try:
-        for i, img in enumerate(imgs):
-            h, w = img.shape[:2]
-            c = cv2.resize(img[:int(h * .30), :int(w * .5)], None, fx=5, fy=5, interpolation=cv2.INTER_CUBIC)
-            m = 255 - cv2.GaussianBlur(cv2.inRange(c, (222, 222, 222), (255, 255, 255)), (5, 5), 0)
-            cv2.imwrite(os.path.join(tmp, f"{i:05d}.png"), cv2.copyMakeBorder(m, 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255))
+        for i, m in enumerate(masks):
+            cv2.imwrite(os.path.join(tmp, f"{i:05d}.png"), cv2.copyMakeBorder(255 - cv2.GaussianBlur(m, (5, 5), 0), 20, 20, 20, 20, cv2.BORDER_CONSTANT, value=255))
         if os.name == "nt":
             p = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", os.path.join(HERE, "ocr.ps1"), "-dir", tmp],
                                capture_output=True, text=True, errors="replace", timeout=300)
             if p.returncode:
                 raise RuntimeError("the Windows text reader failed: " + p.stderr[-300:])
             got = dict(x.split("\t", 1) for x in p.stdout.splitlines() if "\t" in x)
-            return [got.get(f"{i:05d}.png", "") for i in range(len(imgs))]
+            return [got.get(f"{i:05d}.png", "") for i in range(len(masks))]
         if not shutil.which("tesseract"):
             raise RuntimeError("tesseract is not installed")
         return [" ".join(subprocess.run(["tesseract", os.path.join(tmp, f"{i:05d}.png"), "-", "--psm", "11"], capture_output=True, text=True,
-                                        errors="replace").stdout.split()) for i in range(len(imgs))]
+                                        errors="replace").stdout.split()) for i in range(len(masks))]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def words(imgs):
+    """the words in the upper part of every preview picture (left or middle), read in two ways: very bright letters, and letters
+    brighter than what is around them (small, grey or yellow words). -> per picture the better reading"""
+    A, B = [], []
+    for img in imgs:
+        h, w = img.shape[:2]
+        c = cv2.resize(img[:int(h * .30), :int(w * .72)], None, fx=5 * 320 / w, fy=5 * 320 / w, interpolation=cv2.INTER_CUBIC)
+        A.append(cv2.inRange(c, (222, 222, 222), (255, 255, 255)))
+        g = c[:int(c.shape[0] * .74), :, :2].min(2)          # without blue: yellow counts as bright
+        B.append(((cv2.morphologyEx(g, cv2.MORPH_TOPHAT, np.ones((41, 41), np.uint8)) > 70) * 255).astype(np.uint8))
+    out = []
+    for a, b in zip(_text(A), _text(B)):
+        ra, rb = read(a), read(b)
+        # a name found in a reading ("Viscosity") without its number loses against the reading with the number
+        out.append(a if ra and (not rb or not isinstance(ra[1], str)) else b if rb else a)
+    return out
+
+
+VOCAB = ["viscosity", "elasticity", "softness", "soft", "brushes", "cubes", "faces", "grass", "balls", "thickness", "stiffness", "gravity", "spheres"]
+
+
+def _mend(low):
+    """letters the text reader mixed up: "Vjscosity 096" -> "viscosity 0%" """
+    import difflib
+    out = []
+    for t in low.split():
+        if len(t) > 3 and sum(q.isalpha() for q in t) > .6 * len(t) and t not in VOCAB:
+            t = next(iter(difflib.get_close_matches(re.sub(r"[^a-z]", "", t), VOCAB, 1, .66)), t)
+        out.append(t)
+    low = re.sub(r"(?<=\d)k9\b", "kg", " ".join(out))
+    low = re.sub(r"\b([1-9]) (?=[\do][\do,.]*\b)", r"\1", low)      # "1 0" -> "10", "1 oo,ooo" -> "1oo,ooo"
+    return re.sub(r"\b(\d{0,2}0|\d{1,2})(?:96|9b|o/o)(?=\s|$)", r"\1%", low) if re.search(r"visc|elast|soft|thick|stiff", low) else low
+
+
 def read(text):
     """-> (kind, level) or None"""
-    low = re.sub(r"(?<=\d)\s?[,.;']\s?(?=[\doO]{3}\b)", "", text.lower())
+    low = re.sub(r"(?<=\d)\s?[,.;']\s?(?=[\doO]{3}\b)", "", _mend(text.lower()))
     low = re.sub(r"(?<=\d)[o]+", lambda q: "0" * len(q[0]), low)
-    n = re.search(r"(?:soft\w*|visc\w*|fluid\w*|thick\w*|stiff\w*)\D{0,3}(\d+)", low)
+    n = re.search(r"(?:soft\w*|visc\w*|fluid\w*|thick\w*|stiff\w*|elast\w*)\D{0,3}(\d+)", low)
     if n:                                                    # "(500 Brushes) Softness 50%": the big word counts; a % sign may be read as digits
         v = n[1] if int(n[1]) <= 100 else next((n[1][:k] for k in (3, 2, 1) if int(n[1][:k]) in (0, 5, 10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100)), n[1][:2])
         fur = re.search(r"brush|hair", low)
@@ -62,6 +97,11 @@ def read(text):
     for rx, kind in KINDS:
         if re.search(rx, low) and (n or kind == "gravity"):
             return kind, float(n[0]) if n else 0.0
+    if not n:                                                # rounds with names instead of numbers: "Silk", "Rubber" / "Cube", "Torus"
+        for rx, kind in ((SHAPE, "shape"), (MATERIAL, "material")):
+            q = re.search(rx, low)
+            if q:
+                return kind, q[1]
     return None
 
 
@@ -98,10 +138,11 @@ def analyse(url, log=print, info=None):
         if not r:
             continue
         s = scenes[-1] if scenes else None
-        if not s or r[0] != s["kind"] or r[1] < s["levels"][-1]:      # another setting, or it starts again: a new scene
-            scenes.append(s := dict(kind=r[0], levels=[r[1]], start=round(t, 1), n=0, sat=[]))
-        if r[1] != s["levels"][-1]:
+        if not s or r[0] != s["kind"] or (isinstance(r[1], float) and r[1] < s["levels"][-1]):      # another setting, or it starts again: a new scene
+            scenes.append(s := dict(kind=r[0], levels=[r[1]], start=round(t, 1), n=0, sat=[], wall=[]))
+        if r[1] != s["levels"][-1] and not (isinstance(r[1], str) and r[1] in s["levels"]):
             s["levels"].append(r[1])
+        s["wall"].append(cv2.resize(f, (16, 9), interpolation=cv2.INTER_AREA)[3:6, [0, 1, 14, 15]].reshape(-1, 3).mean(0))
         s["n"] += 1
         h = cv2.cvtColor(f[:, :, ::-1].copy(), cv2.COLOR_BGR2HSV)
         q = h[..., 0][(h[..., 1] > 130) & (h[..., 2] > 50)]
@@ -111,11 +152,12 @@ def analyse(url, log=print, info=None):
         s["seconds"] = round(s.pop("n") * step, 1)
         q = s.pop("sat")
         s["hue"] = int(np.median(q)) if q else None
+        s["wall"] = [int(x) for x in np.median(s["wall"], 0)]
     scenes = [s for s in scenes if s["seconds"] >= 2 * step or len(s["levels"]) > 1]
     out = []                                                 # a misread number ("1,000" as "1") must not start a new scene
     for s in scenes:
         q = out[-1] if out else None
-        same = q and s["kind"].split("+")[0] == q["kind"].split("+")[0] and s["start"] - q["start"] - q["seconds"] < 2.5 * step
+        same = q and isinstance(s["levels"][0], float) and isinstance(q["levels"][0], float) and s["kind"].split("+")[0] == q["kind"].split("+")[0] and s["start"] - q["start"] - q["seconds"] < 2.5 * step
         if same and s["seconds"] < 16 and q["seconds"] < 20 and min(s["levels"]) > 0 and s["kind"] == "hair":
             q["levels"] += [v for v in s["levels"] if v > q["levels"][-1]]
             q["seconds"] = round(q["seconds"] + s["seconds"], 1)
@@ -125,6 +167,8 @@ def analyse(url, log=print, info=None):
         else:
             out.append(s)
     scenes = out
+    W = np.array([s.pop("wall") for s in scenes], float).reshape(-1, 3)
+    studios = int(len({tuple((w // 48).astype(int)) for w in W}))   # one studio, or another wall colour in (almost) every scene
     if len(scenes) < 3:
         raise RuntimeError("the words in this video are not readable, or it has none")
     ok = sum(1 for _, r, _ in seen if r)
@@ -132,7 +176,7 @@ def analyse(url, log=print, info=None):
     log(f"== reference: {info['title']} ({info['seconds'] // 60}:{info['seconds'] % 60:02d}); {ok} of {len(F)} pictures read, {len(scenes)} scenes, {kinds}")
     for s in scenes:
         log(f"   {int(s['start'] // 60)}:{int(s['start'] % 60):02d} {s['kind']:8s} {s['levels']}  {s['seconds']} s")
-    return dict(source=info["title"], url=url, seconds=info["seconds"], kinds=kinds, scenes=scenes,
+    return dict(source=info["title"], studios=studios, url=url, seconds=info["seconds"], kinds=kinds, scenes=scenes,
                 scene_seconds=float(np.median([s["seconds"] for s in scenes])), read=round(ok / len(F), 2))
 
 

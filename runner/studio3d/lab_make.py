@@ -97,7 +97,7 @@ def join(video, sound_file, out, target=-14.0):
     for _ in range(6):
         subprocess.run([ffmpeg(), "-y", "-loglevel", "error", "-i", video, "-i", sound_file, "-map", "0:v:0", "-map", "1:a:0",
                         "-af", f"volume={gain:.2f}dB,alimiter=limit={limit}:attack=1:release=60:level=disabled", "-c:v", "copy", "-c:a", "aac",
-                        "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out], check=True)
+                        "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out], check=True)
         i, tp = notes.loudness(ffmpeg(), out)
         if abs(i - target) < .2 and tp <= -.9:
             break

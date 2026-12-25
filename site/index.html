@@ -412,7 +412,7 @@ async function readIdea(){const url=$("#pUrl").value.trim(),f=$("#p3File")&&$("#
   let r;try{r=f?await fetch(BRIDGE+"/idea",{method:"POST",body:f,headers:{"X-Filename":encodeURIComponent(f.name)}}):await fetch(`${BRIDGE}/idea?url=${encodeURIComponent(url)}`)}
   catch(e){throw new Error("The helper on your PC is not running. Start tools/Start-Audio-Bridge.bat and try again.")}
   if(!r.ok){const t=await r.text();throw new Error(r.status===404?"The helper on your PC is an old version. Close its window and start the new tools/Start-Audio-Bridge.bat.":t||"the video could not be read")}
-  const j=await r.json();const c={source:String(j.source||"").slice(0,120),seconds:j.seconds,scene_seconds:j.scene_seconds,scenes:j.scenes.slice(0,40).map(s=>({kind:s.kind,levels:s.levels.slice(0,8),seconds:s.seconds,hue:s.hue}))};
+  const j=await r.json();const c={source:String(j.source||"").slice(0,120),seconds:j.seconds,scene_seconds:j.scene_seconds,studios:j.studios,scenes:j.scenes.slice(0,40).map(s=>({kind:s.kind,levels:s.levels.slice(0,8),seconds:s.seconds,hue:s.hue}))};
   idea={key,r:c};return c}
 const ideaText=r=>`✓ ${r.scenes.length} scenes: ${[...new Set(r.scenes.map(s=>s.kind.split("+")[0]))].join(", ")}`;
 document.addEventListener("click",e=>{if(e.target.id!=="p3Read")return;busy(e.target,async()=>{const m=$("#p3Msg");m.textContent="Reading the video on your PC (about 1 minute)...";

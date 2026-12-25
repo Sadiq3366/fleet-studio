@@ -28,7 +28,7 @@ SET = {
     "solid": {"softness": ([0, 25, 50, 75, 100], "Softness {k}%"), "material": (["Glass", "Steel", "Rubber", "Jelly", "Honey"], "{k}"),
               "shape": (["Ball", "Cube", "Ring", "Capsule"], "{k}"), "size": ([.16, .24, .32, .42], "Size {cm} cm"), "number": ([1, 3, 6, 12], "{k} Soft Balls"), "station": None},
     "glass": {"gravity": GRAV, "height": ([.15, .4, .8, 1.4], "Drop {k} m"), "number": ([1, 3, 6, 12], "{k} Glass Balls")},
-    "jelly": {"size": ([.16, .24, .32, .42], "Jelly {cm} cm"), "gravity": GRAV, "station": None},
+    "jelly": {"size": ([.16, .24, .32, .42], "Jelly {cm} cm"), "gravity": GRAV, "weight": ([1, 10, 50, 300], "{k} kg"), "station": None},
     "liquid": {"thickness": ([0, 30, 60, 90], "Thickness {k}%"), "amount": ([5, 20, 70, 180], "{k} Liters"), "station": None},
     "hairy": {"hairs": ([100, 1000, 3000, 10000], "{k:,} Brushes"), "length": ([.06, .14, .24, .36], "Brush {cm1} cm"), "station": None},
     "balls": {"number": ([10, 100, 400, 1000], "{k:,} Balls"), "size": ([.025, .04, .065, .10], "Balls {mm2} mm"), "magnet": ([0, 20, 60, 200], "Magnet Force {k}"),
@@ -41,7 +41,9 @@ THING = dict(solid="Soft Ball", glass="Glass Ball", jelly="Clear Jelly", liquid=
 SOLID = dict(softness="Soft", material="5 Materials", shape="4 Shapes", size="Rubber Ball", number="Soft Balls", station="Rubber Ball")
 COLOURS = ["red", "blue", "green", "purple", "teal", "orange", "pink", "yellow"]
 HUE = dict(red=0, orange=25, yellow=45, green=125, teal=180, blue=220, purple=265, pink=325)
-LOOKS = ["beige", "sage", "dusk", "blush", "graphite"]
+LOOKS = ["beige", "sage", "dusk", "blush", "graphite", "ocean", "apricot", "rose", "mint", "lilac", "night"]
+# things that would disappear in front of a wall of the same colour
+CLASH = dict(ocean=["blue", "teal"], apricot=["orange", "yellow"], rose=["pink", "red"], mint=["teal", "green"], lilac=["purple", "blue"], night=["purple", "blue"], graphite=["blue"])
 
 
 def split(key):
@@ -101,7 +103,7 @@ def machine(m, knob=None):
         else:
             p["pos"] = (p["pos"][0], p["pos"][1], p["pos"][2] + dz)
         top.append(p)
-    return top + LS.STATIONS[b]["fn"](None), LS.STATIONS[a]["top"] + dz, .2, 4.6, dict(height=3.0, at=(0, 0, 1.12))
+    return top + LS.STATIONS[b]["fn"](None), LS.STATIONS[a]["top"] + dz, .2, 4.6, dict(height=2.7, at=(0, 0, .99))
 
 
 def shape(name, r=.30):
@@ -173,7 +175,12 @@ def build(key, k):
     elif c == "jelly":
         r = k if s == "size" else .28
         b, sp, h = shape("Cube", r * 1.1)
-        f = LH.soft_or_glass(w, b, sp, 66, (.02, .01, z + h), "jelly:" + col, rot=(10, 6, 20))
+        f = LH.soft_or_glass(w, b, sp, 66, (.02, .01, z + h), "jelly:" + col, rot=(10, 6, 20) if s != "weight" else (0, 0, 20))
+        if s == "weight":                                    # a steel ball follows; it gets heavier and bigger every round
+            q = {1: .085, 10: .12, 50: .16, 300: .21}[k]
+            o = S.ball(q, 36)
+            w.add_body(o["inside"], o["size"], q / 3.6, 0, o["v"], o["n"], (.02, .01, z + 2 * h + q + .75), weight={1: .5, 10: 2, 50: 6, 300: 16}[k], mat="chrome")
+            f.append(o["f"])
     elif c == "hairy":
         n = k if s == "hairs" else 1500
         cap = LS.mix(m, 3) % 2
@@ -207,12 +214,31 @@ def play(key, k, stem):
     return LH.pack(w, F, faces, pic, stem, cam, look, slow)
 
 
+def spikes(D):
+    """for how many pictures is a skin caught somewhere and pulled into long spikes? (good jelly stays below 6.5 times its length)"""
+    worst = 0
+    for a in D.files:
+        if a.startswith("skin") and D["face" + a[4:]].ndim == 2:
+            F, x = D["face" + a[4:]].astype(int), D[a][::3].astype(np.float32) / 8000
+            e = np.stack([F[:, :-1].ravel(), F[:, 1:].ravel()], 1)
+            e = e[(e >= 0).all(1) & (e[:, 0] != e[:, 1])]
+            if len(e) < 50:
+                continue
+            l = np.linalg.norm(x[:, e[:, 0]] - x[:, e[:, 1]], axis=2)
+            m = np.median(l[0])
+            if m > 1e-6:
+                worst = max(worst, 3 * int(((l / np.maximum(l[0], m * .5) > 7).sum(1) >= 4).sum()))
+    return worst
+
+
 def judge(R, stems):
     """is it worth watching? every round is in view, something is touched, and the rounds end in different ways.
     -> (reason or "", how different the rounds are)"""
     P = []
     for r, stem in zip(R, stems):
         with np.load(stem + ".npz", allow_pickle=False) as D:
+            if spikes(D) >= 12:
+                return "the skin is pulled into spikes", 0
             q = [D[a].reshape(r["frames"], -1, 3)[:, ::7].astype(np.float32) / 8000 for a in D.files if a in ("balls", "hair", "fluid") or a.startswith("skin")]
         x = np.concatenate(q, 1)
         away = x[..., 2] < -3.5                              # pieces before the break, the whole after it
@@ -244,26 +270,26 @@ def judge(R, stems):
 def name(key):
     m, c, s, q = split(key)
     who = {"softness": "Glass to Jelly", "material": "5 Materials", "shape": "4 Shapes", "number": "Soft Balls"}.get(s, "Rubber Ball") if c == "solid" else \
-        "Clear Jelly" if c == "jelly" else {"thickness": "Thin to Thick Paint", "amount": "Liters of Paint"}.get(s, "Liquid Paint") if c == "liquid" else THING[c]
+        ("Steel Ball and Jelly" if s == "weight" else "Clear Jelly") if c == "jelly" else {"thickness": "Thin to Thick Paint", "amount": "Liters of Paint"}.get(s, "Liquid Paint") if c == "liquid" else THING[c]
     W = [LS.STATIONS[x]["words"] for x in m.split("+")]
     return f"{who} vs {W[0]}" + (f" and {W[1]}" if len(W) > 1 else "")
 
 
 # ---------------------------------------------------------------- formats: how a whole video is built
-KIND = {"liquid": ["liquid/thickness", "liquid/amount"], "hair": ["hairy/hairs", "hairy/length"], "magnet": ["balls/magnet"], "soft": ["solid/softness", "solid/material", "jelly/size"],
+KIND = {"liquid": ["liquid/thickness", "liquid/amount"], "hair": ["hairy/hairs", "hairy/length"], "magnet": ["balls/magnet"], "soft": ["solid/softness", "solid/material", "jelly/size"], "weight": ["jelly/weight"],
         "cubes": ["cubes/number"], "balls": ["balls/number", "rings/number", "pills/number", "solid/number"],
         "speed": [c + "/station" for c in ("solid", "jelly", "liquid", "hairy", "balls", "cubes")], "gravity": ["glass/gravity", "jelly/gravity", "balls/gravity"],
         "size": ["solid/size", "balls/size", "glass/height"], "material": ["solid/material"], "shape": ["solid/shape"], "glass": ["glass/number", "glass/height", "glass/gravity", "solid/softness"]}
 # name: (kinds and how often, title, first words of the description)
 FORMATS = {
-    "mix": (dict(liquid=3, soft=3, glass=2, balls=2, hair=2, speed=2, magnet=1, material=2, cubes=1, size=1, gravity=1, shape=1), "3D Physics Simulations", "One setting changes in every round."),
+    "mix": (dict(liquid=3, soft=3, glass=2, balls=2, hair=2, speed=2, magnet=1, weight=1, material=2, cubes=1, size=1, gravity=1, shape=1), "3D Physics Simulations", "One setting changes in every round."),
     "materials": (dict(material=7, soft=2, shape=3, liquid=2, glass=2), "Material Tests in 3D: Glass vs Steel vs Rubber vs Jelly", "The same machine meets glass, steel, rubber, jelly and honey."),
     "numbers": (dict(balls=7, cubes=3, glass=2, liquid=2, hair=2), "Number Simulations in 3D: 1 vs 1,000", "Every round has more of the same thing."),
     "liquids": (dict(liquid=9, soft=3, glass=2, balls=2), "Liquid Simulations in 3D: Water to Honey", "Paint, water and honey run through the strangest machines."),
     "breaking": (dict(glass=7, soft=4, material=3, speed=2), "Breaking Simulations in 3D: Glass to Jelly", "What breaks, what bends and what bounces back?"),
     "speed": (dict(speed=10, glass=2, liquid=2, magnet=2), "Machine Simulations in 3D: Slow to Fast", "The machines get faster in every round."),
     "planets": (dict(gravity=8, glass=2, liquid=2, size=2, soft=2), "Gravity Simulations in 3D: Moon to Jupiter", "The same drop on the Moon, Mars, Earth and Jupiter."),
-    "sizes": (dict(size=7, liquid=3, hair=3, shape=3), "Size Simulations in 3D: Small to Giant", "The same thing gets bigger in every round."),
+    "sizes": (dict(size=6, weight=3, liquid=2, hair=3, shape=2), "Size Simulations in 3D: Small to Giant", "The same thing gets bigger in every round."),
 }
 
 
