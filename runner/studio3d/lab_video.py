@@ -301,7 +301,7 @@ def chunk(work, cid, samples=None, log=print):
         for j in range(len(s["rounds"])):                    # the thumbnail maker expects r0, r1 ...
             for e in (".npz", ".json"):
                 shutil.copy(os.path.join(work, f"s{s['id']:02d}r{j}{e}"), os.path.join(work, f"r{j}{e}"))
-        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48))
+        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48, ("4K", P["fps"] if P["fps"] > 30 else 0) if P["res"] == "4k" else None))
         return
     samples = samples or (8 if P["res"] == "4k" else 10 if engine == "CYCLES" else 16)
     out = os.path.join(work, f"seg_{cid:04d}.mp4")

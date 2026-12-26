@@ -123,7 +123,7 @@ def words(im, txt, cx, y, size):
     return im * (1 - sh) * (1 - a) + 255 * a
 
 
-def make(key, work, out, samples=64):
+def make(key, work, out, samples=64, badge=None):
     from make import find_blender
     work = os.path.abspath(work)
     ks, lab = LS.levels(key)
@@ -172,15 +172,21 @@ def make(key, work, out, samples=64):
     im = np.hstack(panels).astype(np.float32)
     H, W = im.shape[:2]
     for x in (PW, 2 * PW):
-        im[:, x - 6:x + 6] = 0
+        im[:, x - 6:x + 6] = 255
     names = [short(LS.words(lab, ks[i])) for i in pick]
     size = 150 if max(map(len, names)) <= 6 else 108
     for j, t in enumerate(names):
         im = words(im, t, PW * (j + .5), 150, size)
-    yel, ora, red = (30, 190, 255), (20, 120, 250), (30, 60, 235)
-    im = arrow(im, PW, 380, 135, yel, ora)
-    im = arrow(im, 2 * PW, 380, 135, ora, red)
     im = cv2.resize(np.clip(im, 0, 255).astype(np.uint8), (1280, 720), interpolation=cv2.INTER_AREA)
+    if badge:                                                # "4K" / "4K 60 FPS": only what is true
+        import importlib.util
+        q = importlib.util.spec_from_file_location("sims_board", os.path.join(os.path.dirname(HERE), "sims", "board.py"))
+        sys.path.insert(1, os.path.join(os.path.dirname(HERE), "sims"))
+        B = importlib.util.module_from_spec(q)
+        q.loader.exec_module(B)
+        im = im[:, :, ::-1].copy()
+        B.badge(im, *badge)
+        im = im[:, :, ::-1]
     cv2.imwrite(out, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
     return dict(frames=F, names=names, height=round(height, 2))
 
