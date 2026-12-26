@@ -25,5 +25,6 @@
  "c|survive|lava|octagon|flags|ID",
  "show|arena|flags",
  "title|Which Flag Survives All 9 Arenas? Pick Yours Now!",
- "3d|arena"
+ "3d|arena",
+ "3d|lab"
 ]
