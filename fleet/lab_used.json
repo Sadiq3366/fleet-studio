@@ -21,7 +21,18 @@
 "spikes/solid/softness",
 "globe/liquid/thickness",
 "funnel/liquid/thickness",
-"steps/liquid/thickness"
+"steps/liquid/thickness",
+"swingrings+disc/liquid/amount",
+"hoop+belt/solid/softness",
+"whisks+pinwheel/liquid/gravity",
+"stairsround/jelly/number",
+"hammock/liquid/thickness",
+"web+drill/glass/number",
+"cutter+rockbowl/liquid/amount",
+"pendulums+escalator/balls/number",
+"gates+pushers/liquid/thickness",
+"sieve+volcano/rings/number",
+"tube/liquid/gravity"
 ],
 "videos": [
 {
@@ -29,6 +40,24 @@
 "look": "beige",
 "seed": 0,
 "keys": []
+},
+{
+"format": "liquids",
+"look": "every scene",
+"seed": 1806416617,
+"keys": [
+"swingrings+disc/liquid/amount@teal,graphite,x1.35",
+"hoop+belt/solid/softness@red,sage,x1.35",
+"whisks+pinwheel/liquid/gravity@pink,beige,x1.35",
+"stairsround/jelly/number@yellow,rose,x1.35",
+"hammock/liquid/thickness@orange,ocean,x1.35",
+"web+drill/glass/number@pink,mint,x1.35",
+"cutter+rockbowl/liquid/amount@teal,night,x1.35",
+"pendulums+escalator/balls/number@blue,sage,x1.35",
+"gates+pushers/liquid/thickness@yellow,dusk,x1.35",
+"sieve+volcano/rings/number@purple,mint,x1.35",
+"tube/liquid/gravity@red,lilac,x1.35"
+]
 }
 ]
 }
