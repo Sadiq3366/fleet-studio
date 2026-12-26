@@ -75,7 +75,7 @@
  },
  {
   "id": "da6c375fe7c4",
-  "autopilot": false,
+  "autopilot": true,
   "name": "Morphix3d",
   "speaker": "",
   "reference": "",
