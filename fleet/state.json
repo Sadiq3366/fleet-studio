@@ -94,7 +94,7 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-24T11:28:00+00:00",
+   "last_slot": "2027-01-27T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
@@ -108,7 +108,8 @@
     "2027-01-15T11:28:00+00:00",
     "2027-01-18T11:28:00+00:00",
     "2027-01-21T11:28:00+00:00",
-    "2027-01-24T11:28:00+00:00"
+    "2027-01-24T11:28:00+00:00",
+    "2027-01-27T11:28:00+00:00"
    ],
    "fb_days": [
     "2026-12-23",
@@ -179,7 +180,13 @@
     "2027-02-26",
     "2027-02-27",
     "2027-02-28",
-    "2027-03-01"
+    "2027-03-01",
+    "2027-03-02",
+    "2027-03-03",
+    "2027-03-04",
+    "2027-03-05",
+    "2027-03-06",
+    "2027-03-07"
    ]
   }
  },
@@ -7756,6 +7763,143 @@
     "  Reel 2: Sun 28 Feb 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 4ce40b7348c2-question.jpg in release 'fb-media' for the retry",
     "  question post: Mon 01 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "2090db034ab7": {
+   "status": "done",
+   "run": "51916024295",
+   "started": "2026-12-26T08:19:00+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "lWfSwIhV0Vc",
+     "publish": "2027-01-27T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "FMYsvrN8U-c",
+     "publish": "2027-01-28T11:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "1qr9C_Xuqco",
+     "publish": "2027-01-29T11:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "lWfSwIhV0Vc",
+    "youtube_public": "2027-01-27T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-03-02T17:00:00+00:00",
+      "status": "pending",
+      "caption": "One video, 19 satisfying physics. Watch glass face six pistons and a sweeping wall. Sound on to guess the outcome!\n\n# #s #a",
+      "title": "Thin Glass to Steel: Glass vs Six Pistons",
+      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/2090db034ab7/sims/thumbnail.png",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-02T18:00:00+00:00",
+      "asset": "2090db034ab7-video.mp4"
+     },
+     {
+      "kind": "photo",
+      "at": "2027-03-03T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Glass vs six pistons: see the clash. Full story on our page\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-03T18:00:00+00:00",
+      "asset": "2090db034ab7-photo.png"
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-03-04T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Glass vs six pistons - who wins?\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-04T18:00:00+00:00",
+      "asset": "2090db034ab7-reel1.mp4"
+     },
+     {
+      "kind": "fact",
+      "at": "2027-03-05T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Every note is a real touch, split, or break generated from scratch\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-05T18:00:00+00:00",
+      "asset": "2090db034ab7-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-03-06T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Satisfying simulations: glass meets force\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-06T18:00:00+00:00",
+      "asset": "2090db034ab7-reel2.mp4"
+     },
+     {
+      "kind": "question",
+      "at": "2027-03-07T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Share your guess in the comments!\n\n# #s #a",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-07T18:00:00+00:00",
+      "asset": "2090db034ab7-question.jpg"
+     }
+    ],
+    "comment": "Watch the full documentary on YouTube:",
+    "card_texts": {
+     "fact": "Each simulation uses real 2D physics code",
+     "question": "Which material survives the clash?"
+    },
+    "status": "pending",
+    "error": "scheduled more than 28 days ahead - posted later"
+   },
+   "finished": "2026-12-26T09:06:11+00:00",
+   "title": "Thin Glass to Steel: Glass vs Six Pistons - 19 Satisfying Simulations",
+   "log": [
+    "  w|spikes+comb|balls|number: 24.6 s, 0% -> 34%, ok (render 293 s)",
+    "  w|pendulum+twowheels|all|material: 32.8 s, 0% -> 93%, ok (render 346 s)",
+    "  video: Thin Glass to Steel: Glass vs Six Pistons - 19 Satisfying Simulations, 9.13 min, -14.0 LUFS, peak -1.6 dB, 2 Shorts",
+    "  title: Thin Glass to Steel: Glass vs Six Pistons - 19 Satisfying Simulations",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (676 MB)",
+    "  upload 2%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 74%",
+    "  upload 84%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/lWfSwIhV0Vc (public at 2027-01-27 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (20 MB)",
+    "  upload 83%",
+    "  uploaded https://youtu.be/FMYsvrN8U-c (public at 2027-01-28 11:28 UTC)",
+    "  uploading short_2.mp4 (27 MB)",
+    "  upload 62%",
+    "  uploaded https://youtu.be/1qr9C_Xuqco (public at 2027-01-29 11:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  AI (gemini) try 1: HTTP Error 503: Service Unavailable",
+    "  week plan: main video Tue 02 Mar, image post Wed 03 Mar, Reel 1 Thu 04 Mar, fact card Fri 05 Mar, Reel 2 Sat 06 Mar, question post Sun 07 Mar",
+    "  kept 2090db034ab7-video.mp4 in release 'fb-media' for the retry",
+    "  main video: Tue 02 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2090db034ab7-photo.png in release 'fb-media' for the retry",
+    "  image post: Wed 03 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2090db034ab7-reel1.mp4 in release 'fb-media' for the retry",
+    "  Reel 1: Thu 04 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2090db034ab7-fact.jpg in release 'fb-media' for the retry",
+    "  fact card: Fri 05 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2090db034ab7-reel2.mp4 in release 'fb-media' for the retry",
+    "  Reel 2: Sat 06 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 2090db034ab7-question.jpg in release 'fb-media' for the retry",
+    "  question post: Sun 07 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
   }
  }
