@@ -264,10 +264,13 @@ class Arena:
         if hasattr(self, "map"):
             return
         self.shape, self.pts = shape, np.asarray(SHAPES[shape](), float)
+        threads = cv2.getNumThreads()                        # one thread and four threads blur a tiny bit differently: enough for another winner
+        cv2.setNumThreads(1)
         big = np.zeros((4 * GY, 4 * GX), np.uint8)           # two dots a unit
         cv2.fillPoly(big, [np.round((self.pts + (GX, GY)) * 32).astype(np.int32)], 255, cv2.LINE_8, 4)
         d = cv2.distanceTransform(big, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) - cv2.distanceTransform(255 - big, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
         self.map = cv2.GaussianBlur(d, (0, 0), 1.0)[::2, ::2].astype(np.float64) / 2
+        cv2.setNumThreads(threads)
         self.area = float((big > 0).sum()) / 4
         j, i = np.unravel_index(np.argmax(self.map), self.map.shape)
         self.R = float(self.map.max())                       # largest circle that fits, and its middle

@@ -57,6 +57,8 @@ def bake(a):
     step = 60 // fps
     cv2.setNumThreads(1)
     s = show.scene(j)
+    if (s.code, s.length) != (j["code"], j["length"]):       # end screen, title and final are made from the plan
+        raise RuntimeError(f"{j['name']} ({j['machine']}) is not the planned game: {s.code} {s.length}, planned {j['code']} {j['length']}")
     stem = os.path.join(work, j["name"])
     n = solid.export(s, stem, step)
     for t in (False, True) if tall else (False,):

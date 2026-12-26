@@ -258,6 +258,8 @@ def render(job):
     j, out, K, t0 = job["job"], job["out"], job["K"], time.time()
     base = os.path.join(out, j["name"])
     s = scene(j)
+    if s.code != j["code"]:
+        raise RuntimeError(f"{j['name']} ({j['machine']}) is not the planned game: {s.code}, planned {j['code']}")
     b = B.Board(K)
     p = pipe(base + "_silent.mp4", b.W, b.H, 2, K)
     tall = B.Board(K, True, s.bound) if job.get("tall") else None
