@@ -94,5 +94,27 @@
   "fps": 30,
   "music": true,
   "shorts3d": 2
+ },
+ {
+  "id": "c98e13d93180",
+  "autopilot": false,
+  "name": "Formix3D",
+  "speaker": "",
+  "reference": "",
+  "schedule": "auto48",
+  "aspect": "16:9",
+  "credit": "",
+  "shorts": true,
+  "owner": "sadiqali",
+  "style": "marble",
+  "look": "",
+  "subject": "",
+  "facebook": false,
+  "fb_fill": true,
+  "fb_minute": 1020,
+  "res": "4k",
+  "fps": 30,
+  "music": true,
+  "shorts3d": 1
  }
 ]
