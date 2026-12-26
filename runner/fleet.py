@@ -408,17 +408,15 @@ def kind_3d(it, c, log=print):
     text = link_words(it, c, log)[0].lower()
     if text:
         import re as _re
-        from sims import show
         head = text.split("\n")[0]
         if _re.search(r"marble (run|race)|\brac(e|es|ing)\b", head):
             return "race"
-        if show.read_link(text)[0]:
-            return "arena"
-        return "lab" if _re.search(r"soft|hard|jelly|hair|glass|paint|cloth|liquid|slime|thick|blender|3d (physics|simulation)", text) else "arena"
+        # a challenge only when the link really is one; everything else is the realistic studio: soft, thick, glass, brushes ...
+        return "arena" if _re.search(r"guess|\bquiz|flags?\b|surviv|battle|last .{0,20}standing|\bvs\b.{0,30}\bwins?\b|who wins|country|countries|eliminat|1 ball (builds|makes)", head) else "lab"
     if any(it.get(k) for k in ("theme", "count", "background")):
         return "race"
     past = [u for u in read_list(MEM_3D) if u.startswith("3d|")]
-    return ("arena", "lab", "arena", "race")[len(past) % 4]
+    return ("lab", "lab", "lab", "arena")[len(past) % 4]
 
 
 def remember_3d(keys, item):
@@ -512,7 +510,7 @@ def save_memory(path, add, item):
 def plan_lab(it, c, work, log=print):
     from studio3d import lab_video
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
-    P = lab_video.plan(work, float(it.get("minutes") or c.get("minutes") or 4), seed, it.get("res") or c.get("res") or "1080p", 30, LAB_USED,
+    P = lab_video.plan(work, float(it.get("minutes") or c.get("minutes") or 4), seed, it.get("res") or c.get("res") or "4k", 30, LAB_USED,
                        recipe=lab_recipe(it, c, log), log=log)
     remember_lab(P, it["id"])
     return P
@@ -923,7 +921,7 @@ def main():
             c = channels.get(q["channel_id"])
             if not c or not c.get("autopilot") or r.get("status") in ("done", "error"):
                 continue
-            if r.get("status") == "rendering" and r.get("dispatched") and parse(r["dispatched"]) > now() - dt.timedelta(hours=30):
+            if r.get("status") == "rendering" and r.get("dispatched") and parse(r["dispatched"]) > now() - dt.timedelta(hours=72):
                 continue
             if r.get("retry_at") and parse(r["retry_at"]) > now():
                 continue

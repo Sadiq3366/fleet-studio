@@ -204,9 +204,10 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
             os.remove(f)
     # chunks of about the same work, cut inside a round when it is long
     cost = lambda k: COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
-    parts = [(cost(s["key"]) * len(set(r["same"][a:a + 40])), si, j, a, min(r["frames"], a + 40))
-             for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], 40)]
-    n = min(240, max(1, machines * (3 if res == "4k" else 2)))
+    step = 12 if res == "4k" else 40                         # a 4K picture of glass or paint can take minutes on a slow machine
+    parts = [(cost(s["key"]) * len(set(r["same"][a:a + step])), si, j, a, min(r["frames"], a + step))
+             for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], step)]
+    n = min(225, max(1, machines * (12 if res == "4k" else 2)))
     lim, chunks, load = sum(p[0] for p in parts) / n, [[]], 0.0
     for c, si, j, a, b in parts:
         if load + c / 2 > lim and chunks[-1]:
@@ -219,6 +220,8 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
             q.append([si, j, a, b])
         load += c
     best = ("/liquid/thickness", "/solid/softness", "/solid/material", "/jelly/", "/hairy/hairs", "/glass/")          # what looks best in the thumbnail
+    if len(chunks) > 250:                                    # GitHub starts 256 parts at most
+        raise RuntimeError(f"{len(chunks)} parts are too many")
     star = S[0] if S[0]["key"] in LH.SCENES else min(S[:8], key=lambda s: next((i for i, b in enumerate(best) if b in s["key"]), 9))
     P = dict(format=fmt, look=look, source=(recipe or {}).get("source"), seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
     with open(os.path.join(work, "lab_plan.json"), "w", encoding="utf-8") as f:

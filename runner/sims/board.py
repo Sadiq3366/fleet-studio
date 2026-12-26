@@ -215,12 +215,13 @@ class Board:
             return self.panel_tall(h)
         x, w = 58 * K, 520 * K
         col = LEVELS[h["grade"]]
-        chip = words(f"LEVEL {h['level']}/{h['of']}", 28 * K)
+        chip = words(f"LEVEL {h['level']}/{h['of']}" if not h.get("plain") else f"{h['level']} / {h['of']}", 28 * K, WHITE if not h.get("plain") else GREY)
         put(f, chip, x, 52 * K)
-        g = words(h["grade"], 24 * K, (10, 10, 14))
-        gx = x + chip.shape[1] + 18 * K
-        rounded(f, gx, 52 * K, gx + g.shape[1] + 26 * K, 88 * K, 16 * K, bgr(col))
-        put(f, g, gx + 13 * K, 55 * K)
+        if not h.get("plain"):
+            g = words(h["grade"], 24 * K, (10, 10, 14))
+            gx = x + chip.shape[1] + 18 * K
+            rounded(f, gx, 52 * K, gx + g.shape[1] + 26 * K, 88 * K, 16 * K, bgr(col))
+            put(f, g, gx + 13 * K, 55 * K)
         size = 50
         r = words(h["rule"], size * K, width=w)
         while r.shape[0] > 190 * K:
@@ -261,7 +262,7 @@ class Board:
                 n = h["bonus"]
                 put(f, words(f"GUESS NOW: *+{n} {'POINTS' if n > 1 else 'POINT'}*", 26 * K, WHITE, GREEN if n == 3 else YELLOW if n == 2 else RED), x, y1 + 20 * K)
         s = h.get("solved") or []
-        if h["of"] > 1:
+        if h["of"] > 1 and not h.get("plain"):
             m = 10
             m = max(10, -(-h["of"] // 2)) if h["of"] > 10 else 10
             d = min(46, int(520 / m))

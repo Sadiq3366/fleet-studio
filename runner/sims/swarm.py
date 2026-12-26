@@ -260,6 +260,9 @@ class Arena:
             cls.cache[shape] = super().__new__(cls)
         return cls.cache[shape]
 
+    def __reduce__(self):
+        return Arena, (self.shape,)
+
     def __init__(self, shape):
         if hasattr(self, "map"):
             return

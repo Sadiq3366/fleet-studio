@@ -8,6 +8,9 @@ times 15 themes (562 pictures). A reference link chooses kind, theme and length.
 
     python show.py --out ../../out/x --minutes 2 --res 1080p [--kind build --theme flags]
 """
+import hashlib
+import pickle
+import tempfile
 import argparse
 import json
 import math
@@ -32,6 +35,7 @@ import build  # noqa: E402
 import games2 as G  # noqa: E402
 import notes  # noqa: E402
 import pro_make as PM  # noqa: E402
+import pure  # noqa: E402
 import quiz  # noqa: E402
 import scenes2 as S2  # noqa: E402
 import swarm  # noqa: E402
@@ -39,6 +43,7 @@ import swarm  # noqa: E402
 FPS = 60
 KINDS = ("build", "break", "arena", "mega")
 SHAPES = [s for s in swarm.SHAPES]
+SHAPES = [q for q in SHAPES if not q.startswith("look_")]     # those are for the satisfying videos (pure.py)
 QUIZ = ("build", "rewind", "break")
 INTRO, OUTRO = 3.0, 6.0
 # words of a reference video -> kind and theme
@@ -61,13 +66,22 @@ def read_link(text):
     return k[1] if k[0] else None, h[1] if h[0] > 1 else None
 
 
-def choose(used, rng, text=""):
-    """a kind and a theme that did not come together before (or the longest time ago)"""
+GAME = (r"guess|\bquiz|\bflags?\b|countr|surviv|battle|eliminat|territor|tournament|champion|who (wins|will)|last .{0,20}standing|build(s|ing)? (a|the|this|every)\b|"
+        r"(break|smash|destroy).{0,20}(brick|block|wall)|(brick|block)s? (break|smash)")
+
+
+def choose(used, rng, text="", calm=False):
+    """a kind and a theme that did not come together before (or the longest time ago). calm = satisfying videos without a quiz are possible"""
     kind, theme = read_link(text)
     shows = [tuple(u.split("|")[1:3]) for u in used if u.startswith("show|")]
+    if calm:
+        head = (text or "").lower().split("\n")[0]
+        if (head and not re.search(GAME, head)) or (not head and [s[0] for s in shows[-2:]].count("pure") < 2):
+            return "pure", "pure"                            # no link: two satisfying videos, then a challenge
+        shows = [s for s in shows if s[0] != "pure"]
     age = {s: i for i, s in enumerate(shows)}
     last = [s[1] for s in shows[-(4 if not theme else 1):]]
-    love = {"flags": 6, "animals": 4, "monsters": 3, "food": 2, "vehicles": 2, "sports": 2}
+    love = {"animals": 3, "monsters": 3, "food": 2, "vehicles": 2, "flags": 2, "sports": 2}
     C = [(k, t) for k in KINDS for t in quiz.THEMES if (not kind or k == kind) and (not theme or t == theme)]
     C = [c for c in C if c[1] not in last] or ([(k, t) for k in KINDS for t in quiz.THEMES if (not kind or k == kind) and t not in last] if theme else C)
     if not kind and shows:                                   # never the same kind of video twice in a row
@@ -85,6 +99,13 @@ def prepare(job):
         for n in range(12 if j["format"] == "rewind" else 4):
             sh = j["shape"] if not n else rng.choice(SHAPES)
             f, m, s = j["format"], j["machine"], rng.randrange(1, 2 ** 31)
+            if f == "pure":
+                bad, more = pure.tune(j, rng)
+                if best is None or bad < best[0]:
+                    best = (bad, j["shape"], more["sim"], more["speed"])
+                if bad < 7 or time.process_time() - t0 > 100:
+                    break
+                continue
             if f == "build":
                 q = build.tune(m, sh, j["balls"], s, j["goal"], 6 if j["balls"] < 7000 else 3)
             elif f == "rewind":
@@ -110,7 +131,41 @@ def prepare(job):
     return j
 
 
+SAVED = os.path.join(tempfile.gettempdir(), "fleet_games")
+
+
 def scene(j):
+    """the game of one level. It is played once and saved: played again, a long game can end differently on some machines,
+    and then another winner than the planned one would be drawn"""
+    key = {k: j.get(k) for k in ("format", "machine", "shape", "theme", "seed", "sim", "speed", "balls", "size", "secs", "players", "code", "options") if k != "code" or j["format"] in QUIZ or j["format"] == "pure"}
+    path = os.path.join(SAVED, hashlib.md5(json.dumps(key, sort_keys=True).encode()).hexdigest() + ".pkl")
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            s = pickle.load(f)
+        s.job = j
+        for k in ("grade", "points", "level", "of", "solved"):
+            if k in j:
+                setattr(s, k, j[k])
+        return s
+    s = play(j)
+    os.makedirs(SAVED, exist_ok=True)
+    for f in os.listdir(SAVED):                              # games of old videos
+        f = os.path.join(SAVED, f)
+        try:
+            if time.time() - os.path.getmtime(f) > 86400:
+                os.remove(f)
+        except OSError:
+            pass
+    tmp = f"{path}.{os.getpid()}"
+    with open(tmp, "wb") as f:
+        pickle.dump(s, f, 4)
+    os.replace(tmp, path)
+    return s
+
+
+def play(j):
+    if j["format"] == "pure":
+        return pure.scene(j)
     return {"build": S2.Build, "rewind": S2.Build, "break": G.Break, "survive": G.Survive, "war": G.War}[j["format"]](j)
 
 
@@ -207,13 +262,23 @@ def draft(kind, theme, n, used, rng, text=""):
     return J
 
 
-def plan(minutes, seed, used, procs, log, text="", kind=None, theme=None):
+def calm_draft(n, used, rng, text):
+    """the scenes of a satisfying video: what the link shows comes more often"""
+    t = (text or "").lower()
+    like = [k for k, rx in pure.WORDS.items() if re.search(rx, t.split("\n")[0])] or [k for k, rx in pure.WORDS.items() if re.search(rx, t)]
+    seen = [u for u in used if u.startswith("c|pure|")]
+    G_ = pure.ideas(rng, seen, like if len(like) < 4 else ())
+    return [dict(next(G_), format="pure", theme="pure", seed=rng.randrange(1, 2 ** 31), level=i + 1, of=n, grade="EASY", points=0, goal=15 + 6 * rng.random()) for i in range(n)]
+
+
+def plan(minutes, seed, used, procs, log, text="", kind=None, theme=None, calm=False):
     rng = random.Random(seed)
-    k, t = choose(used, rng, text)
+    k, t = choose(used, rng, text, calm)
     kind, theme = kind or k, theme or t
-    n = max(2, round((minutes * 60 - INTRO - OUTRO) / 21.6))
+    theme = "pure" if kind == "pure" else theme
+    n = max(2, round((minutes * 60 - INTRO - OUTRO) / (21.6 if kind != "pure" else 24.0)))
     log(f"== challenge '{kind}' with {theme}: {n} levels")
-    J = draft(kind, theme, n, used, rng, text)
+    J = draft(kind, theme, n, used, rng, text) if kind != "pure" else calm_draft(n, used, rng, text)
     with PM.pool(procs) as ex:
         done = list(ex.map(prepare, J))
     good = []
@@ -235,7 +300,13 @@ def plan(minutes, seed, used, procs, log, text="", kind=None, theme=None):
     for i, j in enumerate(good):
         j.update(level=i + 1, of=len(good), solved=list(solved), name=f"level{i + 1:02d}")
         solved.append(j["code"])
-    return dict(kind=kind, theme=theme, seed=seed, levels=good)
+    P = dict(kind=kind, theme=theme, seed=seed, levels=good)
+    if kind == "pure":                                       # the scene of the thumbnail and the title: another type than in the last videos
+        past = [u.split("|")[1] for u in used if u.startswith("hero|")][::-1]
+        far = lambda j: past.index(j["machine"].split(":")[0]) if j["machine"].split(":")[0] in past else 99            # noqa: E731
+        ok = [i for i, j in enumerate(good) if not j["machine"].startswith(("spiral", "ripple"))] or [0]
+        P["hero"] = max(ok, key=lambda i: (min(far(good[i]), 3) + (1.5 if good[i]["machine"].startswith("fill") and good[i]["shape"].startswith("look") else 0), rng.random()))
+    return P
 
 
 # ---------------------------------------------------------------- pictures
@@ -295,7 +366,9 @@ def key_of(j):
     return f"c|{j['format']}|{j['machine']}|{j['shape']}|{j['theme']}|{j['code']}"
 
 
+NOUN = lambda t: quiz.THEMES.get(t, ("SIMULATION", "Simulations", ""))                                               # noqa: E731
 HOOKS = {
+    "pure": ["WAIT FOR THE *LAST ONE*", "{n} THINGS YOU *CAN'T STOP* WATCHING", "WATCH UNTIL IT IS *FULL*"],
     "build": ["*1 BALL* BUILDS {n} HIDDEN *{noun}S*", "CAN YOU GUESS *ALL {n}?*", "{n} HIDDEN *{noun}S*"],
     "break": ["WHAT IS *BEHIND* THE WALL?", "{n} WALLS. {n} *SECRETS*", "GUESS IT *BEFORE* IT BREAKS"],
     "arena": ["*{n}* FIGHTS. 1 CHAMPION", "WHO IS THE *LAST ONE?*", "PICK YOUR *{noun}* NOW"],
@@ -313,7 +386,7 @@ def intro(job):
     p = pipe(os.path.join(out, "intro_silent.mp4"), b.W, b.H, 2, K)
     n, rng = int(INTRO * FPS), random.Random(P["seed"])
     N = notes.Notes(np.random.default_rng(P["seed"]))
-    noun = quiz.THEMES[P["theme"]][0]
+    noun = NOUN(P["theme"])[0]
     hook = rng.choice(HOOKS[P["kind"]]).format(n=core(P), noun=noun)
     if hook.count("SS*"):
         hook = hook.replace("SS*", "S*")
@@ -346,15 +419,29 @@ def outro(job):
     """all pictures come back one by one, then the question for the comments"""
     P, out, K = job["plan"], job["out"], job["K"]
     b = B.Board(K)
+    calm, tile = P["kind"] == "pure", {}
+    if calm:                                                 # small pictures of all scenes: which one was the best?
+        for q in P["levels"]:
+            s, c = scene(q), B.Board(1)
+            for i in range(max(0, s.best() - 3), s.best() + 1):
+                s.draw(c, i)
+            q["code"], a = q["name"], c.full[:, 1258 - 540:1258 + 540]
+            tile[q["name"]] = np.dstack([a, np.full(a.shape[:2], 255, np.uint8)])
+    face = lambda c, d: quiz.icon(c, d) if not calm else cv2.resize(tile[c], (d, d), interpolation=cv2.INTER_AREA)       # noqa: E731
     p = pipe(os.path.join(out, "outro_silent.mp4"), b.W, b.H, 2, K)
     codes = [q["code"] for q in P["levels"]]
     n, cols = len(codes), 7 if len(codes) > 10 else 5
     rows = -(-n // cols)
     N = notes.Notes(np.random.default_rng(P["seed"] + 1))
-    d = min(190, 620 / rows) * K
+    if calm:
+        cols = min(7, max(3, math.ceil(math.sqrt(n * 2.2))))
+        rows = -(-n // cols)
+    d = min(190 if not calm else 330, 620 / rows, 1500 / cols if calm else 999) * K
     quizzes = sum(q["format"] in QUIZ for q in P["levels"])
     top = f"ALL *{n}* DONE!" if P["kind"] != "arena" else "THE *WINNERS*"
     ask = f"How many points did you get? Max *{3 * quizzes}*" if quizzes else "Did *your* pick win? Tell me below!"
+    if calm:
+        top, ask = "WHICH ONE WAS *THE BEST?*", "Write the *number* in the comments!"
     F = int(OUTRO * FPS)
     for i in range(F):
         t = i / FPS
@@ -367,7 +454,9 @@ def outro(job):
             z = 1 + .35 * math.sin(min(1, u) * math.pi) if u < 1 else 1
             in_row = cols if k // cols < rows - 1 else n - cols * (rows - 1)
             x, y = 960 * K + (k % cols - (in_row - 1) / 2) * d * 1.15, 260 * K + (k // cols + .5) * d
-            B.middle(b.full, quiz.icon(c, max(8, int(d * .8 * min(1, u) * z))), x, y)
+            B.middle(b.full, face(c, max(8, int(d * (.8 if not calm else .98) * min(1, u) * z))), x, y)
+            if calm:
+                B.middle(b.full, B.words(str(k + 1), 34 * K, B.YELLOW, stroke=4 * K), x - d * .42, y - d * .36)
         if t > 2.6:
             B.middle(b.full, B.words(ask, 62 * K, accent=B.YELLOW), 960 * K, 985 * K, min(1, (t - 2.6) / .3))
         b.fade(min(1, (F - i) / 20))
@@ -401,7 +490,38 @@ def star(P):
     return j, scene(j), rng
 
 
+def split(P, path):
+    """1 BALL | 7,057 BALLS: the start and the end of one scene next to each other"""
+    j, s, n = P["levels"][P["hero"]], None, 0
+    s = scene(j)
+    im = np.zeros((720, 1280, 3), np.uint8)
+    first = next((i for i in range(s.shown) if s.count(i) >= 1), 0) + 8
+    for k, i in enumerate((first, s.shown - 1 if j["machine"].startswith("fill") else s.best())):
+        b = B.Board(1)
+        for q in range(max(0, i - 6), i + 1):
+            s.draw(b, q)
+        h = max(-s.A.y0, s.A.y1) + 16
+        w = max(s.bound + 16, h * .9)
+        a = b.full[int(max(0, 540 - h)):int(min(1080, 540 + h)), int(max(610, 1258 - w)):int(min(1920, 1258 + w))]
+        z = min(632 / a.shape[1], 590 / a.shape[0])
+        a = cv2.resize(a, (int(a.shape[1] * z), int(a.shape[0] * z)), interpolation=cv2.INTER_AREA)
+        a = np.clip(a.astype(np.float32) * 1.2 + 3, 0, 255).astype(np.uint8)
+        x, y = 320 + 640 * k - a.shape[1] // 2, 124 + (596 - a.shape[0]) // 2
+        im[y:y + a.shape[0], x:x + a.shape[1]] = a
+    begin = pure.start(j)
+    end = f"{s.total:,} {s.label}"
+    B.middle(im, B.fit(begin, 118, 590, stroke=7), 320, 66)
+    B.middle(im, B.fit(end, 118, 600, color=B.YELLOW, stroke=7), 960, 66)
+    im[:, 637:643] = 255
+    if P.get("badge"):
+        B.badge(im, *P["badge"])
+    cv2.imwrite(path, cv2.cvtColor(im, cv2.COLOR_RGB2BGR))
+    return f"{begin} | {end}"
+
+
 def thumbnail(P, out, path):
+    if P["kind"] == "pure":
+        return split(P, path)
     j, s, rng = star(P)
     b = B.Board(1)
     i = s.best()
@@ -444,6 +564,8 @@ def cover(P, j, s, rng, im, w, path):
 
 
 TITLES = {
+    "pure": ["{a} Becomes {e}! {n} Oddly Satisfying Simulations", "{n} Satisfying 2D Simulations You Can't Stop Watching ({e})", "From {a} to {e}: {n} Most Satisfying Simulations", "Watch {a} Turn Into {e} | {n} Satisfying Simulations",
+             "{n} Simulations for Your Brain: {a} to {e}", "Oddly Satisfying: {a}, {e}, {n} Simulations", "{a}... Then {e}! {n} Relaxing Simulations"],
     "build": ["1 Ball Builds {n} Hidden {T}! Can You Guess Them All? ({b} Balls)", "Guess the {S} Before the Last Ball Lands! {m} Levels, {b} Balls", "Every Hit Makes 2 Balls... Until a {S} Appears! ({m} Levels)",
               "{n} Machines, 1 Ball, {n} Secret {T}: How Many Can You Guess?", "I Let 1 Ball Split Into {b} and It Built This {S}", "How Fast Can You Guess All {n} {T}? 1 Ball Builds Them"],
     "break": ["What Is Behind the Wall? Guess {n} Hidden {T}!", "Smash {n} Walls and Guess the {S} Behind Them!", "{n} Walls, {n} Secret {T}: Guess Before They Break!", "Can You Guess the {S} Before the Last Block Breaks? ({m} Levels)",
@@ -454,10 +576,15 @@ TITLES = {
 
 
 def title(P, before, rng):
-    n, (S, T, _) = core(P), quiz.THEMES[P["theme"]]
+    n, (S, T, _) = core(P), NOUN(P["theme"])
     S = " ".join(w.capitalize() for w in S.split())
     b = max([q.get("balls", 0) for q in P["levels"]] or [0]) or 9000
-    C = [t.format(n=n, m=len(P["levels"]), S=S, T=T, b=f"{b:,}") for t in TITLES[P["kind"]]]
+    a = e = ""
+    if P["kind"] == "pure":
+        q = P["levels"][P["hero"]]
+        a = pure.start(q).title()
+        e = q["chapter"].split("(")[1].rstrip(")")
+    C = [t.format(n=n, m=len(P["levels"]), S=S, T=T, b=f"{b:,}", a=a, e=e) for t in TITLES[P["kind"]]]
     rng.shuffle(C)
     for x, y in ((" a A", " an A"), (" a O", " an O"), ("a Animal", "an Animal")):
         C = [c.replace(x, y) for c in C]
@@ -469,6 +596,9 @@ def title(P, before, rng):
 
 
 def tags(P):
+    if P["kind"] == "pure":
+        w = {"fill": ["bouncy ball simulation", "ball multiplying", "1 ball"], "swap": ["sorting algorithm", "color wheel"], "cells": ["cell division"], "shatter": ["glass breaking simulation"], "spiral": ["spiral simulation", "hypnotic"], "ripple": ["ripple simulation"]}
+        return ["satisfying simulation", "oddly satisfying", "satisfying video", "2d simulation", "physics simulation", "relaxing video", "asmr simulation", "no talking"] + [t for k in dict.fromkeys(j["machine"].split(":")[0] for j in P["levels"]) for t in w[k]]
     S, T, _ = quiz.THEMES[P["theme"]]
     base = {"build": ["guess the picture", "1 ball", "ball splitting", "ball simulation", "satisfying build"], "break": ["guess the picture", "block breaker", "brick breaker simulation", "hidden picture"],
             "arena": ["battle simulation", "survival", "last one standing", "marble battle", "who wins"], "mega": ["levels", "guess the picture", "challenge video", "last one standing"]}[P["kind"]]
@@ -488,7 +618,7 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
     P = PM.read_json(path, None)
     if not isinstance(P, dict):
         log(f"== challenge video: seed {seed}, {minutes:.1f} min, {1920 * K}x{1080 * K} 60 fps")
-        P = plan(minutes, seed, used, max(1, min(6, cores - (2 if cores > 4 else 0))), log, text, kind, theme)
+        P = plan(minutes, seed, used, max(1, min(6, cores - (2 if cores > 4 else 0))), log, text, kind, theme, True)
         PM.write_json(path, P)
     L = P["levels"]
     log(f"{len(L)} levels, {(sum(j['length'] for j in L) / FPS + INTRO + OUTRO) / 60:.1f} min")
@@ -540,15 +670,18 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
             ch.append(f"{make.mmss(t)} {c['title'] if i else clips[1]['title']}")
         t += c["seconds"]
     ch = ch[:-1] if len(ch) > 3 else ch
-    S, T, _ = quiz.THEMES[P["theme"]]
-    lead = {"build": f"It starts with ONE ball. Every time a machine touches it, it splits. Thousands of balls later a hidden {S.lower()} appears.",
+    S, T, _ = NOUN(P["theme"])
+    lead = {"pure": f"{len(L)} simulations, and every one starts small: one ball, one cell, one drop. Then it grows until everything is full.",
+            "build": f"It starts with ONE ball. Every time a machine touches it, it splits. Thousands of balls later a hidden {S.lower()} appears.",
             "break": f"Behind every wall hides a {S.lower()}. The balls smash the blocks, you guess what is behind them.",
             "arena": "Pick your champion before every fight. The winners meet in the final.",
             "mega": f"{len(L)} levels, every one is another challenge: guess the picture, pick the winner, survive the arena."}[P["kind"]]
-    desc = (f"{lead}\nGuess early for 3 points. How many points did you get? Write your score in the comments!\n\n" + "\n".join(ch) +
-            "\n\nHow it works: every level is a real physics simulation made with code. It runs once to find where every ball ends up, then the balls get the colours of the picture."
-            "\nPictures: Google Noto Emoji (Apache License 2.0), public domain flags. Sound: made with code, every note is a real touch.\n\n"
-            f"#challenge #quiz #satisfying #simulation #{re.sub('[^a-z]', '', T.lower())}")
+    calm = P["kind"] == "pure"
+    desc = (f"{lead}\n" + ("Which one was the best? Write the number in the comments!" if calm else "Guess early for 3 points. How many points did you get? Write your score in the comments!") + "\n\n" + "\n".join(ch) +
+            ("\n\nEverything is made with code: moving balls, colour swaps, dividing cells, breaking glass. The sound is made with code too, and every note belongs to something you see.\n\n#satisfying #oddlysatisfying #simulation #relaxing" if calm else
+             "\n\nHow it works: every level is a real physics simulation made with code. It runs once to find where every ball ends up, then the balls get the colours of the picture."
+             "\nPictures: Google Noto Emoji (Apache License 2.0), public domain flags. Sound: made with code, every note is a real touch.\n\n"
+             f"#challenge #quiz #satisfying #simulation #{re.sub('[^a-z]', '', T.lower())}"))
     files, names = [], []
     for i in want:
         j = L[i]
@@ -559,14 +692,14 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
         notes.master(PM.FF, np.load(os.path.join(work, j["name"] + "_notes.npy")), wav)
         subprocess.run([PM.FF, "-y", "-loglevel", "error", "-i", tall, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", o], check=True)
         files.append(o)
-        names.append({"build": f"Guess the {S.lower()} before the last ball lands!", "rewind": f"Time runs backwards: which {S.lower()} is it?", "break": "What is behind the wall?",
+        names.append({"pure": "Wait for the end...", "build": f"Guess the {S.lower()} before the last ball lands!", "rewind": f"Time runs backwards: which {S.lower()} is it?", "break": "What is behind the wall?",
                       "survive": f"Pick one! Who survives {j['chapter'].split(':')[0]}?", "war": "Pick your team! Who takes the land?"}[j["format"]] + f" ({j['chapter'].split(':')[0].split(' (')[0]})")
     meta = dict(title=name, description=desc, tags=tags(P), short_titles=names, thumbnail_text=words, seed=seed, chapters=ch, kind=P["kind"], theme=P["theme"])
     with open(os.path.join(work, "title.txt"), "w", encoding="utf-8") as f:
         f.write(name + "\n")
     PM.write_json(os.path.join(work, "report.json"), dict(title=name, levels=len(clips) - 2, minutes=round(t / 60, 2), lufs=lufs, true_peak_db=peak, meta=meta, clips=clips))
     if memory:
-        PM.write_json(memory, used + [key_of(j) for j in L] + [f"show|{P['kind']}|{P['theme']}", f"title|{name}"])      # oldest first, never delete
+        PM.write_json(memory, used + [key_of(j) for j in L] + [f"show|{P['kind']}|{P['theme']}", f"title|{name}"] + ([f"hero|{L[P['hero']]['machine'].split(':')[0]}"] if "hero" in P else []))      # oldest first, never delete
     if os.environ.get("GITHUB_ACTIONS"):
         for f in os.listdir(work):
             if f.endswith(("_silent.mp4", "_tall.mp4")):
@@ -581,7 +714,7 @@ if __name__ == "__main__":
     ap.add_argument("--minutes", type=float)
     ap.add_argument("--seed", type=int)
     ap.add_argument("--res", default="1080p")
-    ap.add_argument("--kind", choices=KINDS)
+    ap.add_argument("--kind", choices=KINDS + ("pure",))
     ap.add_argument("--theme", choices=list(quiz.THEMES))
     ap.add_argument("--shorts", type=int, default=1)
     ap.add_argument("--text", default="", help="title and description of a reference video")
