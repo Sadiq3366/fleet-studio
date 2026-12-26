@@ -20,5 +20,16 @@
   },
   "by": "sadiq",
   "created": "2026-11-23T08:26:05.739Z"
+ },
+ "sajid": {
+  "role": "owner",
+  "sealed": {
+   "salt": "DWRgmccjYzIS/UPWtQUFLg==",
+   "iv": "0mlmRJwWmp9oZpxz",
+   "ct": "4nwiubqL4wWgjiMT20+4/qtpW14qBH3gqQGCoAkPoLHa/YKU71/PQNykxoBQspq2f12VOcf/cMEDNCK8COvW9QNtOZQj75dm09B/JMi9voWJfPtWqeQahP+1pAxy1hExbGfp4YlGHMaYKTIdrfdvcuPn+WrT78gNF9Cw6BbJM4CaFpW9oTK2BBDPDKZf0H2eodjVdKjzLGm4JiUaD99qlF0XkWyn0GNWqp3qhkQN1B9y0RnOhy8WUO9H7XrT5hJJ4tuPlBs7a3TpyJW78f6kCkm5tPlw82cxZln4WTs4VfcWnDH0C3il+Jw5MPW9DW/+qj2D7IZ/U4abOZ4FYrAvo62NrEKpFfVCyihOHBIoYHz0lUzLepZRTKA9cR36X6dc2FXWICcyERROPhMdkmg9wk72xeZXRpjuKm9yTAQvUoEZHnaXXH5LpaByglrBOgxXxcCYFBdQP6c6yJlSgE+aCMGBZ15YsGwPHpWsp3blmSb4fz/ZGRZReSL8",
+   "it": 600000
+  },
+  "by": "sadiq",
+  "created": "2026-12-26T09:20:18.726Z"
  }
 }
