@@ -3425,7 +3425,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 2
+      "ctries": 3
      },
      {
       "kind": "photo",
@@ -5320,7 +5320,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 2
+      "ctries": 3
      }
     ],
     "comment": "Watch the full documentary on YouTube:",
@@ -7533,7 +7533,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-26T03:23:57+00:00",
+      "retry_at": "2026-12-26T17:34:24+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
