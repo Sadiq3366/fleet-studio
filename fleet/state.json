@@ -195,7 +195,8 @@
     "2027-03-12",
     "2027-03-13"
    ]
-  }
+  },
+  "da6c375fe7c4": {}
  },
  "items": {
   "e6df1f4602ab": {
@@ -8044,6 +8045,16 @@
     "  Reel 2: Fri 12 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 2d31bb061fb4-question.jpg in release 'fb-media' for the retry",
     "  question post: Sat 13 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "sc67ee31bee23": {
+   "status": "rendering",
+   "run": "51938566362",
+   "started": "2026-12-26T11:35:27+00:00",
+   "error": null,
+   "dispatched": "2026-12-26T11:35:28+00:00",
+   "log": [
+    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
    ]
   }
  }
