@@ -32,7 +32,20 @@
 "pendulums+escalator/balls/number",
 "gates+pushers/liquid/thickness",
 "sieve+volcano/rings/number",
-"tube/liquid/gravity"
+"tube/liquid/gravity",
+"comb+vortex/glass/number",
+"rockbowl/solid/station",
+"scissors+crown/jelly/station",
+"gears+drill/liquid/amount",
+"hammer/cubes/station",
+"slicer+spikes/balls/magnet",
+"gyro+cake/hairy/station",
+"press/glass/height",
+"grid+trampoline/balls/station",
+"sieve+volcano/liquid/gravity",
+"funnel+piano/solid/station",
+"rollers+spring/balls/magnet",
+"whisks+launcher/hairy/station"
 ],
 "videos": [
 {
@@ -57,6 +70,26 @@
 "gates+pushers/liquid/thickness@yellow,dusk,x1.35",
 "sieve+volcano/rings/number@purple,mint,x1.35",
 "tube/liquid/gravity@red,lilac,x1.35"
+]
+},
+{
+"format": "speed",
+"look": "ocean",
+"seed": 1805759359,
+"keys": [
+"comb+vortex/glass/number@orange,ocean,x1.35",
+"rockbowl/solid/station@red,ocean,x1.35",
+"scissors+crown/jelly/station@green,ocean,x1.35",
+"gears+drill/liquid/amount@orange,ocean,x1.35",
+"hammer/cubes/station@red,ocean,x1.35",
+"slicer+spikes/balls/magnet@purple,ocean,x1.35",
+"gyro+cake/hairy/station@green,ocean,x1.35",
+"press/glass/height@red,ocean,x1.35",
+"grid+trampoline/balls/station@yellow,ocean,x1.35",
+"sieve+volcano/liquid/gravity@pink,ocean,x1.35",
+"funnel+piano/solid/station@purple,ocean,x1.35",
+"rollers+spring/balls/magnet@orange,ocean,x1.35",
+"whisks+launcher/hairy/station@pink,ocean,x1.35"
 ]
 }
 ]
