@@ -281,46 +281,37 @@ def next_slot(st, gap_h):
     return (max(t, last + dt.timedelta(hours=gap_h)) if last else t).replace(second=0, microsecond=0)
 
 
-def sims_reference(it, c, log):
-    """a competitor URL: learn the format and the kinds of mechanics from its page (no download, no AI), else automatic"""
-    from sims import make as sims_make, urlref, worldplan
+def link_words(it, c, log):
+    """a reference link -> (its title + description, its length in minutes). Read by the cloud itself, nothing runs on the user's PC:
+    the official YouTube API, else YouTube's public title service. ("", None) without a link"""
+    m = re.search(r"(?:v=|youtu\.be/|shorts/|live/|embed/)([\w-]{11})", it.get("ref_url") or "")
+    if not m:
+        return "", None
     try:
-        info = urlref.page(urlref.ID.search(it["ref_url"]).group(1))
-        return dict(sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info)), names=worldplan.names_of(info))
+        v = youtube(c["id"]).videos().list(part="snippet,contentDetails", id=m.group(1)).execute()["items"][0]
+        q = re.match(r"P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", v["contentDetails"]["duration"])
+        secs = sum(int(x or 0) * k for x, k in zip(q.groups(), (3600, 60, 1)))
+        log(f"  reference read: {secs // 60}:{secs % 60:02d} min")
+        return v["snippet"].get("title", "") + "\n" + v["snippet"].get("description", ""), secs / 60
     except Exception as e:  # noqa: BLE001
-        log(f"  reference page not readable ({str(e)[:150]}) - trying the YouTube API")
+        log(f"  reference not readable with the YouTube API ({str(e)[:120]}) - reading its title only")
     try:
-        vid = urlref.ID.search(it["ref_url"]).group(1)
-        items = youtube(c["id"]).videos().list(part="snippet,contentDetails", id=vid).execute().get("items") or []
-        if not items:
-            raise RuntimeError("video not found")
-        s, d = items[0]["snippet"], items[0]["contentDetails"]["duration"]
-        hms = re.match(r"P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d)
-        secs = sum(int(x or 0) * k for x, k in zip(hms.groups(), (3600, 60, 1)))
-        info = {"id": vid, "title": s.get("title", ""), "seconds": secs, "description": s.get("description", ""), "chapters": [], "storyboard": ""}
-        return dict(sims_make.load_recipe(urlref.analyse(it["ref_url"], log, info=info)), names=worldplan.names_of(info))
+        import requests
+        return requests.get("https://www.youtube.com/oembed", params={"url": f"https://www.youtube.com/watch?v={m.group(1)}", "format": "json"}, timeout=20).json()["title"], None
     except Exception as e:  # noqa: BLE001
-        log(f"  reference not readable ({str(e)[:150]}) - making an automatic video instead")
-    return None
+        log(f"  reference not readable ({str(e)[:120]}) - making a video with own ideas")
+    return "", None
 
 
 def produce_sims(it, c, work, log):
-    """Satisfying physics simulations in the neon style (runner/sims/pro_make.py): every video is new. No name in the
-    picture unless the channel has its own "watermark" setting. A reference URL sets the length and the kinds of scenes, never the scenes themselves."""
-    from sims import pro_make
+    """2D challenge videos (runner/sims/show.py): guess the picture 1 ball builds, what is behind the wall, who survives.
+    A reference link sets the type, the theme and the length; the levels, pictures and words are always our own and new."""
+    from sims import show
     seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
-    minutes = it.get("minutes") or c.get("minutes")
-    recipe = it["recipe"] if isinstance(it.get("recipe"), dict) else None                  # read on the user's PC by the website
-    if recipe:
-        minutes = minutes or min(10.0, max(6.0, (recipe.get("seconds") or 520) / 60))
-    elif it.get("recipe") or it.get("ref_url"):
-        from sims import make as sims_make
-        recipe = sims_make.load_recipe(repo_file(it["recipe"])) if it.get("recipe") and repo_file(it["recipe"]) else sims_reference(it, c, log) if it.get("ref_url") else None
-        if recipe:
-            minutes = minutes or min(10.0, max(8.0, recipe["minutes"]))
-    r = pro_make.produce(os.path.join(work, "sims"), minutes=minutes, seed=seed, shorts=2 if it.get("shorts", True) else 0,
-                         watermark=c.get("watermark") or "", memory=os.path.join(FLEET, "pro_memory.json"), log=log,
-                         res=str(it.get("res") or c.get("res") or "4k"), recipe=recipe)
+    text, long = link_words(it, c, log)
+    minutes = it.get("minutes") or c.get("minutes") or (min(10.0, max(5.0, long)) if long else None)
+    r = show.produce(os.path.join(work, "sims"), minutes=minutes, seed=seed, shorts=2 if it.get("shorts", True) else 0, memory=os.path.join(FLEET, "pro_memory.json"), log=log,
+                     res=str(it.get("res") or c.get("res") or "4k"), text=text)
     meta = r["meta"]
     if it.get("title"):
         meta["title"] = it["title"]
@@ -330,7 +321,7 @@ def produce_sims(it, c, work, log):
     return r["main"], r["shorts"], meta, thumb
 
 
-STYLES_3D = ("marble", "space", "lab")                       # runner/studio3d (Blender)
+STYLES_3D = ("marble", "space", "lab", "arena")                       # runner/studio3d (Blender)
 AUTO_STYLES = ("sims",) + STYLES_3D                     # need no reference video -> autopilot queues them itself
 
 
@@ -388,31 +379,128 @@ def lab_recipe(it, c, log):
         return it["recipe"]
     if not it.get("ref_url"):
         return None
-    from sims import urlref
     from studio3d import lab_ref
+    text = link_words(it, c, log)[0]
     try:
-        vid = urlref.ID.search(it["ref_url"]).group(1)
-        s = youtube(c["id"]).videos().list(part="snippet", id=vid).execute()["items"][0]["snippet"]
-        return lab_ref.from_words(s.get("title", ""), s.get("description", ""), log)
+        return lab_ref.from_words(*(text.split("\n", 1) + [""])[:2], log) if text else None
     except Exception as e:                               # noqa: BLE001
-        log(f"  the reference video could not be read ({str(e)[:150]}) - making a video with own ideas")
+        log(f"  no kinds of scenes in the reference ({str(e)[:150]}) - making a video with own ideas")
     return None
+
+
+MEM_3D = os.path.join(FLEET, "arena_memory.json")
+
+
+def read_list(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def kind_3d(it, c, log=print):
+    """the one option "3D marble race" makes every kind of 3D video -> "arena" (challenge), "race" or "lab" (soft, glass, paint ... tests).
+    The link decides; without a link the kinds take turns. Own race settings (theme, number of marbles ...) mean a race"""
+    style = it.get("style") or c.get("style")
+    if style != "marble":
+        return {"space": "race"}.get(style, style)
+    text = link_words(it, c, log)[0].lower()
+    if text:
+        import re as _re
+        from sims import show
+        head = text.split("\n")[0]
+        if _re.search(r"marble (run|race)|\brac(e|es|ing)\b", head):
+            return "race"
+        if show.read_link(text)[0]:
+            return "arena"
+        return "lab" if _re.search(r"soft|hard|jelly|hair|glass|paint|cloth|liquid|slime|thick|blender|3d (physics|simulation)", text) else "arena"
+    if any(it.get(k) for k in ("theme", "count", "background")):
+        return "race"
+    past = [u for u in read_list(MEM_3D) if u.startswith("3d|")]
+    return ("arena", "lab", "arena", "race")[len(past) % 4]
+
+
+def remember_3d(keys, item):
+    save_memory(MEM_3D, lambda: wj("arena_memory.json", read_list(MEM_3D) + list(keys)), item)
+
+
+def plan_arena(it, c, work, log=print):
+    """3D challenge video (runner/studio3d/arena3d.py)"""
+    from studio3d import arena3d
+    seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    text, long = link_words(it, c, log)
+    minutes = float(it.get("minutes") or c.get("minutes") or (min(5.0, max(3.0, long)) if long else 4))
+    P = arena3d.plan(work, minutes, seed, it.get("res") or c.get("res") or "1080p", read_list(os.path.join(FLEET, "pro_memory.json")) + read_list(MEM_3D), text, log=log)
+    remember_3d(arena3d.keys(P) + ["3d|arena"], it["id"])
+    return P
+
+
+def plan_any3d(it, c, work, log=print):
+    """-> (kind, list of parts for the drawing machines, words for the summary)"""
+    kind = kind_3d(it, c, log)
+    log(f"== 3D video, kind: {kind}")
+    if kind == "arena":
+        P = plan_arena(it, c, work, log)
+        return kind, list(range(len(P["chunks"]) + 1)), f"3D challenge '{P['kind']}' with {P['theme']}: {P['title']}\n\n" + "\n".join(f"- {j['grade']}: {j['chapter']}" for j in P["levels"])
+    if kind == "lab":
+        P = plan_lab(it, c, work, log)
+        if it.get("style") == "marble" or c.get("style") == "marble":
+            remember_3d(["3d|lab"], it["id"])
+        return kind, list(range(len(P["chunks"]) + 1)), f"3D tests: {len(P['scenes'])} scenes, {P['seconds'] / 60:.1f} min\n\n" + "\n".join(f"- {s['name']}" for s in P["scenes"])
+    from studio3d import make as m3
+    if (it.get("style") or c.get("style")) == "marble":
+        if not (it.get("minutes") or c.get("minutes")):
+            it = dict(it, minutes=3)
+        remember_3d(["3d|race"], it["id"])
+    P = plan_3d(it, c, work, log)
+    return kind, [ch["id"] for ch in P["chunks"]], f"3D plan: {len(P['clips'])} clips in {len(P['chunks'])} parts - about {m3.estimate_hours(P):.1f} h on 20 machines"
+
+
+def produce_any3d(it, c, work, log):
+    pre = os.environ.get("STUDIO3D_WORK")
+    if not pre:
+        pre = os.path.join(work, "arena")
+        if kind_3d(it, c, log) != "arena":
+            return (produce_lab if kind_3d(it, c, log) == "lab" else produce_3d)(it, c, work, log)
+        from studio3d import arena3d
+        P = plan_arena(it, c, pre, log)
+        for i in range(len(P["chunks"]) + 1):
+            arena3d.chunk(pre, i, log)
+    if os.path.isfile(os.path.join(pre, "lab_plan.json")):
+        return produce_lab(it, c, work, log)
+    if not os.path.isfile(os.path.join(pre, "arena_plan.json")):
+        return produce_3d(it, c, work, log)
+    from studio3d import arena3d
+    r = arena3d.finish(pre, log=log)
+    meta = r["meta"]
+    if it.get("title"):
+        meta["title"] = it["title"]
+    log(f"  title: {meta['title']}")
+    thumb = repo_file(it.get("thumb")) or r["thumb"]
+    thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1]))
+    return r["main"], r["shorts"] if it.get("shorts", True) else [], meta, thumb
 
 
 def remember_lab(P, item):
     """the ideas of a planned video are used up: no other video may show them. Two videos can be planned at the same time, so
     ours are always ADDED to the newest list on GitHub (a normal merge could drop the other video's ideas)"""
     from studio3d import lab_video
-    if not os.environ.get("GITHUB_ACTIONS"):
-        return lab_video.remember(LAB_USED, P)
+    save_memory(LAB_USED, lambda: lab_video.remember(LAB_USED, P), item)
+
+
+def save_memory(path, add, item):
+    """add() writes the new entries into the newest version of the file"""
     if item == "test":
         return None
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return add()
     br = git("rev-parse", "--abbrev-ref", "HEAD", check=False).stdout.strip() or "main"
     for n in range(12):
         git("fetch", "-q", "origin", br)
         git("reset", "-q", "--hard", f"origin/{br}")
-        lab_video.remember(LAB_USED, P)
-        git("add", "fleet/lab_used.json")
+        add()
+        git("add", os.path.relpath(path, ROOT))
         git("commit", "-q", "-m", f"3D ideas used by {item}")
         if not git("push", "-q", "origin", br, check=False).returncode:
             return None
@@ -485,7 +573,7 @@ def produce(it, c, state):
             suffix = (c.get("title_suffix") or "").strip()
             transcript, info, lang = meta["description"], {}, "en"
         elif style0 in STYLES_3D:
-            main, shorts, meta, thumb = (produce_lab if style0 == "lab" else produce_3d)(it, c, work, log)
+            main, shorts, meta, thumb = produce_any3d(it, c, work, log)
             suffix = (c.get("title_suffix") or "").strip()
             transcript, info, lang = meta["description"], {}, "en"
         else:
@@ -739,24 +827,12 @@ def main():
             if not it:
                 raise SystemExit(f"queue item {a.item} not found")
             tc = channels.get(it["channel_id"]) or {"id": it["channel_id"], "name": ""}
-        if a.mode == "plan3d" and (it.get("style") or tc.get("style")) == "lab":
-            P = plan_lab(it, tc, work3d)
+        if a.mode == "plan3d":
+            _, parts, words = plan_any3d(it, tc, work3d)
             if os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-                    f.write("chunks=" + json.dumps(list(range(len(P["chunks"]) + 1))) + "\n")
-            summary(f"3D video: format {P['format']}, studio {P['look']}, {len(P['scenes'])} scenes, {P['seconds'] / 60:.1f} min\n\n"
-                    + "\n".join(f"- {s['name']}: {s['labels'][0]} ... {s['labels'][-1]}" for s in P["scenes"]))
-            return
-        if a.mode == "plan3d":
-            from studio3d import make as m3
-            P = plan_3d(it, tc, work3d)
-            gh = os.environ.get("GITHUB_OUTPUT")
-            if gh:
-                with open(gh, "a", encoding="utf-8") as f:
-                    f.write("chunks=" + json.dumps([ch["id"] for ch in P["chunks"]]) + "\n")
-            est = m3.estimate_hours(P)
-            summary(f"3D plan: {len(P['clips'])} clips, {sum(cl['frames'] for cl in P['clips'])} frames in "
-                    f"{len(P['chunks'])} chunks - about {est:.1f} h on 20 machines")
+                    f.write("chunks=" + json.dumps(parts) + "\n")
+            summary(words)
             return
         os.environ["STUDIO3D_WORK"] = work3d
         if a.item == "test":
