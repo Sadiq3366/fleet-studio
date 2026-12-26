@@ -1,0 +1,29 @@
+name: 3D Retry
+# A free machine is sometimes lost in the middle of a 3D video. Then only the lost drawing parts are made again
+# (up to 3 times). Never after a failed plan or finish job: the finish job uploads, and must not run twice by itself.
+on:
+  workflow_run:
+    workflows: ["3D Render"]
+    types: [completed]
+permissions:
+  actions: write
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          TRY: ${{ github.event.workflow_run.run_attempt }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/runs/$RUN/attempts/$TRY/jobs?per_page=100" \
+            -q '.jobs[] | select(.conclusion == "failure") | .name' > failed.txt
+          cat failed.txt
+          if grep -q '^render ' failed.txt && ! grep -qv '^render ' failed.txt; then
+            gh run rerun "$RUN" --failed -R "$REPO"
+          else
+            echo "not a lost drawing part: nothing to do"
+          fi
