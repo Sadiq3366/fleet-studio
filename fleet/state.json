@@ -3427,7 +3427,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 4
+      "ctries": 5
      },
      {
       "kind": "photo",
@@ -5323,7 +5323,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 4
+      "ctries": 5
      }
     ],
     "comment": "Watch the full documentary on YouTube:",
@@ -6287,11 +6287,12 @@
      {
       "kind": "reel2",
       "at": "2027-01-23T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "Can you guess the final count before the simulation ends?\n\n# #p #h",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-26T18:00:00+00:00",
-      "asset": "cbe9357c34d2-reel2.mp4"
+      "error": null,
+      "retry_at": null,
+      "id": "1914931819503127",
+      "tries": 1
      },
      {
       "kind": "question",
@@ -7545,8 +7546,8 @@
       "at": "2027-01-23T17:00:00+00:00",
       "status": "pending",
       "caption": "Custom 2D physics code turns simulated object collisions into real-time sound notes. 🔊\nFull story on our page\n\n#satisfying #simulation #physics",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-26T18:00:00+00:00",
+      "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
+      "retry_at": "2026-12-27T04:02:44+00:00",
       "asset": "d318af4026a3-photo.png"
      },
      {
