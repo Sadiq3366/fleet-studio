@@ -31,5 +31,16 @@
   },
   "by": "sadiq",
   "created": "2026-12-26T09:20:18.726Z"
+ },
+ "shafqat": {
+  "role": "owner",
+  "sealed": {
+   "salt": "mrM11KFXvX3n3zy/1ANFXA==",
+   "iv": "m9JKLoDFQpKqb4u/",
+   "ct": "P/lj0ynTvS9vsQ4mmCzC3N4iEjKDLqYpbKwYjb7BlMDALoTLtFQBSEPzhSXl7rXeRYDYnYxTD+BgmMZ+fXLypOZakfNcddZOg8j0arfMDvYr6Nok9UtM7zQvWJ1e/u2NZzx9hImX2UccI/GZkPvJL6jCAyQ/zDPl4DVVf0w+a63LcWyC7FVwqi9XTvkBCiD0bvIBCEATEAMyX8UiugncpAO/b1D2DHIa3gGhapzM/myjMGaNC04mcMnlsDN00S5RmGEg1gDI3FUajPNypiW4PWBq1Z6BlfHC0mcU+P+mBlPeEw5RzA6CAejLqARsEdhVLXxkp1cwDtkDagmskC59g9pr5sFdtbvmYXds+5wJwNICITddpUtg2XK1ulcMoV5a1X+b8Fe2kUQ2kQ24EoNyGaBVLOByz58BoJZbe6Ty34MkOvzH7BeELQsIX6xpaIUiMNvsYqhEiAaN5iaHaFkjCrt+ObXs1t4EiAyOmsF0pIEkbv4DlHtdlWyNMsQ=",
+   "it": 600000
+  },
+  "by": "sadiq",
+  "created": "2026-12-26T09:50:52.655Z"
  }
 }
