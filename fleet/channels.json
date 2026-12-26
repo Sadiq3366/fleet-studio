@@ -97,7 +97,7 @@
  },
  {
   "id": "c98e13d93180",
-  "autopilot": false,
+  "autopilot": true,
   "name": "Formix3D",
   "speaker": "",
   "reference": "",
