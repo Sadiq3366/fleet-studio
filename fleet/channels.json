@@ -72,5 +72,27 @@
   "yt_title": "Satisfy Motion ",
   "fb_page": "Digital Marketing Skill",
   "fb_page_id": "100849775999579"
+ },
+ {
+  "id": "da6c375fe7c4",
+  "autopilot": false,
+  "name": "Morphix3d",
+  "speaker": "",
+  "reference": "",
+  "schedule": "auto48",
+  "aspect": "16:9",
+  "credit": "",
+  "shorts": true,
+  "owner": "sajid",
+  "style": "marble",
+  "look": "",
+  "subject": "",
+  "facebook": false,
+  "fb_fill": true,
+  "fb_minute": 1020,
+  "res": "4k",
+  "fps": 30,
+  "music": true,
+  "shorts3d": 2
  }
 ]
