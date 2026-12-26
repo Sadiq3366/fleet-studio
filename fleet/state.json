@@ -3427,17 +3427,18 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      },
      {
       "kind": "photo",
       "at": "2026-12-26T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "A codebreaker, a team of scientists, and a fund that almost never speaks in public.\nFull story on our page\n\n#JimSimons #Finance #Documentary",
       "id": "122122963251408295",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "reel1",
@@ -5322,7 +5323,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      }
     ],
     "comment": "Watch the full documentary on YouTube:",
@@ -5408,13 +5409,14 @@
      {
       "kind": "video",
       "at": "2026-12-26T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "What happens when a 1,312-block pyramid meets pure 2D physics?\nEvery bounce in these 17 simulations generates its own note, creating hypnotic visual music.\nWhich of the 17 experiments was the most satisfying to watch?\n\n# #p #h",
       "title": "17 Hypnotic Physics Simulations Coded From Scratch",
       "id": "1719025636261464",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "photo",
@@ -7535,7 +7537,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-26T17:34:24+00:00",
+      "retry_at": "2026-12-26T23:52:28+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
