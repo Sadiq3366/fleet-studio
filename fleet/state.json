@@ -196,7 +196,12 @@
     "2027-03-13"
    ]
   },
-  "da6c375fe7c4": {},
+  "da6c375fe7c4": {
+   "last_slot": "2026-12-27T16:29:00+00:00",
+   "slots": [
+    "2026-12-27T16:29:00+00:00"
+   ]
+  },
   "c98e13d93180": {
    "last_slot": "2026-12-27T15:51:00+00:00",
    "slots": [
@@ -8089,14 +8094,49 @@
    ]
   },
   "b28e8a3c9d9b": {
-   "status": "rendering",
-   "run": "52050716521",
-   "started": "2026-12-27T03:32:42+00:00",
+   "status": "done",
+   "run": "52051896112",
+   "started": "2026-12-27T15:55:22+00:00",
    "error": null,
    "dispatched": "2026-12-27T03:32:44+00:00",
    "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+    "== 16 Insanely Satisfying Number Simulations in 3D: 1 vs 1,000 | Clear Jelly vs a Steel Rake  4.3 min  (-14.2, -1.1)",
+    "== Short: ['Clear Jelly vs a Steel Rake', 'Moon Paint vs an Escalator'], 43 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (593 MB)",
+    "  upload 2%",
+    "  upload 14%",
+    "  upload 25%",
+    "  upload 36%",
+    "  upload 48%",
+    "  upload 59%",
+    "  upload 70%",
+    "  upload 82%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/geZ9Gpwa9io (public at 2026-12-27 16:29 UTC)",
+    "  thumbnail not attached: <HttpError 403 when requesting https://youtube.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=geZ9Gpwa9io&alt=json&uploadType=media returned \"The authenticated user doesn't have permissions t  (verify the channel at youtube.com/verify)",
+    "  uploading short1.mp4 (88 MB)",
+    "  upload 19%",
+    "  upload 38%",
+    "  upload 57%",
+    "  upload 76%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/ZKiF6OvjngI (public at 2026-12-28 08:29 UTC)"
+   ],
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "geZ9Gpwa9io",
+     "publish": "2026-12-27T16:29:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "ZKiF6OvjngI",
+     "publish": "2026-12-28T08:29:00+00:00"
+    }
+   ],
+   "finished": "2026-12-27T15:59:18+00:00",
+   "title": "16 Insanely Satisfying Number Simulations in 3D: 1 vs 1,000 | Clear Jelly vs a Steel Rake"
   },
   "6bc6df24c741": {
    "status": "done",
