@@ -72,7 +72,20 @@
 "web+disc/hairy/gravity",
 "gyro+shaker/cubes/gravity",
 "bumpers/liquid/amount",
-"hoop+pistons/balls/number"
+"hoop+pistons/balls/number",
+"fan+spikes/liquid/amount",
+"iris+drill/glass/height",
+"cutter+dice/hairy/gravity",
+"disc/balls/size",
+"gears+piano/solid/size",
+"swingrings+mushrooms/hairy/length",
+"hammock+rockets/balls/size",
+"web/jelly/number",
+"scissors+pushers/solid/size",
+"hole+pistons/liquid/gravity",
+"blinds+spring/solid/shape",
+"comb+launcher/jelly/size",
+"slicer/jelly/weight"
 ],
 "videos": [
 {
@@ -158,6 +171,26 @@
 "gyro+shaker/cubes/gravity@pink,lilac,x1.20",
 "bumpers/liquid/amount@red,lilac,x1.20",
 "hoop+pistons/balls/number@yellow,lilac,x1.20"
+]
+},
+{
+"format": "sizes",
+"look": "ocean",
+"seed": 1806127852,
+"keys": [
+"fan+spikes/liquid/amount@green,ocean,x1.35",
+"iris+drill/glass/height@yellow,ocean,x1.35",
+"cutter+dice/hairy/gravity@orange,ocean,x1.35",
+"disc/balls/size@red,ocean,x1.35",
+"gears+piano/solid/size@yellow,ocean,x1.35",
+"swingrings+mushrooms/hairy/length@purple,ocean,x1.35",
+"hammock+rockets/balls/size@pink,ocean,x1.35",
+"web/jelly/number@red,ocean,x1.35",
+"scissors+pushers/solid/size@green,ocean,x1.35",
+"hole+pistons/liquid/gravity@yellow,ocean,x1.35",
+"blinds+spring/solid/shape@pink,ocean,x1.35",
+"comb+launcher/jelly/size@green,ocean,x1.35",
+"slicer/jelly/weight@yellow,ocean,x1.35"
 ]
 }
 ]
