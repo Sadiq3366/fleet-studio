@@ -413,7 +413,8 @@ def kind_3d(it, c, log=print):
             return "race"
         # a challenge only when the link really is one; everything else is the realistic studio: soft, thick, glass, brushes ...
         return "arena" if _re.search(r"guess|\bquiz|flags?\b|surviv|battle|last .{0,20}standing|\bvs\b.{0,30}\bwins?\b|who wins|country|countries|eliminat|1 ball (builds|makes)", head) else "lab"
-    if any(it.get(k) for k in ("theme", "count", "background")):
+    # "pexels", "video" and "image" come from the hidden box of the talking videos: the website sends one with every video
+    if it.get("theme") or it.get("count") or it.get("background") not in (None, "", "pexels", "video", "image"):
         return "race"
     past = [u for u in read_list(MEM_3D) if u.startswith("3d|")]
     return ("lab", "lab", "lab", "arena")[len(past) % 4]
