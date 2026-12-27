@@ -10,6 +10,7 @@ on:
       style:   { description: "sample only: marble (any kind) | arena | space | lab", default: "marble" }
       minutes: { description: "sample only: length in minutes", default: "0.6" }
       res:     { description: "sample only: 1080p | 4k (challenges: 60 fps)", default: "1080p" }
+      from_run: { description: "repair a 3D physics video: id of the failed run. Its finished parts are used again, only the missing ones are drawn", default: "" }
 permissions:
   contents: write
   actions: write
@@ -18,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     outputs:
-      chunks: ${{ steps.plan.outputs.chunks }}
+      chunks: ${{ steps.plan.outputs.chunks || steps.again.outputs.chunks }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +27,33 @@ jobs:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install -q numpy scipy pillow opencv-python-headless requests pynacl numba google-api-python-client google-auth-oauthlib google-auth-httplib2
+      - name: Get the plan of the failed run
+        if: inputs.from_run != ''
+        uses: actions/download-artifact@v4
+        with: { name: plan3d, path: out3d, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+      - id: again
+        name: Which parts are missing
+        if: inputs.from_run != ''
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.from_run }}", ITEM: "${{ inputs.item }}" }
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q '.display_title + " " + .status' | tee title.txt
+          grep -q "^3D $ITEM " title.txt || { echo "that run made another video"; exit 1; }
+          grep -q " completed$" title.txt || { echo "that run is still going"; exit 1; }
+          for i in 1 2 3 4 5; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=50" -q '.artifacts[] | select(.expired | not) | .name' > names.txt && break
+            sleep 20
+          done
+          python - <<'PY'
+          import json, os
+          n = len(json.load(open("out3d/lab_plan.json", encoding="utf-8"))["chunks"]) + 1      # + the thumbnail
+          have = set(open("names.txt").read().split())
+          miss = [i for i in range(n) if f"seg-{i}" not in have]
+          print(f"{n} parts, missing: {miss}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("chunks=" + json.dumps(miss or [n - 1]) + "\n")
+          PY
       - id: plan
+        if: inputs.from_run == ''
         name: Plan the video (physics + scenes, no rendering)
         env:
           FLEET_VAULT_KEY: ${{ secrets.FLEET_VAULT_KEY }}      # to read the reference link with the YouTube API
@@ -111,6 +138,10 @@ jobs:
           pip install -q -r runner/requirements.txt
       - uses: actions/download-artifact@v4
         with: { name: plan3d, path: out3d }
+      - name: Get the finished parts of the failed run
+        if: inputs.from_run != ''
+        uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", path: out3d, merge-multiple: true, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
       - uses: actions/download-artifact@v4
         with: { pattern: "seg-*", path: out3d, merge-multiple: true }
       - name: Join, sound, upload

@@ -479,8 +479,9 @@ class Lab:
         r.use_border = r.use_crop_to_border = bool(self.stage) and f != self.first
         if not r.use_border:
             return
-        b = self.boxes[f]
-        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = b
+        # Blender cuts the pixel numbers off (1007.99 -> 1007): half a pixel more gives exactly the wanted ones
+        W, H = r.resolution_x, r.resolution_y
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = [min(1, (round(v * q) + .5) / q) if v > 0 else 0 for v, q in zip(self.boxes[f], (W, W, H, H))]
 
 
 def build(job):
