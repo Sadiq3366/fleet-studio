@@ -3454,12 +3454,13 @@
      {
       "kind": "reel1",
       "at": "2026-12-27T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "More than 100,000 trades a day. The story behind Jim Simons's remarkable trading machine.\n\n#JimSimons #Finance #Documentary",
       "id": "1191332363419916",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "fact",
@@ -5433,12 +5434,13 @@
      {
       "kind": "photo",
       "at": "2026-12-27T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "A 1,312-block pyramid collapsed entirely by custom code and real-time physics.\n17 simulations designed to test motion, sound, and destruction.\nFull story on our page.\n\n# #p #h",
       "id": "1172614495519175",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "reel1",
@@ -6309,11 +6311,12 @@
      {
       "kind": "question",
       "at": "2027-01-24T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "Tell us your favorite simulation in the comments!\n\n# #p #h",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-27T18:00:00+00:00",
-      "asset": "cbe9357c34d2-question.jpg"
+      "error": null,
+      "retry_at": null,
+      "id": "1181545551292736",
+      "tries": 1
      }
     ],
     "comment": "Watch the full video on YouTube:",
@@ -6321,8 +6324,8 @@
      "fact": "All 18 simulations use real 2D physics where every single bounce automatically generates its own musical note.",
      "question": "Which of these 18 physics simulations was the most satisfying to watch?"
     },
-    "status": "pending",
-    "error": "scheduled more than 28 days ahead - posted later"
+    "status": "done",
+    "error": null
    },
    "finished": "2026-12-22T07:02:43+00:00",
    "title": "18 Most Satisfying Physics Simulations (1 Burger Cut Into 12,796 Pieces)",
@@ -7567,8 +7570,8 @@
       "at": "2027-01-24T17:00:00+00:00",
       "status": "pending",
       "caption": "What happens when code generates sound on every physics collision? 🎧\n\n#satisfying #simulation #physics",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-27T18:00:00+00:00",
+      "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
+      "retry_at": "2026-12-28T04:31:28+00:00",
       "asset": "d318af4026a3-reel1.mp4"
      },
      {
