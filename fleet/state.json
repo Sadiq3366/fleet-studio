@@ -197,7 +197,12 @@
    ]
   },
   "da6c375fe7c4": {},
-  "c98e13d93180": {}
+  "c98e13d93180": {
+   "last_slot": "2026-12-27T15:51:00+00:00",
+   "slots": [
+    "2026-12-27T15:51:00+00:00"
+   ]
+  }
  },
  "items": {
   "e6df1f4602ab": {
@@ -8094,14 +8099,50 @@
    ]
   },
   "6bc6df24c741": {
-   "status": "rendering",
-   "run": "52051076710",
-   "started": "2026-12-27T03:35:52+00:00",
+   "status": "done",
+   "run": "52051900418",
+   "started": "2026-12-27T15:18:36+00:00",
    "error": null,
    "dispatched": "2026-12-27T03:35:54+00:00",
    "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+    "== Thin to Thick Paint vs a Giant Fan and Rising Cones | 11 Super Satisfying 3D Simulations  4.1 min  (-14.2, -1.0)",
+    "== Short: ['Thin to Thick Paint vs a Giant Fan and Rising Cones', 'Glass Ball vs Two Whisks and a Bed of Cones'], 36 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (520 MB)",
+    "  upload 3%",
+    "  upload 16%",
+    "  upload 29%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 74%",
+    "  upload 87%",
+    "  upload 99%",
+    "  uploaded https://youtu.be/RcmbrW2xi7E (public at 2026-12-27 15:51 UTC)",
+    "  thumbnail not attached: <HttpError 403 when requesting https://youtube.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=RcmbrW2xi7E&alt=json&uploadType=media returned \"The authenticated user doesn't have permissions t  (verify the channel at youtube.com/verify)",
+    "  uploading short1.mp4 (114 MB)",
+    "  upload 14%",
+    "  upload 29%",
+    "  upload 44%",
+    "  upload 59%",
+    "  upload 73%",
+    "  upload 88%",
+    "  uploaded https://youtu.be/ZkrXfWWYz4w (public at 2026-12-28 07:51 UTC)"
+   ],
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "RcmbrW2xi7E",
+     "publish": "2026-12-27T15:51:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "ZkrXfWWYz4w",
+     "publish": "2026-12-28T07:51:00+00:00"
+    }
+   ],
+   "finished": "2026-12-27T15:22:05+00:00",
+   "title": "Thin to Thick Paint vs a Giant Fan and Rising Cones | 11 Super Satisfying 3D Simulations"
   }
  }
 }
