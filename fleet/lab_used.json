@@ -45,7 +45,18 @@
 "sieve+volcano/liquid/gravity",
 "funnel+piano/solid/station",
 "rollers+spring/balls/magnet",
-"whisks+launcher/hairy/station"
+"whisks+launcher/hairy/station",
+"whisks+spikes/glass/gravity",
+"blade+piano/liquid/gravity",
+"scissors+drill/jelly/gravity",
+"fan+rockets/liquid/thickness",
+"balance/cubes/gravity",
+"hammock+rods/solid/size",
+"gears+carousel/balls/gravity",
+"slot+sweeper/jelly/size",
+"hole+rake/hairy/gravity",
+"maze/liquid/amount",
+"cross+escalator/cubes/gravity"
 ],
 "videos": [
 {
@@ -90,6 +101,24 @@
 "funnel+piano/solid/station@purple,ocean,x1.35",
 "rollers+spring/balls/magnet@orange,ocean,x1.35",
 "whisks+launcher/hairy/station@pink,ocean,x1.35"
+]
+},
+{
+"format": "planets",
+"look": "night",
+"seed": 1805184907,
+"keys": [
+"whisks+spikes/glass/gravity@green,night,x1.35",
+"blade+piano/liquid/gravity@pink,night,x1.35",
+"scissors+drill/jelly/gravity@orange,night,x1.35",
+"fan+rockets/liquid/thickness@red,night,x1.35",
+"balance/cubes/gravity@pink,night,x1.35",
+"hammock+rods/solid/size@orange,night,x1.35",
+"gears+carousel/balls/gravity@teal,night,x1.35",
+"slot+sweeper/jelly/size@pink,night,x1.35",
+"hole+rake/hairy/gravity@red,night,x1.35",
+"maze/liquid/amount@green,night,x1.35",
+"cross+escalator/cubes/gravity@pink,night,x1.35"
 ]
 }
 ]
