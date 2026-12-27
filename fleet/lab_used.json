@@ -56,7 +56,23 @@
 "slot+sweeper/jelly/size",
 "hole+rake/hairy/gravity",
 "maze/liquid/amount",
-"cross+escalator/cubes/gravity"
+"cross+escalator/cubes/gravity",
+"escalator/liquid/gravity",
+"stilts/solid/number",
+"gates+millstones/hairy/hairs",
+"rake/jelly/number",
+"scissors+piano/hairy/length",
+"slicer+pushers/glass/height",
+"whisks+wave/pills/number",
+"steamroller/cubes/gravity",
+"funnel+flippers/hairy/gravity",
+"blinds+domino/glass/gravity",
+"spikes/liquid/thickness",
+"slot+cake/rings/number",
+"web+disc/hairy/gravity",
+"gyro+shaker/cubes/gravity",
+"bumpers/liquid/amount",
+"hoop+pistons/balls/number"
 ],
 "videos": [
 {
@@ -119,6 +135,29 @@
 "hole+rake/hairy/gravity@red,night,x1.35",
 "maze/liquid/amount@green,night,x1.35",
 "cross+escalator/cubes/gravity@pink,night,x1.35"
+]
+},
+{
+"format": "numbers",
+"look": "lilac",
+"seed": 1805628340,
+"keys": [
+"escalator/liquid/gravity@red,lilac,x1.20",
+"stilts/solid/number@yellow,lilac,x1.20",
+"gates+millstones/hairy/hairs@orange,lilac,x1.20",
+"rake/jelly/number@pink,lilac,x1.20",
+"scissors+piano/hairy/length@red,lilac,x1.20",
+"slicer+pushers/glass/height@yellow,lilac,x1.20",
+"whisks+wave/pills/number@yellow,lilac,x1.20",
+"steamroller/cubes/gravity@pink,lilac,x1.20",
+"funnel+flippers/hairy/gravity@red,lilac,x1.20",
+"blinds+domino/glass/gravity@orange,lilac,x1.20",
+"spikes/liquid/thickness@green,lilac,x1.20",
+"slot+cake/rings/number@pink,lilac,x1.20",
+"web+disc/hairy/gravity@yellow,lilac,x1.20",
+"gyro+shaker/cubes/gravity@pink,lilac,x1.20",
+"bumpers/liquid/amount@red,lilac,x1.20",
+"hoop+pistons/balls/number@yellow,lilac,x1.20"
 ]
 }
 ]
