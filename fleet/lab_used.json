@@ -85,7 +85,20 @@
 "hole+pistons/liquid/gravity",
 "blinds+spring/solid/shape",
 "comb+launcher/jelly/size",
-"slicer/jelly/weight"
+"slicer/jelly/weight",
+"scissors+crown/liquid/gravity",
+"pendulums+pushers/balls/size",
+"blade+spikes/hairy/gravity",
+"comb+bowl/solid/size",
+"claw/glass/height",
+"gates+flower/solid/softness",
+"iris+pistons/glass/height",
+"hoop+carousel/hairy/hairs",
+"slicer+rods/liquid/thickness",
+"sweeper/glass/height",
+"disc/jelly/size",
+"arch/jelly/weight",
+"blinds+rockets/solid/shape"
 ],
 "videos": [
 {
@@ -191,6 +204,26 @@
 "blinds+spring/solid/shape@pink,ocean,x1.35",
 "comb+launcher/jelly/size@green,ocean,x1.35",
 "slicer/jelly/weight@yellow,ocean,x1.35"
+]
+},
+{
+"format": "sizes",
+"look": "every scene",
+"seed": 1804544055,
+"keys": [
+"scissors+crown/liquid/gravity@orange,lilac,x1.35",
+"pendulums+pushers/balls/size@teal,night,x1.35",
+"blade+spikes/hairy/gravity@pink,apricot,x1.35",
+"comb+bowl/solid/size@blue,rose,x1.35",
+"claw/glass/height@teal,sage,x1.35",
+"gates+flower/solid/softness@purple,dusk,x1.35",
+"iris+pistons/glass/height@pink,night,x1.35",
+"hoop+carousel/hairy/hairs@blue,mint,x1.35",
+"slicer+rods/liquid/thickness@purple,rose,x1.35",
+"sweeper/glass/height@orange,ocean,x1.35",
+"disc/jelly/size@teal,blush,x1.35",
+"arch/jelly/weight@purple,mint,x1.35",
+"blinds+rockets/solid/shape@orange,sage,x1.35"
 ]
 }
 ]
