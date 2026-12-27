@@ -1771,15 +1771,5 @@
   "by": "sadiqali",
   "audio": "inbox/e6df1f4602ab-audio.mp3",
   "speaker": "inbox/e6df1f4602ab-speaker.webp"
- },
- {
-  "id": "sd3af7894e706",
-  "channel_id": "c98e13d93180",
-  "style": "marble",
-  "aspect": "16:9",
-  "shorts": true,
-  "upload": true,
-  "schedule": "auto48",
-  "created": "2026-12-26T11:35:25+00:00"
  }
 ]
