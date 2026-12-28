@@ -98,7 +98,20 @@
 "sweeper/glass/height",
 "disc/jelly/size",
 "arch/jelly/weight",
-"blinds+rockets/solid/shape"
+"blinds+rockets/solid/shape",
+"funnel+rockbowl/glass/height",
+"scissors+steps/hairy/station",
+"rocker/jelly/station",
+"hammock+mushrooms/balls/magnet",
+"arch/balls/station",
+"swingrings+dice/liquid/thickness",
+"claw+spring/solid/station",
+"slot+carousel/solid/softness",
+"iris+shaker/cubes/station",
+"ramp/balls/magnet",
+"rollers+piano/liquid/station",
+"pendulums+escalator/liquid/amount",
+"comb+launcher/cubes/station"
 ],
 "videos": [
 {
@@ -224,6 +237,26 @@
 "disc/jelly/size@teal,blush,x1.35",
 "arch/jelly/weight@purple,mint,x1.35",
 "blinds+rockets/solid/shape@orange,sage,x1.35"
+]
+},
+{
+"format": "speed",
+"look": "blush",
+"seed": 1803932154,
+"keys": [
+"funnel+rockbowl/glass/height@blue,blush,x1.20",
+"scissors+steps/hairy/station@red,blush,x1.20",
+"rocker/jelly/station@blue,blush,x1.20",
+"hammock+mushrooms/balls/magnet@green,blush,x1.20",
+"arch/balls/station@purple,blush,x1.20",
+"swingrings+dice/liquid/thickness@yellow,blush,x1.20",
+"claw+spring/solid/station@green,blush,x1.20",
+"slot+carousel/solid/softness@purple,blush,x1.20",
+"iris+shaker/cubes/station@teal,blush,x1.20",
+"ramp/balls/magnet@yellow,blush,x1.20",
+"rollers+piano/liquid/station@pink,blush,x1.20",
+"pendulums+escalator/liquid/amount@red,blush,x1.20",
+"comb+launcher/cubes/station@teal,blush,x1.20"
 ]
 }
 ]
