@@ -203,9 +203,10 @@
    ]
   },
   "c98e13d93180": {
-   "last_slot": "2026-12-27T15:51:00+00:00",
+   "last_slot": "2026-12-29T15:51:00+00:00",
    "slots": [
-    "2026-12-27T15:51:00+00:00"
+    "2026-12-27T15:51:00+00:00",
+    "2026-12-29T15:51:00+00:00"
    ]
   }
  },
@@ -8198,14 +8199,47 @@
    ]
   },
   "s4d1ad3977d1a": {
-   "status": "rendering",
-   "run": "52141486812",
-   "started": "2026-12-27T17:02:12+00:00",
+   "status": "done",
+   "run": "52141857857",
+   "started": "2026-12-28T04:38:03+00:00",
    "error": null,
    "dispatched": "2026-12-27T17:02:14+00:00",
    "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+    "== 13 Oddly Satisfying Size Simulations in 3D: Small to Giant | Clear Jelly vs a Steel Web  4.1 min  (-14.1, -0.9)",
+    "== Short: ['Clear Jelly vs a Steel Web', 'Liters of Paint vs a Giant Fan and a Bed of Cones'], 34 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (546 MB)",
+    "  upload 3%",
+    "  upload 15%",
+    "  upload 27%",
+    "  upload 39%",
+    "  upload 49%",
+    "  upload 61%",
+    "  upload 73%",
+    "  upload 85%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/b30gKHN32sU (public at 2026-12-29 15:51 UTC)",
+    "  thumbnail not attached: <HttpError 403 when requesting https://youtube.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=b30gKHN32sU&alt=json&uploadType=media returned \"The authenticated user doesn't have permissions t  (verify the channel at youtube.com/verify)",
+    "  uploading short1.mp4 (67 MB)",
+    "  upload 25%",
+    "  upload 50%",
+    "  upload 75%",
+    "  uploaded https://youtu.be/U1C6Ndo65og (public at 2026-12-30 07:51 UTC)"
+   ],
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "b30gKHN32sU",
+     "publish": "2026-12-29T15:51:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "U1C6Ndo65og",
+     "publish": "2026-12-30T07:51:00+00:00"
+    }
+   ],
+   "finished": "2026-12-28T04:42:29+00:00",
+   "title": "13 Oddly Satisfying Size Simulations in 3D: Small to Giant | Clear Jelly vs a Steel Web"
   },
   "835759283f87": {
    "status": "rendering",
