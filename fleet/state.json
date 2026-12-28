@@ -197,9 +197,10 @@
    ]
   },
   "da6c375fe7c4": {
-   "last_slot": "2026-12-27T16:29:00+00:00",
+   "last_slot": "2026-12-29T16:29:00+00:00",
    "slots": [
-    "2026-12-27T16:29:00+00:00"
+    "2026-12-27T16:29:00+00:00",
+    "2026-12-29T16:29:00+00:00"
    ]
   },
   "c98e13d93180": {
@@ -8189,14 +8190,50 @@
    "title": "Thin to Thick Paint vs a Giant Fan and Rising Cones | 11 Super Satisfying 3D Simulations"
   },
   "s23014f341725": {
-   "status": "rendering",
-   "run": "52141486812",
-   "started": "2026-12-27T17:02:08+00:00",
+   "status": "done",
+   "run": "52141851617",
+   "started": "2026-12-28T04:54:30+00:00",
    "error": null,
    "dispatched": "2026-12-27T17:02:11+00:00",
    "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+    "== 13 Insanely Satisfying Size Simulations in 3D | Glass to Jelly vs Three Rings and a Stone Flower  4.1 min  (-14.1, -1.1)",
+    "== Short: ['Glass to Jelly vs Three Rings and a Stone Flower', 'Moon Paint vs Giant Scissors and a Stone Crown'], 44 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (496 MB)",
+    "  upload 3%",
+    "  upload 13%",
+    "  upload 23%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 64%",
+    "  upload 74%",
+    "  upload 84%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/KjbLv9AS17w (public at 2026-12-29 16:29 UTC)",
+    "  thumbnail not attached: <HttpError 403 when requesting https://youtube.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=KjbLv9AS17w&alt=json&uploadType=media returned \"The authenticated user doesn't have permissions t  (verify the channel at youtube.com/verify)",
+    "  uploading short1.mp4 (88 MB)",
+    "  upload 18%",
+    "  upload 37%",
+    "  upload 56%",
+    "  upload 75%",
+    "  upload 94%",
+    "  uploaded https://youtu.be/l8T_vx9qmqs (public at 2026-12-30 08:29 UTC)"
+   ],
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "KjbLv9AS17w",
+     "publish": "2026-12-29T16:29:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "l8T_vx9qmqs",
+     "publish": "2026-12-30T08:29:00+00:00"
+    }
+   ],
+   "finished": "2026-12-28T04:57:52+00:00",
+   "title": "13 Insanely Satisfying Size Simulations in 3D | Glass to Jelly vs Three Rings and a Stone Flower"
   },
   "s4d1ad3977d1a": {
    "status": "done",
