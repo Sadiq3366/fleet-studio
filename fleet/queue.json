@@ -1854,15 +1854,5 @@
   "upload": true,
   "schedule": "auto48",
   "created": "2026-12-27T17:02:06+00:00"
- },
- {
-  "id": "s556085cd391a",
-  "channel_id": "da6c375fe7c4",
-  "style": "marble",
-  "aspect": "16:9",
-  "shorts": true,
-  "upload": true,
-  "schedule": "auto48",
-  "created": "2026-12-28T06:58:12+00:00"
  }
 ]
