@@ -230,7 +230,54 @@ def upload(yt, path, title, desc, tags, publish_at, thumb, log, lang=None):
             log("  winning thumbnail attached")
         except Exception as e:                       # noqa: BLE001
             log(f"  thumbnail not attached: {str(e)[:200]}  (verify the channel at youtube.com/verify)")
+            try:
+                keep_thumb(vid, thumb, log)
+            except Exception as e2:                  # noqa: BLE001  the video is up: never fail because of its thumbnail
+                log(f"  thumbnail could not be kept: {e2}")
     return vid
+
+
+THUMBS = os.path.join(FLEET, "thumbs")                   # <channel>_<video id>.jpg: refused thumbnails, sent again by the autopilot
+UPLOADER = {"channel": ""}                               # the channel produce() works for
+
+
+def keep_thumb(vid, thumb, log=print):
+    """YouTube refuses thumbnails until the channel is verified by phone: keep the picture and try again later"""
+    from PIL import Image
+    os.makedirs(THUMBS, exist_ok=True)
+    with Image.open(thumb) as im:
+        im.convert("RGB").save(os.path.join(THUMBS, f"{UPLOADER['channel']}_{vid}.jpg"), quality=92)
+    log("  thumbnail kept: it is sent again every few hours until YouTube takes it")
+
+
+def resend_thumbs(state, connect=None, log=print):
+    """every waiting thumbnail once more, one refused try per channel is enough -> True when something changed"""
+    from googleapiclient.http import MediaFileUpload
+    changed, shut = False, {}
+    for p in sorted(glob.glob(os.path.join(THUMBS, "*.jpg"))):
+        cid, vid = os.path.basename(p)[:-4].split("_", 1)
+        cs = state["channels"].setdefault(cid, {})
+        if cid in shut:
+            continue
+        try:
+            yt = (connect or youtube)(cid)
+            yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(p)).execute()
+            log(f"thumbnail sent again: https://youtu.be/{vid}")
+            os.remove(p)
+            cs.pop("thumb_error", None)
+            changed = True
+        except Exception as e:                           # noqa: BLE001
+            msg = str(e)
+            log(f"thumbnail of {vid} still refused: {msg[:160]}")
+            if "videoNotFound" in msg or "404" in msg:       # the video is gone: nothing to wait for
+                os.remove(p)
+                changed = True
+                continue
+            shut[cid] = True
+            if cs.get("thumb_error") is None:
+                cs["thumb_error"] = "YouTube refuses thumbnails: verify this channel by phone at youtube.com/verify"
+                changed = True
+    return changed
 
 
 # ------------------------------------------------------------------ downloads
@@ -567,6 +614,7 @@ def produce(it, c, state):
         if style0 in STYLES_3D and os.environ.get("GITHUB_ACTIONS") and not os.environ.get("STUDIO3D_WORK"):
             dispatch_3d(dict(it, style=style0), res, log)
             return True
+        UPLOADER["channel"] = c["id"]
         yt = youtube(c["id"]) if (it.get("upload") or it.get("video_id")) else None
         if style0 == "sims":
             main, shorts, meta, thumb = produce_sims(it, c, work, log)
@@ -910,6 +958,9 @@ def main():
 
     if a.mode == "autopilot":
         state = fb_maintenance(state)
+        if resend_thumbs(state):
+            wj("state.json", state)
+            commit("thumbnails sent again", ["fleet"])
     queue = rj("queue.json", [])
     if a.mode == "autopilot":
         queue = sims_autoqueue(queue, channels, state)
