@@ -8287,6 +8287,16 @@
    "log": [
     "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
    ]
+  },
+  "s556085cd391a": {
+   "status": "rendering",
+   "run": "52243267457",
+   "started": "2026-12-28T06:58:13+00:00",
+   "error": null,
+   "dispatched": "2026-12-28T06:58:15+00:00",
+   "log": [
+    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
+   ]
   }
  }
 }
