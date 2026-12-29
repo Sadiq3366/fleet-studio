@@ -15,6 +15,7 @@ from numba import njit, prange
 BOX, CYL, SPHERE, CAPSULE, RING, FUNNEL, CONE, HOLED = range(8)
 KINDS = dict(box=BOX, cyl=CYL, sphere=SPHERE, capsule=CAPSULE, ring=RING, funnel=FUNNEL, cone=CONE, holed=HOLED)
 G = 9.81
+MANY = 1000000                                               # body numbers of the small boxes of add_many()
 
 
 @njit(cache=True, fastmath=True)
@@ -118,6 +119,8 @@ def _springs(p, w, A, B, L, C, dt):
         dx, dy, dz = p[i, 0] - p[j, 0], p[i, 1] - p[j, 1], p[i, 2] - p[j, 2]
         d = math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-12
         s = (L[e] - d) / (d * (w[i] + w[j] + C[e] * q + 1e-12))
+        if d < .74 * L[e] and w[i] + w[j] > 0:               # jelly can be pressed, but not to nothing: it keeps its volume
+            s = max(s, .5 * (.74 * L[e] - d) / (d * (w[i] + w[j])))
         for k, dd in ((0, dx), (1, dy), (2, dz)):
             p[i, k] += w[i] * s * dd
             p[j, k] -= w[j] * s * dd
@@ -163,6 +166,21 @@ def _match(p, rest, q, a, b, stiff):
         for u in range(3):
             g = c[u] + R[u, 0] * rest[i, 0] + R[u, 1] * rest[i, 1] + R[u, 2] * rest[i, 2]
             p[i, u] += stiff * (g - p[i, u])
+
+
+@njit(cache=True, fastmath=True, parallel=True)
+def _many(p, x, v, fix, rest, Q, a, n, m, dt):
+    """n small rigid bodies of m spheres each, one after the other from sphere a on"""
+    for k in prange(n):
+        i, j = a + k * m, a + (k + 1) * m
+        _match(p, rest, Q[k], i, j, 1.0)
+        f = np.zeros(3)
+        for q in range(i, j):
+            for d in range(3):
+                f[d] += fix[q, d] / m
+        for q in range(i, j):
+            for d in range(3):
+                v[q, d] = (p[q, d] - x[q, d]) / dt * (1 - .1 * dt) + f[d]
 
 
 @njit(cache=True, fastmath=True)
@@ -328,6 +346,11 @@ def spring(softness, sp):
     return 1.0 / (90000.0 * 10 ** (-3.0 * softness / 100.0))
 
 
+def keep(softness):
+    """how strongly a soft body goes back to its own shape (1/s2). Without it very soft bodies fold up like paper"""
+    return 10 ** (4 - 2.3 * softness / 100) if softness > 0 else 0.0
+
+
 class World:
     def __init__(self, prims, fps=30, sub=20, mu=0.25):
         self.prims, self.fps, self.sub, self.mu = prims, fps, sub, mu
@@ -341,7 +364,7 @@ class World:
         self.body, self.rest, self.bounce = np.zeros(0, np.int64), np.zeros((0, 3)), np.zeros(0)
         self.bodies, self.skins, self.hair = [], [], None
         self.ea, self.eb, self.el, self.ec = [], [], [], []
-        self.balls, self.g, self.force = None, G, None
+        self.balls, self.g, self.force, self.many = None, G, None, None
 
     def _add(self, pts, r, body, w, bounce):
         a = len(self.x)
@@ -359,7 +382,26 @@ class World:
         a, b = self._add(pts, r, -1, 1.0 / weight, bounce)
         self.balls = (a, b)
 
-    def add_body(self, inside, size, sp, softness, verts, normals, pos, rot=(0, 0, 0), weight=1.0, bounce=0.2, mat="red"):
+    def add_many(self, half, places, rots=None, weight=1.0, bounce=.1, mats=("gold",), fine=1):
+        """hundreds or thousands of small boxes (half = half sizes). places n x 3, rots n x 3 degrees"""
+        import lab_shapes as S
+        half, places = np.asarray(half, float), np.asarray(places, float)
+        r = float(half.min()) * .52
+        ax = []
+        for h in half:
+            k = max(2, int(round((h - r) / r * fine)) + 1)
+            ax.append(np.linspace(-(h - r), h - r, k) if h > half.min() * 1.05 else np.array([-(h - r), h - r]))
+        T = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
+        n, m = len(places), len(T)
+        R = np.array([euler(*q) for q in rots]) if rots is not None else np.tile(np.eye(3), (n, 1, 1))
+        a, _ = self._add((np.einsum("nab,mb->nma", R, T) + places[:, None]).reshape(-1, 3), r, 0, m / (weight * 400.0), bounce)
+        self.rest[a:] = np.tile(T, (n, 1))
+        self.body[a:] = MANY + np.repeat(np.arange(n), m)
+        from scipy.spatial.transform import Rotation
+        b = S.block(*half, min(.02, half.min() * .22), 2)
+        self.many = dict(a=a, n=n, m=m, q=np.roll(Rotation.from_matrix(R).as_quat(), 1, axis=1).copy(), v=b["v"], f=b["f"], mats=list(mats))
+
+    def add_body(self, inside, size, sp, softness, verts, normals, pos, rot=(0, 0, 0), weight=1.0, bounce=0.2, mat="red", hold=None):
         """inside(points, d) -> bool: the shape at the origin, made smaller by d. size = half box around it.
         verts/normals = the smooth surface to draw."""
         r = sp * 0.62
@@ -382,7 +424,7 @@ class World:
         if any(rot):
             from scipy.spatial.transform import Rotation
             q = np.roll(Rotation.from_matrix(R).as_quat(), 1)
-        self.bodies.append(dict(a=a, b=b, q=q, soft=float(softness), mat=mat, sp=sp))
+        self.bodies.append(dict(a=a, b=b, q=q, soft=float(softness), mat=mat, sp=sp, keep=keep(softness) if hold is None else hold))
         self.skins.append(dict(self._skin(np.asarray(verts, float), P, a, sp), mat=mat))
         return len(self.bodies) - 1
 
@@ -542,12 +584,16 @@ class World:
         pairs = np.empty((max(2000, 40 * n), 2), np.int64)
         moving = [i for i, q in enumerate(self.prims) if q["move"]]
         frames, stop = int(round(seconds * fps)), None
-        F = dict(balls=[], hair=[], pos=[], rot=[], rub=[], events=[], skins=[[] for _ in self.skins])
+        F = dict(manyp=[], manyq=[], balls=[], hair=[], pos=[], rot=[], rub=[], events=[], skins=[[] for _ in self.skins])
         last = np.full(n, -1.0)
         for f in range(frames):
             P0, R0 = self.pose(f / fps)
             if self.balls:
                 F["balls"].append(self.x[self.balls[0]:self.balls[1]].astype(np.float32))
+            if self.many:
+                M = self.many
+                F["manyp"].append(self.x[M["a"]:M["a"] + M["n"] * M["m"]].reshape(M["n"], M["m"], 3).mean(1).astype(np.float32))
+                F["manyq"].append(M["q"].astype(np.float32).copy())
             for s, o in zip(self.skins, F["skins"]):
                 o.append(self.skinned(s).astype(np.float32))
             if self.hair:
@@ -577,6 +623,9 @@ class World:
                     m = _pairs(p, self.r, self.body, self.rest, min(2 * top * dt * 5 + 1e-3, float(self.r.max())), pairs)
                 if len(ea):
                     _springs(p, self.w, ea, eb, el, ec, dt)
+                    for b in self.bodies:
+                        if b["soft"] > 0 and b.get("keep"):
+                            _match(p, self.rest, b["q"], b["a"], b["b"], 1 - math.exp(-b["keep"] * dt * dt))
                 hv, hk, fix = np.zeros(n), np.full(n, -1, np.int64), np.zeros((n, 3))
                 _contacts(p, self.x, self.v, self.r, self.w, pairs, m, self.mu, hv, hk)
                 _solids(p, self.x, self.v, self.r, self.w, hv, hk, dt, self.K, self.A, P, R, V, W, self.B, self.F, self.bounce, fix)
@@ -596,6 +645,9 @@ class World:
                     a, z = b["a"], b["b"]
                     if b["soft"] <= 0 and z > a:
                         self.v[a:z] = (p[a:z] - self.x[a:z]) / dt + fix[a:z].mean(0)
+                if self.many:
+                    M = self.many
+                    _many(p, self.x, self.v, fix, self.rest, M["q"], M["a"], M["n"], M["m"], dt)
                 self.x = p
                 if self.ea:
                     _calm(self.v, ea, eb, min(1.0, 6.0 * dt))
@@ -610,7 +662,7 @@ class World:
                         np.add.at(self.v, H["host"], J * self.w[b["a"]])
                 loud = np.nonzero((hv > 0.5) & (t - last > 0.09))[0]
                 for i in loud:
-                    F["events"].append((t, *self.x[i], hv[i], hk[i], self.body[i]))
+                    F["events"].append((t, *self.x[i], hv[i], hk[i], self.body[i] if self.body[i] < MANY else -1))
                     last[i] = t
             gone = self.x[:, 2] < -2.2                       # far below the picture: rest there
             for b in self.bodies:
@@ -618,7 +670,7 @@ class World:
             self.v[gone], self.w[gone] = 0, 0
             if watch and stop is None and watch(self, (f + 1) / fps):
                 stop = f + 1 + int(.5 * fps)
-        for k in ("balls", "hair", "pos", "rot"):
+        for k in ("balls", "hair", "pos", "rot", "manyp", "manyq"):
             F[k] = np.array(F[k])
         F["skins"] = [np.array(s) for s in F["skins"]]
         F["events"] = np.array(F["events"], float).reshape(-1, 7)

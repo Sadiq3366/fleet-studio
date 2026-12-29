@@ -804,7 +804,9 @@ class War(Scene):
             m = np.zeros((H, W), np.uint8)
             cv2.fillPoly(m, [b.P(self.A.pts)], 255, cv2.LINE_AA, B.SHIFT)
             self.art["m", b.S] = cv2.merge([m] * 3)
-        b.img[y0 + c:y0 + d, x0 + a:x0 + e] = cv2.multiply(big[c:d, a:e], self.art["m", b.S][y0 + c:y0 + d, x0 + a:x0 + e], scale=1 / 255)
+        m = self.art["m", b.S][y0 + c:y0 + d, x0 + a:x0 + e]
+        old = b.img[y0 + c:y0 + d, x0 + a:x0 + e]
+        b.img[y0 + c:y0 + d, x0 + a:x0 + e] = cv2.add(cv2.multiply(big[c:d, a:e], m, scale=1 / 255), cv2.multiply(old, cv2.bitwise_not(m), scale=1 / 255))
         for f, x, y, t in q["waves"]:
             u = (i - f) / 24
             if 0 <= u < 1:

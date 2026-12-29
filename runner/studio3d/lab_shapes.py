@@ -109,3 +109,41 @@ def spots(shape, n, seed=1, keep=None):
             d = np.minimum(d, np.linalg.norm(P - P[i], axis=1))
         P, Q = P[pick], Q[pick]
     return P, Q / np.linalg.norm(Q, axis=1, keepdims=True)
+
+
+def star(R, h, points=5, deep=.42, n=100, rd=.05):
+    """a thick star with round corners, standing on its points when turned by 90 degrees. h = half thickness"""
+    a = np.arange(n) * 2 * math.pi / n
+
+    def rad(t):
+        return R * (1 - deep * (.5 - .5 * np.cos(points * t)) ** .8)
+    r = rad(a)
+    B = np.stack([r * np.cos(a), r * np.sin(a)], 1)
+    T = np.roll(B, -1, 0) - np.roll(B, 1, 0)
+    N2 = np.stack([T[:, 1], -T[:, 0]], 1) / np.linalg.norm(T, axis=1, keepdims=True)
+    V, N, rows = [], [], []
+    e = np.radians([0, 30, 60, 90])
+    prof = [(-rd * (1 - math.sin(q)) if False else -rd + rd * math.cos(q), -h + rd - rd * math.sin(q), math.cos(q), -math.sin(q)) for q in e[::-1]]
+    prof += [(0, z, 1, 0) for z in np.linspace(-h + rd, h - rd, 5)[1:-1]] + [(-rd + rd * math.cos(q), h - rd + rd * math.sin(q), math.cos(q), math.sin(q)) for q in e]
+    for s in (.35, .7):                                      # the flat sides: rings towards the middle
+        rows.append((s, -h, -1))
+    P = [np.hstack([B * s, np.full((n, 1), z)]) for s, z, _ in rows]
+    M = [np.tile((0, 0, -1.0), (n, 1)) for _ in rows]
+    for off, z, c, s in prof:
+        P.append(np.hstack([B + N2 * off, np.full((n, 1), z)]))
+        M.append(np.hstack([N2 * c, np.full((n, 1), s)]))
+    for s in (.7, .35):
+        P.append(np.hstack([B * s, np.full((n, 1), h)]))
+        M.append(np.tile((0, 0, 1.0), (n, 1)))
+    V, N = np.vstack(P), np.vstack(M)
+    F = _grid(len(P), n)
+    F = [f[::-1] for f in F]
+    k = len(V)
+    V = np.vstack([V, [[0, 0, -h], [0, 0, h]]])
+    N = np.vstack([N, [[0, 0, -1], [0, 0, 1]]])
+    F += [(k, (j + 1) % n, j) for j in range(n)] + [(k + 1, k - n + j, k - n + (j + 1) % n) for j in range(n)]
+
+    def inside(P, d):
+        t = np.arctan2(P[:, 1], P[:, 0])
+        return (np.hypot(P[:, 0], P[:, 1]) <= rad(t) - 1.25 * d) & (np.abs(P[:, 2]) <= h - d + 1e-9)
+    return dict(v=V, f=F, n=N / np.linalg.norm(N, axis=1, keepdims=True), inside=inside, size=(R, R, h), local=.6 * R)

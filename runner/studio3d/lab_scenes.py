@@ -459,8 +459,8 @@ def levels(key):
 
 
 def words(lab, k):
-    if k == 1 and lab in ("{k} Cubes", "{k} Soft Balls"):
-        return lab.format(k=1)[:-1]
+    if k == 1 and lab.startswith(("{k} ", "{k:,} ")) and lab.split(" ", 1)[1][:1].isupper() and lab.endswith("s") and "/" not in lab:
+        return lab.format(k=1)[:-3] + "y" if lab.endswith("ies") else lab.format(k=1)[:-1]
     return lab.format(k=k, cm=round(200 * k) if k < 5 else k, cm1=round(100 * k) if k < 5 else k, mm=round(2000 * k) if k < 5 else k, mm2=round(2000 * k) if k < 5 else k,
                       pct=round(100 * k / .3) if k < 5 else k, pct1=round(100 * k) if k < 5 else k, planet=PLANET.get(k, k))
 

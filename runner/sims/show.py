@@ -137,7 +137,8 @@ SAVED = os.path.join(tempfile.gettempdir(), "fleet_games")
 def scene(j):
     """the game of one level. It is played once and saved: played again, a long game can end differently on some machines,
     and then another winner than the planned one would be drawn"""
-    key = {k: j.get(k) for k in ("format", "machine", "shape", "theme", "seed", "sim", "speed", "balls", "size", "secs", "players", "code", "options") if k != "code" or j["format"] in QUIZ or j["format"] == "pure"}
+    pure.use(j.get("style"))
+    key = {k: j.get(k) for k in ("format", "machine", "shape", "theme", "seed", "sim", "speed", "balls", "size", "secs", "players", "code", "options", "style") if k != "code" or j["format"] in QUIZ or j["format"] == "pure"}
     path = os.path.join(SAVED, hashlib.md5(json.dumps(key, sort_keys=True).encode()).hexdigest() + ".pkl")
     if os.path.isfile(path):
         with open(path, "rb") as f:
@@ -271,14 +272,69 @@ def calm_draft(n, used, rng, text):
     return [dict(next(G_), format="pure", theme="pure", seed=rng.randrange(1, 2 ** 31), level=i + 1, of=n, grade="EASY", points=0, goal=15 + 6 * rng.random()) for i in range(n)]
 
 
+POWER = {"fill": 3.0, "escape": 2.7, "cells": 2.3, "strings": 2.2, "swap": 2.0, "shatter": 2.0, "grow": 1.9, "spiral": 1.7, "ripple": 1.3}
+
+
+def power(j):
+    """how strong a satisfying scene is: kind, how much there is in the end, and its length"""
+    k = j["machine"].split(":")[0]
+    n = int(re.sub(r"[^0-9]", "", j["chapter"].rsplit("(", 1)[-1]) or 1)
+    t = j["length"] / FPS
+    return POWER[k] + (.12 * math.log10(max(1, n)) if k == "fill" else 0) + (.4 if j["shape"].startswith("look") else 0) - .05 * max(0, t - 26) - .05 * j.get("bad", 0)
+
+
+def pace(good, rng):
+    """second strongest scene first, strongest last, between them strong and calm in turns; never one kind twice in a row when it can be avoided"""
+    if len(good) < 3:
+        return good
+    L = sorted(good, key=power, reverse=True)
+    kind = lambda j: j["machine"].split(":")[0]                                                                       # noqa: E731
+    if len(L) > 6:                                           # a weak scene is thrown out, not shown
+        L = [j for j in L if power(j) > 1.0]
+    last, first = L.pop(0), L.pop(0)
+    out = [first]
+    while L:
+        ok = [j for j in L if kind(j) != kind(out[-1])] or L
+        most = max(sum(kind(q) == kind(j) for q in L) for j in ok)
+        ok = [j for j in ok if sum(kind(q) == kind(j) for q in L) == most]
+        j = ok[0] if len(out) % 2 == 0 else rng.choice(ok)
+        L.remove(j)
+        out.append(j)
+    if kind(out[-1]) == kind(last) and len(out) > 2:
+        for i in range(len(out) - 2, 0, -1):
+            a = out[:i] + out[i + 1:]
+            if kind(out[i]) != kind(last) and kind(a[i - 1]) != kind(a[i] if i < len(a) else last) and kind(out[i]) != kind(a[-1]):
+                out = a + [out[i]]
+                break
+    return out + [last]
+
+
+def style(used, rng, calm):
+    """the look of a whole video: ground, texture, colours, balls, side of the words. Never the same twice, and nothing of the last videos"""
+    old = [u.split("|")[1:] for u in used if u.startswith("style|")]
+    best = None
+    for _ in range(500):
+        t = (rng.choice(list(B.GROUND)), rng.choice(B.TEXTURE), rng.choice(list(pure.PALETTES)) if calm else "rainbow", rng.choice(B.FINISH), rng.choice(list(B.ACCENT)), rng.choice(("left", "right")) if calm else "left")
+        if t[0] == "black" and t[1] != "plain" or list(t) in old:
+            continue
+        bad = sum(w * (i + 1) * (x == y) for i, o in enumerate(old[-6:]) for x, y, w in zip(t, o, (3, 1.5, 3 if calm else 0, 1, 1, .4)))
+        if best is None or bad < best[0]:
+            best = (bad, t)
+    return dict(zip(("ground", "texture", "palette", "finish", "accent", "side"), best[1]))
+
+
 def plan(minutes, seed, used, procs, log, text="", kind=None, theme=None, calm=False):
     rng = random.Random(seed)
     k, t = choose(used, rng, text, calm)
     kind, theme = kind or k, theme or t
     theme = "pure" if kind == "pure" else theme
-    n = max(2, round((minutes * 60 - INTRO - OUTRO) / (21.6 if kind != "pure" else 24.0)))
+    n = max(2, round((minutes * 60 - INTRO - OUTRO) / (21.6 if kind != "pure" else 21.4)))
     log(f"== challenge '{kind}' with {theme}: {n} levels")
     J = draft(kind, theme, n, used, rng, text) if kind != "pure" else calm_draft(n, used, rng, text)
+    st = style(used, rng, kind == "pure")
+    log(f"== style {st}")
+    for j in J:
+        j["style"] = st
     with PM.pool(procs) as ex:
         done = list(ex.map(prepare, J))
     good = []
@@ -296,11 +352,13 @@ def plan(minutes, seed, used, procs, log, text="", kind=None, theme=None, calm=F
             if not f.get("error"):
                 f["chapter"] = "The Final of Champions"
                 good[-1] = f
+    if kind == "pure":
+        good = pace(good, rng)
     solved = []
     for i, j in enumerate(good):
         j.update(level=i + 1, of=len(good), solved=list(solved), name=f"level{i + 1:02d}")
         solved.append(j["code"])
-    P = dict(kind=kind, theme=theme, seed=seed, levels=good)
+    P = dict(kind=kind, theme=theme, seed=seed, levels=good, style=st)
     if kind == "pure":                                       # the scene of the thumbnail and the title: another type than in the last videos
         past = [u.split("|")[1] for u in used if u.startswith("hero|")][::-1]
         far = lambda j: past.index(j["machine"].split(":")[0]) if j["machine"].split(":")[0] in past else 99            # noqa: E731
@@ -331,15 +389,17 @@ def render(job):
     s = scene(j)
     if s.code != j["code"]:
         raise RuntimeError(f"{j['name']} ({j['machine']}) is not the planned game: {s.code}, planned {j['code']}")
-    b = B.Board(K)
+    b = B.Board(K).dress(j.get("style"))
     p = pipe(base + "_silent.mp4", b.W, b.H, 2, K)
-    tall = B.Board(K, True, s.bound) if job.get("tall") else None
+    tall = B.Board(K, True, s.bound).dress(j.get("style")) if job.get("tall") else None
     q = pipe(base + "_tall.mp4", tall.W, tall.H, 2, K) if tall else None
     prev, still, worst = None, 0.0, 0.0
     for i in range(s.length):
         light = min(1.0, (i + 1) / 8, (s.length - i) / 10)
         for bd, enc in ((b, p), (tall, q)):
             if bd:
+                if hasattr(s, "lens"):
+                    bd.lens(*s.lens(i))
                 s.draw(bd, i)
                 bd.panel(s.hud(i))
                 bd.fade(light)
@@ -382,7 +442,7 @@ def intro(job):
     P, out, K = job["plan"], job["out"], job["K"]
     L = P["levels"]
     show = [L[-1], L[len(L) // 2]] if len(L) > 2 else [L[-1]]
-    b = B.Board(K)
+    b = B.Board(K).dress(P.get("style"))
     p = pipe(os.path.join(out, "intro_silent.mp4"), b.W, b.H, 2, K)
     n, rng = int(INTRO * FPS), random.Random(P["seed"])
     N = notes.Notes(np.random.default_rng(P["seed"]))
@@ -403,7 +463,7 @@ def intro(job):
                 t = B.words(hook, size * K, width=570 * K, accent=B.YELLOW)
             z = 1 + .12 * max(0, 1 - (a * part + i) / 14)
             t = B.zoom(t, z)
-            B.put(b.full, t, 56 * K, 540 * K - t.shape[0] / 2)
+            B.put(b.full, t, (56 if b.side == "left" else 1330) * K, 540 * K - t.shape[0] / 2)
             if i < 6:
                 cv2.convertScaleAbs(b.full, dst=b.full, alpha=1, beta=int(150 * (1 - i / 6)))
             p.stdin.write(b.full.data)
@@ -418,11 +478,11 @@ def intro(job):
 def outro(job):
     """all pictures come back one by one, then the question for the comments"""
     P, out, K = job["plan"], job["out"], job["K"]
-    b = B.Board(K)
+    b, flat = B.Board(K).dress(P.get("style")), dict(P["style"], side="left") if P.get("style") else None
     calm, tile = P["kind"] == "pure", {}
     if calm:                                                 # small pictures of all scenes: which one was the best?
         for q in P["levels"]:
-            s, c = scene(q), B.Board(1)
+            s, c = scene(q), B.Board(1).dress(flat)
             for i in range(max(0, s.best() - 3), s.best() + 1):
                 s.draw(c, i)
             q["code"], a = q["name"], c.full[:, 1258 - 540:1258 + 540]
@@ -445,7 +505,7 @@ def outro(job):
     F = int(OUTRO * FPS)
     for i in range(F):
         t = i / FPS
-        b.full[:] = 0
+        b.clear()
         B.middle(b.full, B.words(top, 96 * K, accent=B.YELLOW), 960 * K, 120 * K)
         for k, c in enumerate(codes):
             u = (t - .25 - k * 2.2 / n) / .28
@@ -494,10 +554,11 @@ def split(P, path):
     """1 BALL | 7,057 BALLS: the start and the end of one scene next to each other"""
     j, s, n = P["levels"][P["hero"]], None, 0
     s = scene(j)
-    im = np.zeros((720, 1280, 3), np.uint8)
+    st = P.get("style")
+    im = B.ground(st["ground"], "plain", 1280, 720, 1) if st else np.zeros((720, 1280, 3), np.uint8)
     first = next((i for i in range(s.shown) if s.count(i) >= 1), 0) + 8
-    for k, i in enumerate((first, s.shown - 1 if j["machine"].startswith("fill") else s.best())):
-        b = B.Board(1)
+    for k, i in enumerate((first, s.length - 25 if j["machine"].startswith("fill") else s.best())):
+        b = B.Board(1).dress(dict(st, side="left", texture="plain") if st else None)
         for q in range(max(0, i - 6), i + 1):
             s.draw(b, q)
         h = max(-s.A.y0, s.A.y1) + 16
@@ -523,7 +584,7 @@ def thumbnail(P, out, path):
     if P["kind"] == "pure":
         return split(P, path)
     j, s, rng = star(P)
-    b = B.Board(1)
+    b = B.Board(1).dress(dict(P["style"], side="left") if P.get("style") else None)
     i = s.best()
     for k in range(max(0, i - 6), i + 1):
         s.draw(b, k)
@@ -565,7 +626,8 @@ def cover(P, j, s, rng, im, w, path):
 
 TITLES = {
     "pure": ["{a} Becomes {e}! {n} Oddly Satisfying Simulations", "{n} Satisfying 2D Simulations You Can't Stop Watching ({e})", "From {a} to {e}: {n} Most Satisfying Simulations", "Watch {a} Turn Into {e} | {n} Satisfying Simulations",
-             "{n} Simulations for Your Brain: {a} to {e}", "Oddly Satisfying: {a}, {e}, {n} Simulations", "{a}... Then {e}! {n} Relaxing Simulations"],
+             "{n} Simulations for Your Brain: {a} to {e}", "Oddly Satisfying: {a}, {e}, {n} Simulations", "{a}... Then {e}! {n} Relaxing Simulations",
+             "Insane 2D Physics Simulations | {a} to {e}", "Wait Until It Is FULL! {a} Becomes {e}", "The Most Hypnotic 2D Simulations | {a} vs {e}", "Unreal! {a} Turns Into {e} | Satisfying Simulations", "You Will Watch This to the End: {a} to {e}"],
     "build": ["1 Ball Builds {n} Hidden {T}! Can You Guess Them All? ({b} Balls)", "Guess the {S} Before the Last Ball Lands! {m} Levels, {b} Balls", "Every Hit Makes 2 Balls... Until a {S} Appears! ({m} Levels)",
               "{n} Machines, 1 Ball, {n} Secret {T}: How Many Can You Guess?", "I Let 1 Ball Split Into {b} and It Built This {S}", "How Fast Can You Guess All {n} {T}? 1 Ball Builds Them"],
     "break": ["What Is Behind the Wall? Guess {n} Hidden {T}!", "Smash {n} Walls and Guess the {S} Behind Them!", "{n} Walls, {n} Secret {T}: Guess Before They Break!", "Can You Guess the {S} Before the Last Block Breaks? ({m} Levels)",
@@ -597,7 +659,7 @@ def title(P, before, rng):
 
 def tags(P):
     if P["kind"] == "pure":
-        w = {"fill": ["bouncy ball simulation", "ball multiplying", "1 ball"], "swap": ["sorting algorithm", "color wheel"], "cells": ["cell division"], "shatter": ["glass breaking simulation"], "spiral": ["spiral simulation", "hypnotic"], "ripple": ["ripple simulation"]}
+        w = {"fill": ["bouncy ball simulation", "ball multiplying", "1 ball"], "swap": ["sorting algorithm", "color wheel"], "cells": ["cell division"], "shatter": ["glass breaking simulation"], "spiral": ["spiral simulation", "hypnotic"], "ripple": ["ripple simulation"], "grow": ["growing ball", "bouncing ball"], "strings": ["string art", "bouncing ball"], "escape": ["ball escape", "ring escape"]}
         return ["satisfying simulation", "oddly satisfying", "satisfying video", "2d simulation", "physics simulation", "relaxing video", "asmr simulation", "no talking"] + [t for k in dict.fromkeys(j["machine"].split(":")[0] for j in P["levels"]) for t in w[k]]
     S, T, _ = quiz.THEMES[P["theme"]]
     base = {"build": ["guess the picture", "1 ball", "ball splitting", "ball simulation", "satisfying build"], "break": ["guess the picture", "block breaker", "brick breaker simulation", "hidden picture"],
@@ -699,7 +761,7 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
         f.write(name + "\n")
     PM.write_json(os.path.join(work, "report.json"), dict(title=name, levels=len(clips) - 2, minutes=round(t / 60, 2), lufs=lufs, true_peak_db=peak, meta=meta, clips=clips))
     if memory:
-        PM.write_json(memory, used + [key_of(j) for j in L] + [f"show|{P['kind']}|{P['theme']}", f"title|{name}"] + ([f"hero|{L[P['hero']]['machine'].split(':')[0]}"] if "hero" in P else []))      # oldest first, never delete
+        PM.write_json(memory, used + [key_of(j) for j in L] + [f"show|{P['kind']}|{P['theme']}", f"title|{name}"] + (["style|" + "|".join(P["style"].values())] if P.get("style") else []) + ([f"hero|{L[P['hero']]['machine'].split(':')[0]}"] if "hero" in P else []))      # oldest first, never delete
     if os.environ.get("GITHUB_ACTIONS"):
         for f in os.listdir(work):
             if f.endswith(("_silent.mp4", "_tall.mp4")):

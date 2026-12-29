@@ -25,8 +25,26 @@ LOOKS = {"beige": ((1, .925, .83), (1, .86, .70), 1.0, ((.30, .30, .32), (.62, .
          "mint": ((.42, .80, .74), (.26, .62, .56), .82, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.93, 1.0, .97)),
          "lilac": ((.66, .58, .92), (.50, .42, .78), .84, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.96, .94, 1.0)),
          "night": ((.55, .55, .58), (.38, .38, .42), .055, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.70, .70, .72)),
-         "graphite": ((.62, .68, .80), (.40, .43, .52), .17, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.62, .63, .66))}
+         "graphite": ((.62, .68, .80), (.40, .43, .52), .17, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.62, .63, .66)),
+         "coral": ((1.0, .46, .36), (.90, .32, .26), .90, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .93, .90)),
+         "sky": ((.46, .74, 1.0), (.62, .82, 1.0), .92, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.94, .97, 1.0)),
+         "olive": ((.62, .64, .36), (.46, .48, .24), .72, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.95, .95, .86)),
+         "wine": ((.62, .16, .24), (.40, .08, .15), .55, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.96, .88, .88)),
+         "navy": ((.16, .24, .52), (.08, .13, .34), .52, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.86, .90, 1.0)),
+         "cocoa": ((.58, .40, .28), (.40, .26, .17), .66, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .94, .88)),
+         "plum": ((.46, .24, .56), (.30, .14, .40), .60, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.95, .90, 1.0)),
+         "lemon": ((1.0, .84, .36), (.95, .70, .24), .94, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .98, .90)),
+         "forest": ((.20, .44, .32), (.10, .28, .20), .56, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.90, .98, .92)),
+         "ice": ((.90, .96, 1.0), (.76, .86, .94), 1.0, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.96, .98, 1.0))}
+# veined stones: veins, middle, stone
+VEINS = {"black": ((.75, .72, .66), (.10, .10, .10), (.02, .02, .022)), "jade": ((.70, .82, .72), (.10, .30, .20), (.03, .15, .095)), "rosso": ((.86, .70, .62), (.40, .10, .08), (.20, .035, .03)),
+         "azure": ((.80, .84, .90), (.10, .20, .42), (.03, .075, .22)), "honey": ((.96, .86, .62), (.78, .46, .16), (.55, .27, .075))}
 LOOK = ["beige"]
+# where the lamp stands, how strong, how big, its colour, strength of the room light
+LIGHTS = {"soft": ((-3.6, -3.4, 5.6), 640, 1.7, (1, .955, .89), .50), "side": ((-6.0, -1.8, 4.0), 900, 1.0, (1, .95, .88), .34), "warm": ((4.4, -3.0, 4.8), 760, 1.3, (1, .80, .56), .40),
+          "cool": ((-3.0, -4.4, 5.4), 700, 1.5, (.78, .89, 1.0), .44), "spot": ((-1.6, -2.4, 6.4), 980, .7, (1, .96, .90), .22)}
+LIGHT = ["soft"]
+SCENE = []
 
 
 def studio_light():
@@ -59,7 +77,7 @@ def studio_light():
     e = nt.nodes.new("ShaderNodeTexEnvironment")
     e.image = img
     nt.links.new(e.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = .50
+    bg.inputs[1].default_value = LIGHTS[LIGHT[0]][4]
 
 
 def backdrop(cam):
@@ -81,7 +99,7 @@ def backdrop(cam):
     t.image, t.extension = img, "EXTEND"
     nt.links.new(t.outputs[0], e.inputs[0])
     nt.links.new(e.outputs[0], o.inputs[0])
-    d = 9.0
+    d = 9.0 if not any(q["mat"] == "floor" for q in SCENE) else 60.0      # an endless floor needs no wall near it
     M = cam.matrix_world
     a = cam.data.angle_x * .5
     X, r = math.tan(a) * (d + cam["dist"]) * 1.06, bpy.context.scene.render
@@ -105,7 +123,20 @@ def stone(name):
     m = C.mat(name, rough=.32, coat=.0)
     b = C.bsdf(m)
     v = _coords(m, 1.0)
-    if name in ("marble", "black"):
+    if name == "wood":                                       # long dark grain on warm oak
+        g = C.node(m, "ShaderNodeMapping")
+        g.inputs["Scale"].default_value = (1.1, 9.0, 9.0)
+        n = C.node(m, "ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.6, 8
+        n.inputs["Distortion"].default_value = .6
+        C.link(m, v, g.inputs["Vector"])
+        C.link(m, g.outputs[0], n.inputs["Vector"])
+        r = C.ramp(m, [(.30, (.13, .052, .018)), (.46, (.33, .155, .06)), (.60, (.44, .23, .10)), (1, (.52, .29, .13))])
+        C.link(m, n.outputs[0], r.inputs[0])
+        C.link(m, r.outputs[0], b.inputs["Base Color"])
+        b.inputs["Roughness"].default_value = .38
+        b.inputs["Coat Weight"].default_value = .25
+    elif name == "marble" or name in VEINS:
         n = C.node(m, "ShaderNodeTexNoise")
         n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 1.7, 9
         n.inputs["Distortion"].default_value = 1.1
@@ -115,7 +146,7 @@ def stone(name):
         a = C.node(m, "ShaderNodeMath", operation="ABSOLUTE")
         C.link(m, n.outputs[0], s.inputs[0])
         C.link(m, s.outputs[0], a.inputs[0])
-        dark, mid, base = LOOKS[LOOK[0]][3] if name == "marble" else ((.75, .72, .66), (.10, .10, .10), (.02, .02, .022))
+        dark, mid, base = LOOKS[LOOK[0]][3] if name == "marble" else VEINS[name]
         r = C.ramp(m, [(0, dark), (.012, mid), (.05, base), (1, base)])
         C.link(m, a.outputs[0], r.inputs[0])
         C.link(m, r.outputs[0], b.inputs["Base Color"])
@@ -152,12 +183,23 @@ def material(name, engine):
     cache = CACHE
     if name in cache:
         return cache[name]
-    if name in ("marble", "granite", "black"):
+    if name in ("marble", "granite", "wood") or name in VEINS:
         m = stone(name)
+    elif name == "floor":                                    # a big smooth floor in the colour of the wall
+        hi, lo, power = LOOKS[LOOK[0]][:3]
+        m = C.mat(name, tuple(.62 * power ** .7 * (a + b) / 2 for a, b in zip(hi, lo)), 0, .32, .25)
     elif name == "chrome":
         m = C.mat(name, (.62, .61, .60), 1, .07)
     elif name == "steel":
         m = C.mat(name, (.30, .29, .28), 1, .22)
+    elif name == "copper":
+        m = C.mat(name, (.86, .30, .15), 1, .14)
+    elif name == "rosegold":
+        m = C.mat(name, (.90, .48, .40), 1, .12)
+    elif name == "ink":                                      # black lacquered metal
+        m = C.mat(name, (.018, .018, .022), .4, .12, .6)
+    elif name == "white":                                    # porcelain
+        m = C.mat(name, (.80, .79, .77), 0, .12, .6)
     elif name == "gold":
         m = C.mat(name, (.95, .56, .10), 1, .10)
     elif name == "glass":
@@ -292,15 +334,15 @@ def liquid(P, d, m):
                     return
                 except (TypeError, ValueError):
                     pass
-    put("GeometryNodeMeshToPoints", "Radius", d * 1.05)
+    put("GeometryNodeMeshToPoints", "Radius", d * 1.25)
     for n in ("GeometryNodePointsToVolume", "GeometryNodeVolumeToMesh"):
         C.sa(N[n], "resolution_mode", "VOXEL_SIZE")
         put(n, "Resolution Mode", "Size")
         put(n, "Voxel Size", d * .5)
-    put("GeometryNodePointsToVolume", "Radius", d * 1.05)
+    put("GeometryNodePointsToVolume", "Radius", d * 1.25)
     put("GeometryNodeVolumeToMesh", "Threshold", .1)
     N["GeometryNodeBlurAttribute"].data_type = "FLOAT_VECTOR"
-    put("GeometryNodeBlurAttribute", "Iterations", 7)
+    put("GeometryNodeBlurAttribute", "Iterations", 14)
     put("GeometryNodeSetMaterial", "Material", m)
     chain = ["NodeGroupInput", "GeometryNodeMeshToPoints", "GeometryNodePointsToVolume", "GeometryNodeVolumeToMesh", "GeometryNodeSetPosition", "GeometryNodeSetShadeSmooth",
              "GeometryNodeSetMaterial", "NodeGroupOutput"]
@@ -317,7 +359,8 @@ class Lab:
     def __init__(self, job):
         with open(job["scene"], encoding="utf-8") as f:
             S = json.load(f)
-        LOOK[0] = S.get("look") or "beige"
+        LOOK[0], LIGHT[0] = S.get("look") or "beige", S.get("light") or "soft"
+        SCENE[:] = S["prims"]
         D = np.load(job["sim"], allow_pickle=False)
         eng = job["engine"]
         sc = bpy.context.scene
@@ -336,7 +379,8 @@ class Lab:
         sc.camera = cam
         el, d = math.radians(c.get("tilt", 13)), c.get("dist", 11.0)
         at = Vector(c.get("at", (0, 0, .95)))
-        cam.location = at + Vector((0, -d * math.cos(el), d * math.sin(el)))
+        az = math.radians(c.get("az", 0))                    # around the stage, + = from the right
+        cam.location = at + Vector((d * math.sin(az) * math.cos(el), -d * math.cos(az) * math.cos(el), d * math.sin(el)))
         cam.rotation_euler = (at - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam["dist"] = d
         cam.data.sensor_fit = "VERTICAL"
@@ -349,9 +393,9 @@ class Lab:
         bpy.context.view_layer.update()
         backdrop(cam)
         key = bpy.data.lights.new("key", "AREA")
-        key.energy, key.size, key.color = 640, 1.7, (1, .955, .89)
+        self.lamp, key.energy, key.size, key.color, _ = LIGHTS[LIGHT[0]]
         k = C.link_obj(bpy.data.objects.new("key", key))
-        k.location = (-3.6, -3.4, 5.6)
+        k.location = self.lamp
         k.rotation_euler = (Vector((0, 0, .6)) - k.location).to_track_quat("-Z", "Y").to_euler()
         self.prims, self.reach = [], {}
         for i, q in enumerate(S["prims"]):
@@ -366,6 +410,13 @@ class Lab:
             f = D[f"face{i}"]
             ob = C.mesh_obj(f"body{i}", D[f"skin{i}"][0], [tuple(int(x) for x in t if x >= 0) for t in f], material(b["mat"], eng))
             self.bodies.append((i, ob))
+        self.many = []                                       # hundreds of small boxes: one mesh a colour, drawn many times
+        if "manyp" in D:
+            me = [C.mesh_obj(f"many{i}", D["facemv"], [tuple(int(x) for x in t if x >= 0) for t in D["facemf"]], material(m, eng)) for i, m in enumerate(S["many"]["mats"][:D["manyp"].shape[1]])]
+            for i in range(D["manyp"].shape[1]):
+                ob = me[i] if i < len(me) else C.link_obj(bpy.data.objects.new("m", me[i % len(me)].data))
+                ob.rotation_mode = "QUATERNION"
+                self.many.append(ob)
         self.balls = None
         if "balls" in D and len(D["balls"]):
             pts = bpy.data.meshes.new("pts")
@@ -412,7 +463,8 @@ class Lab:
         k = 1 / math.tan(cam.data.angle_x / 2)
         D, out = self.D, []
         sets = [D[f"skin{i}"] for i, _ in self.bodies] + ([D["balls"]] if self.balls else []) + ([D["fluid"]] if self.fluid else []) + \
-               ([D["hair"][:, :, ::2].reshape(self.frames, -1, 3)] if self.hair else [])
+               ([D["hair"][:, :, ::2].reshape(self.frames, -1, 3)] if self.hair else []) + ([D["manyp"]] if self.many else [])
+        sx, sy = -self.lamp[0] / self.lamp[2] * 1.17, -self.lamp[1] / self.lamp[2] * 1.07      # where the shadows go
         move = self.move
         for f in range(self.frames):
             P = [s[f] for s in sets]
@@ -423,7 +475,7 @@ class Lab:
             P = np.vstack(P).astype(float)
             shape = np.tile(np.arange(len(P)) >= loose, 3)
             t = np.clip(P[:, 2:3], 0, None)
-            P = np.vstack([P, np.hstack([P[:, :2] + t * (.75, .65), 0 * t]), np.hstack([P[:, :2] - t * (0, .3), 0 * t])])
+            P = np.vstack([P, np.hstack([P[:, :2] + t * (sx, sy), 0 * t]), np.hstack([P[:, :2] - t * (0, .3), 0 * t])])
             C4 = P @ M[:3, :3].T + M[:3, 3]
             u = .5 + .5 * k * C4[:, 0] / -C4[:, 2]
             v = .5 + .5 * k * C4[:, 1] / -C4[:, 2] * W / H
@@ -440,7 +492,7 @@ class Lab:
 
     def update(self, f):
         D = self.D
-        for ob in [o for _, o in self.bodies] + [self.balls, self.hair, self.fluid] + [o for i, o in self.prims if i in self.move]:
+        for ob in [o for _, o in self.bodies] + self.many + [self.balls, self.hair, self.fluid] + [o for i, o in self.prims if i in self.move]:
             if ob:                                           # frame -1 = the empty stage
                 ob.hide_render = f < 0
                 for c in ob.children:
@@ -460,6 +512,8 @@ class Lab:
         for i, ob in self.bodies:
             ob.data.vertices.foreach_set("co", D[f"skin{i}"][f].ravel())
             ob.data.update()
+        for ob, p, q in zip(self.many, D["manyp"][f].tolist(), D["manyq"][f].tolist()) if self.many else ():
+            ob.location, ob.rotation_quaternion = p, q
         if self.balls:
             self.balls.data.vertices.foreach_set("co", D["balls"][f].ravel())
             self.balls.data.update()

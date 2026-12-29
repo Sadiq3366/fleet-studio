@@ -1,0 +1,281 @@
+"""The director of a 3D video: which experiments, in which order, how good they are, camera for every scene, slow-motion repeats.
+
+Rules: no machine twice in a video, never two of one group in a row, one kind of setting in at most two scenes, and machines,
+colours, studios and lights the last videos had come last. An experiment (machine~variant) is used once, ever."""
+import json
+import os
+import random
+import shutil
+
+import numpy as np
+
+import lab_goal as LG
+import lab_mix as LX
+
+# scenes that are wide or start at the edge: not for the three narrow pictures of the thumbnail
+WIDE = {"cannon", "pane", "jump", "domino", "duel", "storm", "hammer", "wreck", "yank", "dam", "spiral", "tank", "stairs"}
+# kinds of a reference video -> kinds of settings here
+LIKE = {"soft": ("soft",), "material": ("soft",), "glass": ("height", "weight", "soft"), "weight": ("weight",), "liquid": ("liquid",), "hair": ("hair",), "magnet": ("magnet",), "balls": ("balls", "size"),
+        "cubes": ("cubes", "speed", "angle", "chain"), "speed": ("speed", "angle"), "size": ("size",), "gravity": ("height",), "shape": ("soft",)}
+
+
+def features(stem, frames):
+    """what a viewer sees of a round, 60 moments: middle height, height spread, width, share in view, speed"""
+    with np.load(stem + ".npz", allow_pickle=False) as D:
+        q = [D[a].reshape(len(D["pos"]), -1, 3)[:, ::(7 if a not in ("manyp", "balls") else 1)].astype(np.float32) / 8000 for a in D.files
+             if a in ("balls", "hair", "fluid", "manyp") or a.startswith("skin")]
+    x = np.concatenate(q, 1)
+    away = x[..., 2] < -3.5
+    x = np.where(away[..., None], np.nan, x)
+    seen = (x[..., 2] > -.35) & (np.abs(x[..., 0]) < 1.9) & (x[..., 2] < 2.4)
+    share = seen.sum(1) / np.maximum(1, (~away).sum(1))
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        z = np.where(seen, x[..., 2], np.nan)
+        X = np.where(seen, x[..., 0], np.nan)
+        go = np.nan_to_num(np.nanmean(np.where(seen[1:] & seen[:-1], np.linalg.norm(np.diff(x, axis=0), axis=2), np.nan), 1)) * 30
+        P = np.stack([np.nan_to_num(np.nanmean(z, 1)), np.nan_to_num(np.nanstd(z, 1)) * 1.5, np.nan_to_num(np.nanmean(X, 1)), np.nan_to_num(np.nanstd(X, 1)) * 1.3, share, np.r_[go, go[-1:]]], 1)
+    return P, bool(np.isfinite(np.where(seen[..., None], x, 0)).all())
+
+
+def judge(R, stems):
+    """-> (reason or "", rounds to keep, score, facts). Good = something happens within a second, it stays in the picture, and every
+    round ends in another way. Rounds that only repeat the one before are taken out"""
+    P, late = [], []
+    for r, s in zip(R, stems):
+        p, ok = features(s, r["frames"])
+        if not ok or r["frames"] < 30:
+            return "broken numbers", [], 0, {}
+        P.append(p)
+        move = np.nonzero(p[:, 5] > .12)[0]
+        late.append(move[0] / 30 if len(move) else 9.0)
+        if (p[:, 4] > .15).mean() < .5:
+            return "out of the picture", [], 0, {}
+    if min(late) > 1.1:
+        return f"nothing happens for {min(late):.1f} s", [], 0, {}
+
+    def end(p):                                              # the way there and the last picture
+        n = len(p)
+        return np.concatenate([p[int(n * q)][:5] for q in (.35, .6, .98)])
+    E = [end(p) for p in P]
+    keep = [0]
+    for j in range(1, len(E)):
+        if np.abs(E[j] - E[keep[-1]]).sum() > .22:
+            keep.append(j)
+    if len(keep) < 2:
+        return "the rounds look alike", [], 0, {}
+    d = [float(np.abs(E[a] - E[b]).sum()) for a, b in zip(keep, keep[1:])]
+    busy = float(np.mean([np.percentile(p[:, 5], 80) for p in P]))
+    early = float(np.mean([p[:45, 5].max() for p in P]))
+    score = min(3, np.mean(d)) + min(2, busy) + min(1.5, early / 2) + .25 * len(keep)
+    return "", keep, float(score), dict(diff=round(float(np.mean(d)), 2), busy=round(busy, 2), early=round(early, 2))
+
+
+def frame(stems):
+    """moves the camera of all rounds of a scene as close as the action allows: what moves and the machine fill the picture, the
+    camera never goes further back than the machine asks for -> how much closer"""
+    U, R, fall = [], [], []                                  # fall = how high the moving things are, one number a round
+    for s in stems:
+        with open(s + ".json", encoding="utf-8") as f:
+            S = json.load(f)
+        c = S["cam"]
+        e, a = np.radians(c.get("tilt", 13)), np.radians(c.get("az", 0))
+        right = np.array([np.cos(a), np.sin(a), 0])
+        up = np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
+        tops = [-9.0]
+        with np.load(s + ".npz", allow_pickle=False) as D:
+            for k in D.files:
+                if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin"):
+                    x = D[k].reshape(len(D["pos"]), -1, 3)[::4]
+                    x = x[:, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000
+                    x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.9)]
+                    if len(x):
+                        U.append(np.percentile(x @ right, [6, 94]))
+                        v = np.percentile(x @ up, [2, 84])
+                        R.append((v[0], v[0]))
+                        tops.append(v[1])
+            fall.append(max(tops))
+            pos, rot = D["pos"][::6], D["rot"][::6]
+        for i, q in enumerate(S["prims"]):
+            z = q["size"]
+            if q["kind"] == "box":
+                h = z[:3]
+            elif q["kind"] == "sphere":
+                h = [z[0]] * 3
+            elif q["kind"] == "ring":
+                h = [z[0] + z[1], z[0] + z[1], z[1]]
+            elif q["kind"] == "cyl":
+                h = [z[0], z[0], z[1]]
+            else:                                            # cone, funnel and others: two radii, half height
+                h = [max(z[:2]), max(z[:2]), z[2] if len(z) > 2 else max(z)]
+            if pos[0, i, 2] < -.05 or max(h) > 1.3:          # the stand, or a rod that leaves the picture
+                continue
+            C = np.array([(x, y, w) for x in (-1, 1) for y in (-1, 1) for w in (-1, 1)]) * h
+            p = np.einsum("fab,vb->fva", rot[:, i], C) + pos[:, None, i]
+            u, v = p @ right, p @ up
+            U.append((u.min(1).mean() if len(u) < 3 else np.percentile(u.min(1), 10), np.percentile(u.max(1), 90)))
+            R.append((np.percentile(v.min(1), 10), np.percentile(v.max(1), 90)))
+    if not U:
+        return 1.0
+    at, H = np.array(c["at"], float), c["height"]
+    U, R = np.array(U) - at @ right, np.array(R) - at @ up
+    wide, lo, hi = 2 * np.abs(U).max(), max(R[:, 0].min(), -H * .42), min(max(R[:, 1].max(), np.median(fall) - at @ up), H * .5)     # a long fall may start above the picture
+    h = float(np.clip(max((hi - lo) * 1.24, wide / 16 * 9 * 1.12), .74 * H, H))
+    if h < .97 * H:
+        mid = lo - .13 * h + h / 2                           # a little of the stand below, the rest above
+        at[2] += float(np.clip(mid, -H / 2 + h / 2, H / 2 - h / 2)) / np.cos(e)
+        for s in stems:
+            with open(s + ".json", encoding="utf-8") as f:
+                S = json.load(f)
+            S["cam"].update(height=h, at=[float(q) for q in at])
+            with open(s + ".json", "w", encoding="utf-8") as f:
+                json.dump(S, f)
+    return h / H
+
+
+def choose(kind, before, mem, used, rng):
+    """the next experiment -> key without its dress. before = machines already in this video, in order"""
+    A = LG.ALL
+    past = [[LG.parse(k)[0] for k in v.get("keys", []) if LG.is_goal(k)] for v in mem["videos"][-10:]]
+    count = lambda n: sum((i + 1) / len(past) for i, v in enumerate(past) if n in v)                               # noqa: E731  newer = worse
+    C = [n for n in A if n not in before]
+    if not C:
+        raise RuntimeError("no machine left for this video")
+    kinds = [A[n]["kind"] for n in before]
+    same = [n for n in C if A[n]["kind"] in LIKE.get(kind, ())] if kind else []
+    C = same or C
+    C = [n for n in C if kinds.count(A[n]["kind"]) < 2] or C
+    C = [n for n in C if not before or A[n]["group"] != A[before[-1]]["group"]] or C
+    low = min(count(n) for n in C)
+    n = rng.choice([x for x in C if count(x) <= low + .15])
+    for i in range(1000):
+        key = f"goal:{n}~{rng.randrange(0, 60 + 40 * i)}"
+        if key not in used:
+            return key
+    raise RuntimeError(f"{n} has no new variant")
+
+
+DARK = ("night", "graphite", "navy", "wine", "plum", "forest")
+
+
+def theme(mem, rng):
+    """the style of a whole video: three studios that belong together, two lights, two stands, one stone, one metal, four colours, side of
+    the camera. What the last videos had is not taken; the same style never comes twice"""
+    old = [v["theme"] for v in mem["videos"] if v.get("theme")]
+    key = lambda t: (tuple(sorted(t["looks"])), t["stone"], t["metal"])                                            # noqa: E731
+    done, near = {key(t) for t in old}, old[-6:]
+    lately = lambda x: sum((i + 1) * (x in (t["looks"] + [t["stone"], t["metal"]])) for i, t in enumerate(near))   # noqa: E731  newer = worse
+    best = None
+    for _ in range(400):
+        looks = rng.sample(LX.LOOKS, 3)
+        dark = sum(x in DARK for x in looks)
+        if dark == 2:                                        # bright studios, or a dark video
+            continue
+        ok = [c for c in LG.COLOURS if sum(c in LX.CLASH.get(x, []) for x in looks) <= 1]
+        if len(ok) < 4:
+            continue
+        t = dict(looks=looks, stone=rng.choice(LG.STONES), metal=rng.choice(LG.METALS), lights=rng.sample(["soft", "side", "cool"] if dark else LG.LIGHTS, 2), stands=rng.sample(LG.STANDS, 2), thumb="two" if old and old[-1].get("thumb") != "two" and rng.random() < .5 else "three", colours=rng.sample(ok, 4))
+        if key(t) in done:
+            continue
+        bad = sum(lately(x) for x in looks) + 2 * lately(t["stone"]) + lately(t["metal"]) + sum(set(t["lights"]) == set(q["lights"]) for q in near[-3:]) + sum(set(t["stands"]) == set(q["stands"]) for q in near[-3:]) + sum(len(set(t["colours"]) & set(q["colours"])) for q in near[-1:])
+        if best is None or bad < best[0]:
+            best = (bad, t)
+    return best[1]
+
+
+def dress(key, slot, walls, mem, rng, T):
+    """colour, studio, light, stand of one scene out of the style T of the video: not those of the scene before"""
+    new = lambda pool, name, n=1: [x for x in pool if x not in [q[name] for q in walls[-n:]]] or list(pool)          # noqa: E731
+    look, hue = rng.choice(new(T["looks"], "look")), slot.get("hue")
+    ok = [c for c in T["colours"] if c not in LX.CLASH.get(look, [])] or T["colours"]
+    if key.startswith("goal:twist"):                         # a known video of another channel twists red jelly on wood
+        ok = [c for c in ok if c != "red"] or [c for c in LG.COLOURS if c != "red"]
+    if hue is not None:                                      # never the colour the reference video had there
+        ok = [c for c in ok if min(abs(LX.HUE[c] - hue), 360 - abs(LX.HUE[c] - hue)) > 40] or ok
+    q = dict(look=look, colour=rng.choice(new(ok, "colour")), light=rng.choice(new(T["lights"], "light")), stand=rng.choice(new(T["stands"], "stand")), slow=round(rng.uniform(1.15, 1.45), 2))
+    walls.append(q)
+    r = slot.get("rounds") or 0
+    return f"{key}@{q['colour']},{q['look']},l-{q['light']},s-{q['stand']},t-{T['stone']},m-{T['metal']}" + (f",r{r}" if r else "") + f",x{q['slow']:.2f}"
+
+
+CALM = {"jump", "tank", "hourglass", "tube", "galton", "spiral", "twist", "pool", "centrifuge"}      # good between, never first or last
+
+
+def order(S, rng):
+    """the strongest scene opens, the second strongest closes; between them no two of one group side by side"""
+    calm = lambda s: LG.parse(s["key"])[0] in CALM                                                               # noqa: E731
+    T = sorted(S, key=lambda s: (calm(s), -s["score"]))
+    first = next((s for s in T if len(s["labels"]) >= 3 and LG.parse(s["key"])[0] not in WIDE), T[0])
+    T.remove(first)
+    last = T.pop(0) if T else None
+    group = lambda s: LG.ALL[LG.parse(s["key"])[0]]["group"]                                                       # noqa: E731
+    best = None
+    for _ in range(200):
+        rng.shuffle(T)
+        L = [first] + T + ([last] if last else [])
+        bad = sum(group(a) == group(b) for a, b in zip(L, L[1:])) + sum(LG.parse(a["key"])[2]["look"] == LG.parse(b["key"])[2]["look"] for a, b in zip(L, L[1:]))
+        if best is None or bad < best[0]:
+            best = (bad, list(L))
+        if not bad:
+            break
+    return best[1]
+
+
+def _turns(A, B, u):
+    """between two sets of rotation matrices"""
+    U, _, V = np.linalg.svd(A * (1 - u) + B * u)
+    return (U @ V).astype(np.float32)
+
+
+def replay(stem, out, r, rng, slow=2.4, seconds=2.6):
+    """the best second of a round once more: slow motion, from another side and closer -> facts of the new round"""
+    P, _ = features(stem, r["frames"])
+    n, w = r["frames"], max(12, int(seconds * 30 / slow))
+    if n < w + 8:
+        return None
+    go = np.convolve(P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1), np.ones(w), "valid")
+    a = int(go[2:max(3, n - w - 1)].argmax()) + 2
+    t = np.arange(0, w - 1, 1 / slow) + a
+    i, u = t.astype(int), t - t.astype(int)
+    D = np.load(stem + ".npz", allow_pickle=False)
+    d = {}
+    for k in D.files:
+        q = D[k]
+        if k.startswith("face"):
+            d[k] = q
+        elif k == "rot":
+            d[k] = np.stack([_turns(q[x], q[x + 1], v) if v > 0 else q[x] for x, v in zip(i, u)])
+        else:
+            m = u.reshape(-1, *[1] * (q.ndim - 1)).astype(np.float32)
+            x, y = q[i].astype(np.float32), q[i + 1].astype(np.float32)
+            if k == "manyq":
+                y = y * np.where((x * y).sum(-1, keepdims=True) < 0, -1, 1)
+            z = x * (1 - m) + y * m
+            if k.startswith("skin") or k == "balls":         # shards wait far below until the glass breaks: no slide from there
+                far = (np.abs(x - y).max(-1, keepdims=True) > (8000 if q.dtype == np.int16 else 1.0))
+                z = np.where(far, x, z)
+            d[k] = np.round(z).astype(np.int16) if q.dtype == np.int16 else z / np.linalg.norm(z, axis=-1, keepdims=True) if k == "manyq" else z.astype(q.dtype)
+    np.savez_compressed(out + ".npz", **d)
+    with open(stem + ".json", encoding="utf-8") as f:
+        S = json.load(f)
+    c, m = S["cam"], P[a:a + w]
+    h = c["height"] * rng.choice([.62, .70, .78])
+    z = float(np.clip(np.median(m[:, 0]), h * .30, c["at"][2] + .25))
+    S["cam"] = dict(c, height=h, at=(float(np.clip(np.median(m[:, 2]), -.7, .7)), 0, z), az=c.get("az", 0) + rng.choice([-32, -24, 24, 32]), tilt=rng.choice([7, 10, 20, 26]))
+    with open(out + ".json", "w", encoding="utf-8") as f:
+        json.dump(S, f)
+    E = np.array(r["events"], float).reshape(-1, 7)
+    E = E[(E[:, 0] >= a / 30) & (E[:, 0] < (a + w - 1) / 30)]
+    E[:, 0] = (E[:, 0] - a / 30) * slow
+    E[:, 5 - 1] *= .7                                        # softer than the first time
+    rub = np.interp(t, np.arange(len(r["rub"])), r["rub"]) if len(r["rub"]) else np.zeros(0)
+    return dict(r, frames=len(t), same=list(range(len(t))), events=E.round(4).tolist(), rub=[round(float(x), 4) for x in rub], replay=True)
+
+
+def thin(work, i, keep):
+    """rounds that are not shown are removed, the others move up"""
+    for new, old in enumerate(keep):
+        if new != old:
+            for e in (".npz", ".json"):
+                shutil.move(os.path.join(work, f"s{i:02d}r{old}{e}"), os.path.join(work, f"s{i:02d}r{new}{e}"))

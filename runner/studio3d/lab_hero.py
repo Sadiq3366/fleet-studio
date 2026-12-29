@@ -186,10 +186,10 @@ def still_from(X, n, lim=.015):
     return min(n, max(40, int(go[-1]) + 15))
 
 
-def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0):
+def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft"):
     """save one played round for Blender -> the facts for sound and picture. The end of a round with an empty stage is cut"""
     n = F["frames"]
-    X = [F[a].reshape(n, -1, 3) for a in ("balls", "hair", "fluid") if a in F and len(F[a])] + [s.reshape(n, -1, 3) for s in F["skins"]]
+    X = [np.asarray(F[a]).reshape(n, -1, 3) for a in ("balls", "hair", "fluid", "manyp") if a in F and len(F[a])] + [s.reshape(n, -1, 3) for s in F["skins"]]
     seen = np.array([np.mean(np.concatenate([(x[f, ::5, 2] > -.35) & (np.abs(x[f, ::5, 0]) < 1.9) for x in X])) for f in range(n)])
     busy = np.nonzero(seen > .04 * max(.05, seen.max()))[0]
     n = min(n, max(30, int(busy[-1]) + 10 if len(busy) else n))
@@ -201,11 +201,14 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0):
     for i, s in enumerate(F["skins"]):
         d[f"skin{i}"] = s[:n]
         d[f"face{i}"] = np.array([tuple(t) + (-1,) * (4 - len(t)) for t in faces[i]], np.int32)
-    np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(np.nan_to_num(b), -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid") or a.startswith("skin") else b
+    if w.many:
+        d["manyp"], d["manyq"], d["facemv"] = np.asarray(F["manyp"])[:n], np.asarray(F["manyq"])[:n], w.many["v"].astype(np.float32)
+        d["facemf"] = np.array([tuple(t) + (-1,) * (4 - len(t)) for t in w.many["f"]], np.int32)
+    np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(np.nan_to_num(b), -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid", "manyp") or a.startswith("skin") else b
                                           for a, b in d.items()})
     with open(stem + ".json", "w", encoding="utf-8") as f:
         json.dump(dict(prims=[{a: q[a] for a in ("kind", "size", "mat", "look")} for q in w.prims], bodies=[dict(mat=b["mat"]) for b in w.skins],
-                       balls=pic.get("balls"), hair=pic.get("hair"), fluid=pic.get("fluid"), cam=cam, look=look), f)
+                       balls=pic.get("balls"), hair=pic.get("hair"), fluid=pic.get("fluid"), cam=cam, look=look, light=light, many=dict(mats=w.many["mats"]) if w.many else None), f)
     soft, rub, E = [b["soft"] for b in w.bodies], list(F["rub"]), np.array(F["events"], float).reshape(-1, 7)
     if "fluid" in d:                                         # wet: low soft pats and a rustle as strong as the flow
         soft, rub = [60], np.cumsum(F["flow"]) * .12
@@ -218,7 +221,7 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0):
         g = same[-1]
         same.append(g if all(np.abs(a[f] - a[g]).max() < 4e-4 for a in S_) else f)
     return dict(frames=n, same=same, events=E, rub=rub[:n], mats=[q["mat"] for q in w.prims], soft=soft, balls=bool(w.balls),
-                small=len(w.bodies) > 4, deep=0.0, calm=0.0)
+                small=len(w.bodies) > 4 or bool(w.many), deep=0.0, calm=0.0)
 
 
 if __name__ == "__main__":

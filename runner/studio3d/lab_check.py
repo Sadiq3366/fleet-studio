@@ -31,7 +31,25 @@ def check(W):
 
 def gate(W):
     """stops the upload of a broken video"""
-    _, r = check(W)
+    P, r = check(W)
+    bad = []
+    v = next(s for s in r["info"]["streams"] if s.get("width"))
+    want = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "4k": (3840, 2160)}[P["res"]]
+    if (v["width"], v["height"]) != want or v["avg_frame_rate"] != f"{P['fps']}/1":
+        bad.append(f"wrong size or speed {v['width']}x{v['height']} {v['avg_frame_rate']}")
+    still = [float(x.split()[1]) for x in r["frozen"] if "duration" in x]
+    if still and max(still) > 6:
+        bad.append(f"the picture stands still for {max(still):.0f} s")
+    if r["silent"] and len(r["silent"]) > 3:
+        bad.append(f"no sound at {len(r['silent'])} places")
+    loud = float(r["loud"][0].split()[1]) if r["loud"] else -99
+    if not -16 <= loud <= -12:
+        bad.append(f"sound {loud} LUFS instead of -14")
+    keys = [s["key"].split("@")[0] for s in P["scenes"] if not s.get("teaser")]
+    if len(set(keys)) < len(keys):
+        bad.append("a scene is in the video twice")
+    if bad:
+        raise RuntimeError("the finished video did not pass the check: " + "; ".join(bad))
     if r["code"] or r["decode_errors"] or r["black"] or r["frames"] != r["frames_wanted"]:
         raise RuntimeError(f"the finished video is broken: {r['frames']} of {r['frames_wanted']} pictures, {r['decode_errors']} errors, black {r['black'][:3]}")
     return r

@@ -10,6 +10,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,8 @@ for p in (HERE, os.path.dirname(HERE)):
 
 import cv2  # noqa: E402
 
+import lab_direct as LD  # noqa: E402
+import lab_goal as LG  # noqa: E402
 import lab_make as LM  # noqa: E402
 import lab_hero as LH  # noqa: E402
 import lab_mix as LX  # noqa: E402
@@ -50,8 +53,8 @@ def memory_of(path):
 def remember(path, P):
     """an idea is used up as soon as a video is planned with it"""
     m = memory_of(path)
-    m["used"] += [k for k in (s["key"].split("@")[0] for s in P["scenes"]) if k not in m["used"]]
-    m["videos"].append(dict(format=P["format"], look=P["look"], seed=P["seed"], keys=[s["key"] for s in P["scenes"]]))
+    m["used"] += [k for k in (s["key"].split("@")[0] for s in P["scenes"] if not s.get("teaser")) if k not in m["used"]]
+    m["videos"].append(dict(format=P["format"], look=P["look"], theme=P.get("theme"), seed=P["seed"], keys=[s["key"] for s in P["scenes"] if not s.get("teaser")]))
     with open(path, "w", encoding="utf-8") as f:
         json.dump(m, f, indent=0, ensure_ascii=False)
         f.write("\n")
@@ -96,7 +99,7 @@ def design(minutes, rng, mem, recipe):
         for q in out:
             q["slow"] = float(np.clip(q["sec"] / q["rounds"] / 3.0, 1.15, 1.55))
         return "reference", look, out
-    fmt = rng.choice([f for f in LX.FORMATS if f not in [v["format"] for v in last]])
+    fmt = "mix"                                              # experiments with a goal (lab_goal.py); the title comes from the main scene
     slow = rng.choice([1.2, 1.35, 1.5])
     n = max(3, math.ceil(minutes * 60 / (SLOTS * slow)) + 1)
     return fmt, look, [dict(kind=k, rounds=0, slow=slow, hue=None) for k in LX.kinds_of(fmt, n, rng)]
@@ -114,6 +117,8 @@ def dress(key, slot, look, before, rng, walls=None, place=0):
 
 
 def name(key):
+    if LG.is_goal(key):
+        return LG.name(key)
     if key in LH.SCENES:
         return LH.NAMES[key]
     if LX.is_mix(key):
@@ -141,7 +146,9 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         fmt, look, slots = "mix", "beige", [dict(key=k) for k in keys]
     else:
         fmt, look, slots = design(minutes, rng, mem, recipe)
-    used, taken, colours, walls, idn, good = set(mem["used"]), set(), [], {}, 0, {}
+    used, taken, colours, walls, idn, good, order, dresses = set(mem["used"]), set(), [], {}, 0, {}, [], []
+    style = LD.theme(mem, rng)
+    log(f"== style {style}")
     log(f"== format {fmt}, studio {look}, {len(slots)} places: {[q.get('kind') or q['key'] for q in slots]}")
     for attempt in range(9):
         with ProcessPoolExecutor(max(1, os.cpu_count() or 4)) as ex:     # new helpers every time: a crashed one stops only this try
@@ -152,15 +159,14 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                 if keys:
                     key = q["key"]
                 else:
-                    prev = good[p - 1]["key"].split("@")[0] if p - 1 in good else todo[-1][2].split("@")[0] if todo else None
                     try:
-                        key = LX.pick(q["kind"], used, taken, prev, rng)
+                        key = LD.choose(q["kind"] if fmt == "reference" else None, order, mem, used, rng)
                     except RuntimeError as e:
                         log(f"  {e}")
                         continue
                     used.add(key)
-                    taken |= set(key.split("/")[0].split("+")) | {key.split("/", 1)[1]}
-                    key = dress(key, q, look, colours, rng, walls, p)
+                    order.append(LG.parse(key)[0])
+                    key = LD.dress(key, q if fmt == "reference" else dict(q, rounds=rng.choice([0, 0, 0, 3])), dresses, mem, rng, style)
                 todo.append((p, idn, key))
                 idn += 1
             jobs = {(i, j): ex.submit(_play, (k, i, j, x, work)) for _, i, k in todo for j, x in enumerate(LS.levels(k)[0])}
@@ -168,18 +174,29 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                 n = len(LS.levels(k)[0])
                 try:
                     rounds = [jobs[i, j].result()[2] for j in range(n)]
-                    why, diff = LX.judge(rounds, [os.path.join(work, f"s{i:02d}r{j}") for j in range(n)]) if LX.is_mix(k) else ("", 1)
+                    stems, score = [os.path.join(work, f"s{i:02d}r{j}") for j in range(n)], 3.0
+                    if LG.is_goal(k):
+                        why, keep, diff, facts = LD.judge(rounds, stems)
+                        score = diff
+                        if not why and len(keep) < n and not keys:       # rounds that only repeat the one before go
+                            at = [LG.ALL[LG.parse(k)[0]]["levels"].index(LS.levels(k)[0][x]) for x in keep]
+                            LD.thin(work, i, keep)
+                            k, rounds, n = k + ",k" + "-".join(map(str, at)), [rounds[x] for x in keep], len(keep)
+                    else:
+                        why, diff = LX.judge(rounds, stems) if LX.is_mix(k) else ("", 1)
                 except Exception as e:                       # noqa: BLE001  one bad idea must not stop the video
                     why, diff = f"error {e!r}"[:200], 0
                 log(f"  {'ok  ' if not why else 'no  '}{k}  {diff:.2f}  {why or [round(r['frames'] / fps, 1) for r in rounds]}")
                 if why and not keys:
-                    taken -= set(k.split("/")[0].split("+"))
+                    order.remove(LG.parse(k)[0]) if len(order) > len(LG.ALL) - 3 else None
                     for f in glob.glob(os.path.join(work, f"s{i:02d}r*")):
                         os.remove(f)
                 elif why:
                     raise RuntimeError(f"{k}: {why}")
                 else:
-                    good[p] = dict(key=k, id=i, name=name(k), labels=[LS.words(LS.levels(k)[1], x) for x in LS.levels(k)[0]], rounds=rounds, seconds=sum(r["frames"] for r in rounds) / fps)
+                    if LG.is_goal(k):
+                        LD.frame([os.path.join(work, f"s{i:02d}r{j}") for j in range(n)])
+                    good[p] = dict(key=k, id=i, name=name(k), labels=[LS.words(LS.levels(k)[1], x) for x in LS.levels(k)[0]], rounds=rounds, score=score, seconds=sum(r["frames"] for r in rounds) / fps)
             if keys:
                 break
             length = sum(s["seconds"] for s in good.values())
@@ -196,6 +213,24 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
             break
         S.append(good[p])
         total += good[p]["seconds"]
+    if not keys:
+        S = LD.order(S, rng)
+    for x, s in enumerate(S):                                # the best second again in slow motion: first, last and every other scene
+        if LG.is_goal(s["key"]) and (x % 2 == 0 or x == len(S) - 1):
+            j = len(s["rounds"])
+            stem = os.path.join(work, f"s{s['id']:02d}r")
+            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng)
+            if r:
+                s["rounds"].append(r)
+                s["labels"].append(s["labels"][-1])
+                s["seconds"] += r["frames"] / fps
+    if not keys and len(S) >= 3:                             # the first two seconds: a look at the biggest moment of the finale
+        s = S[-1]
+        q = os.path.join(work, f"s{idn:02d}r0")
+        r = LD.replay(os.path.join(work, f"s{s['id']:02d}r{len(s['rounds']) - (2 if s['rounds'][-1].get('replay') else 1)}"), q, next(x for x in s["rounds"][::-1] if not x.get("replay")), rng, slow=1.6, seconds=2.2)
+        if r:
+            S.insert(0, dict(key=s["key"], id=idn, name=s["name"], labels=s["labels"][-1:], rounds=[r], score=0, seconds=r["frames"] / fps, teaser=True))
+    total = sum(s["seconds"] for s in S)
     if not S or total < .55 * minutes * 60:
         raise RuntimeError(f"only {total:.0f} s of good scenes for {minutes} minutes")
     keep = {s["id"] for s in S}
@@ -203,7 +238,8 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         if int(os.path.basename(f)[1:].split("r")[0]) not in keep:
             os.remove(f)
     # chunks of about the same work, cut inside a round when it is long
-    cost = lambda k: COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
+    wet = {"tower", "statue", "tank", "dam", "spinpaint"}
+    cost = lambda k: (3.0 if LG.parse(k)[0] in wet else 2.0 if "brush" in k else 1.3) if LG.is_goal(k) else COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
     step = 12 if res == "4k" else 40                         # a 4K picture of glass or paint can take minutes on a slow machine
     parts = [(cost(s["key"]) * len(set(r["same"][a:a + step])), si, j, a, min(r["frames"], a + step))
              for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], step)]
@@ -222,8 +258,9 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
     best = ("/liquid/thickness", "/solid/softness", "/solid/material", "/jelly/", "/hairy/hairs", "/glass/")          # what looks best in the thumbnail
     if len(chunks) > 250:                                    # GitHub starts 256 parts at most
         raise RuntimeError(f"{len(chunks)} parts are too many")
-    star = S[0] if S[0]["key"] in LH.SCENES else min(S[:8], key=lambda s: next((i for i, b in enumerate(best) if b in s["key"]), 9))
-    P = dict(format=fmt, look=look, source=(recipe or {}).get("source"), seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
+    main = [s for s in S if not s.get("teaser")]
+    star = main[0] if main[0]["key"] in LH.SCENES or LG.is_goal(S[0]["key"]) else min(main[:8], key=lambda s: next((i for i, b in enumerate(best) if b in s["key"]), 9))
+    P = dict(format=fmt, look=look, theme=style, source=(recipe or {}).get("source"), seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
     with open(os.path.join(work, "lab_plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f)
     log(f"== {len(S)} scenes, {total / 60:.1f} min, {sum(len(set(r['same'])) for s in S for r in s['rounds'])} pictures, {len(chunks)} parts + thumbnail")
@@ -234,7 +271,7 @@ def short(work, sec=55, log=print):
     """a vertical Short from the finished video: the best scene, middle of the picture, words drawn again (the old ones are outside)"""
     from make import encoder, ffmpeg
     P = load(work)
-    order = [P["star"]] + [i for i in range(len(P["scenes"])) if i != P["star"]]
+    order = [P["star"]] + [i for i, s in enumerate(P["scenes"]) if i != P["star"] and not s.get("teaser")]
     start = np.cumsum([0] + [sum(r["frames"] for r in s["rounds"]) for s in P["scenes"]])
     W, H = (2160, 3840) if P["res"] == "4k" else (1080, 1920)
     take, n = [], 0
@@ -304,7 +341,7 @@ def chunk(work, cid, samples=None, log=print):
         for j in range(len(s["rounds"])):                    # the thumbnail maker expects r0, r1 ...
             for e in (".npz", ".json"):
                 shutil.copy(os.path.join(work, f"s{s['id']:02d}r{j}{e}"), os.path.join(work, f"r{j}{e}"))
-        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48, ("4K", P["fps"] if P["fps"] > 30 else 0) if P["res"] == "4k" else None))
+        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48, ("4K", P["fps"] if P["fps"] > 30 else 0) if P["res"] == "4k" else None, (P.get("theme") or {}).get("thumb", "three")))
         return
     samples = samples or (8 if P["res"] == "4k" else 10 if engine == "CYCLES" else 16)
     out = os.path.join(work, f"seg_{cid:04d}.mp4")
@@ -335,6 +372,22 @@ def chunk(work, cid, samples=None, log=print):
         raise RuntimeError("video part failed")
 
 
+POWER = ["Insane", "Unreal", "Mind-Blowing", "Most Satisfying", "Hypnotic", "Crazy Realistic", "Extremely Satisfying", "Unbelievable", "Ultra Realistic", "Oddly Satisfying", "Super Satisfying", "Jaw-Dropping"]
+
+
+def headline(star, n, P, rng):
+    """a strong short title: one power word, what it is, the main experiment. "4K" and "60FPS" only when the video really has them"""
+    sign = " ".join((["4K"] if P["res"] == "4k" else []) + (["60FPS"] if P["fps"] >= 60 else []))
+    w, who = rng.choice(POWER), star["name"].split(": ", 1)[-1]
+    a, b = (re.sub(r"^(Softness|Thickness|Drop) ", "", star["labels"][x]) for x in (0, -1))
+    T = [f"{w} 3D Physics Simulations | {who}", f"{who} {a} vs {b} | {w} 3D Physics Simulation" if who[-1] != "?" else f"{a} vs {b}: {who} | {w} 3D Physics Simulation", f"{n} {w} 3D Physics Simulations | {a} to {b}",
+         f"{w} 3D Simulations You Can't Stop Watching | {who}", f"{who} | {w} 3D Physics Simulation Compilation", f"Wait for {b}! {who} | {w} 3D Simulation"]
+    rng.shuffle(T)
+    if sign:
+        T = [f"{t} | {sign}" for t in T]
+    return next((t for t in T if len(t) <= 90), min(T, key=len)[:98])
+
+
 def finish(work, log=print):
     from make import _concat, ffmpeg, mmss, mux
     from sims import notes
@@ -356,20 +409,16 @@ def finish(work, log=print):
     rng = random.Random(P["seed"] + 5)
     star, t, ch = P["scenes"][P["star"]], 0.0, []
     for s in P["scenes"]:
-        ch.append(f"{mmss(t)} {s['name']}")
+        if not s.get("teaser"):                              # the look at the finale belongs to the first chapter
+            ch.append(f"{mmss(t if ch else 0)} {s['name']}")
         t += s["seconds"]
-    n = len(P["scenes"])
-    adj = rng.choice(["Most Satisfying", "Insanely Satisfying", "Oddly Satisfying", "Extremely Satisfying", "Super Satisfying"])
+    n = len(ch)
     _, words, first = LX.FORMATS.get(P.get("format"), LX.FORMATS["mix"])
-    if words == LX.FORMATS["mix"][1]:
-        words += f" ({star['labels'][0]} to {star['labels'][-1].split()[-1] if star['labels'][-1].startswith(('Softness', 'Thickness')) else star['labels'][-1]})"
-    title = f"{n} {adj} {words}"
-    who = star["name"]                                       # the main scene makes every title a different one
-    title = next((t_ for t_ in (f"{title} | {who}", f"{n} {adj} {words.split(':')[0].split(' (')[0]} | {who}", f"{who} | {n} {adj} 3D Simulations", f"{who} | 3D Simulation") if len(t_) <= 98), who[:98])
+    title = headline(star, n, P, rng)
     desc = first + " What happens at the end?\n\n" + "\n".join(ch) + \
            "\n\nEvery scene is a real physics simulation and is used in one video only.\n\n#satisfying #physics #simulation #3danimation #oddlysatisfying"
     meta = dict(title=title, description=desc, tags=TAGS, seed=P["seed"], short_titles=[f"{star['name']}: {star['labels'][-1]}"[:88]], thumbnail_text=star["labels"][-1],
-                format=P.get("format"), look=P.get("look"), source=P.get("source"), keys=[s["key"] for s in P["scenes"]], seconds=round(t, 1), sound=str(lufs), res=P["res"])
+                format=P.get("format"), look=P.get("look"), source=P.get("source"), keys=[s["key"] for s in P["scenes"] if not s.get("teaser")], seconds=round(t, 1), sound=str(lufs), res=P["res"])
     with open(os.path.join(work, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)
     os.remove(silent)

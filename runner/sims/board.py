@@ -16,6 +16,42 @@ LEVELS = {"EASY": GREEN, "MEDIUM": YELLOW, "HARD": (255, 140, 40), "BOSS": RED}
 _T = {}
 
 
+# ---------------------------------------------------------------- the style of a whole video
+GROUND = {"black": ((0, 0, 0), (0, 0, 0)), "navy": ((10, 18, 48), (3, 6, 20)), "plum": ((38, 12, 48), (12, 3, 20)), "forest": ((8, 38, 28), (2, 13, 11)), "wine": ((50, 10, 24), (18, 3, 9)), "slate": ((34, 40, 50), (11, 13, 18)),
+          "teal": ((4, 44, 50), (1, 14, 19)), "cocoa": ((46, 28, 18), (16, 9, 6)), "indigo": ((26, 20, 70), (8, 6, 28)), "olive": ((36, 38, 12), (12, 13, 4)), "rust": ((56, 24, 10), (19, 7, 4))}
+TEXTURE = ("plain", "dots", "grid", "lines", "stars", "rays", "waves")
+FINISH = ("glossy", "flat", "ring", "bead", "bright")
+ACCENT = {"gold": (255, 214, 10), "mint": (90, 255, 190), "sky": (90, 200, 255), "pink": (255, 120, 190), "orange": (255, 150, 50), "lime": (190, 255, 70), "white": (255, 255, 255)}
+
+
+def ground(name, texture, w, h, K):
+    """the picture behind everything: dark, a light middle, a quiet texture"""
+    a, b = (np.array(c, np.float32) for c in GROUND[name])
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = (x - w / 2) / K, (y - h / 2) / K
+    r = np.clip(np.hypot(x / 1050, y / 700), 0, 1)[..., None]
+    im = a * (1 - r) + b * r
+    if name == "black" or texture == "plain":
+        return np.round(im).astype(np.uint8)
+    if texture == "dots":
+        t = np.hypot((x + 20) % 40 - 20, (y + 20) % 40 - 20) < 2.2
+    elif texture == "grid":
+        t = (x % 60 < 1.6) | (y % 60 < 1.6)
+    elif texture == "lines":
+        t = (x + y) % 34 < 2
+    elif texture == "rays":
+        t = np.floor(np.arctan2(y, x) * 14 / math.pi + 50) % 2 > 0
+    elif texture == "waves":
+        t = (y + 12 * np.sin(x / 60)) % 42 < 2
+    else:
+        rng, t = np.random.default_rng(5), np.zeros((h, w), np.uint8)
+        for px, py, s in zip(rng.integers(0, w, 260), rng.integers(0, h, 260), rng.uniform(.6, 2.0, 260)):
+            cv2.circle(t, (int(px), int(py)), max(1, int(s * K)), 255, -1, cv2.LINE_AA)
+        t = t > 90
+    k = {"rays": .20, "stars": 2.2}.get(texture, .75)
+    return np.clip(np.round(im + (a * k + (4 if texture != "rays" else 0)) * t[..., None]), 0, 110).astype(np.uint8)
+
+
 def words(txt, size, color=WHITE, accent=RED, width=None, center=False, stroke=0):
     """RGBA picture of bold text, *word* in the accent colour, broken into lines that fit width"""
     key = (txt, size, color, accent, width, center, stroke)
@@ -130,15 +166,51 @@ class Board:
         self.ox, self.oy = self.cx - x0, self.cy - y0
         self.trail = np.zeros_like(self.img)
         self.trails = False
+        self.back, self.backq, self.finish, self.accent, self.side = None, None, "glossy", YELLOW, "left"
+
+    def dress(self, st):
+        """style of the video: {ground, texture, finish, accent, side}; side = where the words are"""
+        if not st:
+            return self
+        K = self.K
+        self.finish, self.accent, self.side = st["finish"], ACCENT[st["accent"]], st["side"] if not self.tall else "left"
+        if self.side == "right":
+            self.cx = self.W - self.cx
+            a, _, b, _ = self.box
+            self.box = (0, self.box[1], self.W - a, self.box[3])
+            x0, y0, x1, y1 = self.box
+            self.img = self.full[y0:y1, x0:x1]
+            self.ox = self.cx - x0
+            self.trail = np.zeros_like(self.img)
+        if st["ground"] != "black":
+            self.back = ground(st["ground"], st["texture"], self.W, self.H, K)
+            x0, y0, x1, y1 = self.box
+            self.behind = np.ascontiguousarray(self.back[y0:y1, x0:x1])
+            h, w = self.img.shape[:2]
+            self.backq = cv2.resize(self.behind, (w // (4 * K), h // (4 * K)), interpolation=cv2.INTER_AREA)
+        return self
+
+    def clear(self):
+        if self.back is None:
+            self.full[:] = 0
+        else:
+            np.copyto(self.full, self.back)
 
     def P(self, x):
         return np.round((np.asarray(x, float) * self.S + (self.ox, self.oy)) * ONE).astype(np.int32)
 
+    def lens(self, z=1.0, x=0.0, y=0.0):
+        """camera: z times closer, looking at the place x, y (arena units)"""
+        if not hasattr(self, "S0"):
+            self.S0, self.o0 = self.S, (self.ox, self.oy)
+        self.S = self.S0 * z
+        self.ox, self.oy = self.o0[0] - x * self.S * (1 - 1 / z), self.o0[1] - y * self.S * (1 - 1 / z)
+
     def begin(self, trails=False):
-        self.full[:] = 0
+        self.clear()
         if trails:
             cv2.convertScaleAbs(self.trail, dst=self.trail, alpha=.80, beta=-1)
-            np.copyto(self.img, self.trail)
+            np.copyto(self.img, self.trail) if self.back is None else cv2.max(self.img, self.trail, dst=self.img)
         elif self.trails:
             self.trail[:] = 0
         self.trails = trails
@@ -158,8 +230,22 @@ class Board:
             D = (C * .5).astype(int).tolist()
             for p, q, c in zip(P, R, D):
                 cv2.circle(self.trail, p, q, c, -1, cv2.LINE_AA, SHIFT)
+        look = self.finish if shine and R[0] > 3.4 * self.K * ONE else "flat"
         for p, q, c in zip(P, R, L):
             cv2.circle(im, p, q, c, -1, cv2.LINE_AA, SHIFT)
+        if look == "ring":                                   # a coloured ring with a dark heart
+            for p, q, c in zip(P, R, (C * .22).astype(int).tolist()):
+                cv2.circle(im, p, int(q * .62), c, -1, cv2.LINE_AA, SHIFT)
+            return
+        if look == "bead":                                   # a bright dot in the middle
+            for p, q, c in zip(P, R, (C * .25 + 185).astype(int).tolist()):
+                cv2.circle(im, p, int(q * .38), c, -1, cv2.LINE_AA, SHIFT)
+            return
+        if look == "bright":                                 # light heart, coloured edge
+            for p, q, c in zip(P, R, (C * .62 + 95).clip(0, 255).astype(int).tolist()):
+                cv2.circle(im, p, int(q * .74), c, -1, cv2.LINE_AA, SHIFT)
+            return
+        shine = shine and self.finish == "glossy"
         if shine and R[0] > 5 * self.K * ONE:
             H = (C * .45 + 140).astype(int).tolist()
             for p, q, c in zip(P, R, H):
@@ -187,6 +273,8 @@ class Board:
             return
         h, w = self.img.shape[:2]
         q = cv2.resize(self.img, (w // (4 * self.K), h // (4 * self.K)), interpolation=cv2.INTER_AREA)
+        if self.backq is not None:                           # only things shine, not the ground
+            q = cv2.subtract(q, self.backq)
         g = cv2.addWeighted(cv2.GaussianBlur(q, (0, 0), 2.4), .6, cv2.GaussianBlur(q, (0, 0), 8), .6, 0)
         g = cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR)
         self.img[:] = cv2.add(self.img, cv2.multiply(g, cv2.bitwise_not(self.img), scale=k / 255))
@@ -213,7 +301,7 @@ class Board:
         K, f = self.K, self.full
         if self.tall:
             return self.panel_tall(h)
-        x, w = 58 * K, 520 * K
+        x, w = (58 if self.side == "left" else 1342) * K, 520 * K
         col = LEVELS[h["grade"]]
         chip = words(f"LEVEL {h['level']}/{h['of']}" if not h.get("plain") else f"{h['level']} / {h['of']}", 28 * K, WHITE if not h.get("plain") else GREY)
         put(f, chip, x, 52 * K)
@@ -223,15 +311,16 @@ class Board:
             rounded(f, gx, 52 * K, gx + g.shape[1] + 26 * K, 88 * K, 16 * K, bgr(col))
             put(f, g, gx + 13 * K, 55 * K)
         size = 50
-        r = words(h["rule"], size * K, width=w)
+        hot = RED if self.accent == YELLOW else self.accent
+        r = words(h["rule"], size * K, width=w, accent=hot)
         while r.shape[0] > 190 * K:
             size -= 3
-            r = words(h["rule"], size * K, width=w)
+            r = words(h["rule"], size * K, width=w, accent=hot)
         put(f, r, x, 118 * K)
         y = 330
         if h.get("number") is not None:
             put(f, words(h["label"], 26 * K, GREY), x, y * K)
-            n = fit(h["number"], 96 * K, w, color=YELLOW)
+            n = fit(h["number"], 96 * K, w, color=self.accent)
             put(f, zoom(n, 1 + .05 * h.get("pulse", 0)), x, (y + 28) * K)
         y = 490
         done = h.get("right") is not None and h.get("age", -1) >= 0
@@ -257,7 +346,7 @@ class Board:
             y1 = 898 * K
             rounded(f, x, y1, x + w, y1 + 14 * K, 7 * K, (34, 37, 46))
             q = max(14 * K, w * min(1, h["fill"]))
-            rounded(f, x, y1, x + q, y1 + 14 * K, 7 * K, bgr(col))
+            rounded(f, x, y1, x + q, y1 + 14 * K, 7 * K, bgr(col if not h.get("plain") else self.accent))
             if h.get("options"):                             # who guesses early gets more
                 n = h["bonus"]
                 put(f, words(f"GUESS NOW: *+{n} {'POINTS' if n > 1 else 'POINT'}*", 26 * K, WHITE, GREEN if n == 3 else YELLOW if n == 2 else RED), x, y1 + 20 * K)
@@ -284,7 +373,7 @@ class Board:
         done = h.get("right") is not None and h.get("age", -1) >= 0
         y = 1455
         if h.get("number") is not None:
-            middle(f, zoom(fit(h["number"], 110 * K, 900 * K, color=YELLOW), 1 + .05 * h.get("pulse", 0)), 540 * K, y * K)
+            middle(f, zoom(fit(h["number"], 110 * K, 900 * K, color=self.accent), 1 + .05 * h.get("pulse", 0)), 540 * K, y * K)
         if h.get("options"):
             t = words(h["ask"], 48 * K) if not done else fit(f"IT'S *{h['names'][h['right']].upper()}!*", 60 * K, 900 * K, accent=GREEN)
             middle(f, t, 540 * K, (y + 92) * K)

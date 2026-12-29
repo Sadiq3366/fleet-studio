@@ -20,6 +20,7 @@ import cv2  # noqa: E402
 import lab_scenes as LS  # noqa: E402
 import lab_hero  # noqa: E402,F401  (adds the strong scenes)
 import lab_mix  # noqa: E402,F401  (adds the big library)
+import lab_goal  # noqa: E402,F401  (adds the experiments with a goal)
 
 PW, PH = 852, 1440                                           # one panel; the picture is 3 x this, saved as 1280x720
 
@@ -29,7 +30,7 @@ def points(D):
     n = len(D["pos"])
     k8 = lambda a: a.astype(np.float32) / 8000 if a.dtype == np.int16 else a                                       # noqa: E731
     return np.concatenate([k8(D[k]).reshape(n, -1, 3)[:, ::(8 if k in ("hair", "fluid") else 3 if k.startswith("skin") else 1)] for k in D.files
-                           if k in ("balls", "hair", "fluid") or k.startswith("skin")], 1)
+                           if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin")], 1)
 
 
 def moments(S, ztext):
@@ -87,9 +88,11 @@ def short(txt):
     m = re.match(r"^([\d,]+) (Brushes|Balls|Cubes|Soft Balls|Glass Balls|Rings|Capsules)$", txt)
     if m:
         return m[1]
-    m = re.search(r"[\d.,]+ ?(%|cm|mm|kg|°|m/s|RPM|Hz|km/h|m|Claps/s)?", txt)
+    m = re.search(r"[\d.,]+ ?(%|cm|mm|kg|°|m/s|RPM|Hz|km/h|m|Claps/s|Turns?|Liters?)?", txt)
     if not m:                                                # "Glass", "Cube"
         return txt.upper()
+    if re.fullmatch(r"[\d.,]+ m", m[0].strip()):            # metres stay small
+        return m[0].strip()
     return m[0].strip().upper().replace("CM", "cm").replace("KG", "kg").replace("M/S", "m/s").replace("KM/H", "km/h").replace("MM", "mm").replace("HZ", "Hz").replace("CLAPS/S", "x")
 
 
@@ -123,7 +126,25 @@ def words(im, txt, cx, y, size):
     return im * (1 - sh) * (1 - a) + 255 * a
 
 
-def make(key, work, out, samples=64, badge=None):
+def red_arrow(im, x0, x1, y, lift, w):
+    """a curved red arrow with a white edge: from before to after"""
+    t = np.linspace(0, 1, 60)
+    p = np.stack([x0 + (x1 - x0) * t, y + lift * 4 * t * (1 - t)], 1)
+    d = p[-1] - p[-6]
+    d /= np.linalg.norm(d)
+    n = np.array([-d[1], d[0]])
+    head = np.array([p[-1] + d * w * 2.2, p[-1] + n * w * 1.9 - d * w * .8, p[-1] - n * w * 1.9 - d * w * .8])
+    im = np.ascontiguousarray(np.clip(im, 0, 255).astype(np.uint8))
+    for c, e in (((255, 255, 255), w * .55), ((36, 28, 232), 0)):                    # BGR
+        cv2.polylines(im, [np.round(p * 16).astype(np.int32)], False, c, int(w + 2 * e), cv2.LINE_AA, 4)
+        m = head.mean(0)
+        h = m + (head - m) * (1 + e * 1.6 / w)
+        cv2.fillPoly(im, [np.round(h * 16).astype(np.int32)], c, cv2.LINE_AA, 4)
+    return im.astype(np.float32)
+
+
+def make(key, work, out, samples=64, badge=None, style="three"):
+    """style: three = the same test three times, two = before and after with a red arrow"""
     from make import find_blender
     work = os.path.abspath(work)
     ks, lab = LS.levels(key)
@@ -142,6 +163,16 @@ def make(key, work, out, samples=64, badge=None):
         if fits:
             break
         half *= 1.09
+    if style == "two":                                       # the start and the best moment of the strongest round
+        s, z = S[2], at[2] + .26 * height
+        see = ((np.abs(s[..., 0]) < .95) & (s[..., 2] > -.3) & (s[..., 2] < z)).mean(1)
+        early = np.nonzero(see[:max(1, F[2] - 7)] > .85)[0]
+        move = np.linalg.norm(s[early[0]] - s[F[2]], axis=1).mean() if len(early) else 0
+        if move > .12:
+            pick, F = [pick[2], pick[2]], [int(early[0]), F[2]]
+        else:
+            style = "three"
+    W1 = PW if style == "three" else 1400                    # two panels lie over each other: the border is slanted
     panels = []
     for j, i in enumerate(pick):
         with open(os.path.join(work, f"r{i}.json"), encoding="utf-8") as h:
@@ -154,7 +185,7 @@ def make(key, work, out, samples=64, badge=None):
         path = os.path.join(od, f"f_{fr:05d}.png")
         if os.path.isfile(path):
             os.remove(path)
-        job = dict(category="lab", scene=sp, sim=os.path.join(work, f"r{i}.npz"), seed=1, fps=30, res=[PW, PH], engine=os.environ.get("STUDIO3D_ENGINE", "EEVEE"),
+        job = dict(category="lab", scene=sp, sim=os.path.join(work, f"r{i}.npz"), seed=1, fps=30, res=[W1, PH], engine=os.environ.get("STUDIO3D_ENGINE", "EEVEE"),
                    samples=samples, motion_blur=False, look="AgX - Medium High Contrast", out=od, frame_list=[fr])
         jp = os.path.join(work, f"tjob{i}.json")
         with open(jp, "w", encoding="utf-8") as h:
@@ -169,12 +200,23 @@ def make(key, work, out, samples=64, badge=None):
         h = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32)
         h[..., 1] = np.clip(h[..., 1] * 1.22, 0, 255)
         panels.append(cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2BGR))
-    im = np.hstack(panels).astype(np.float32)
-    H, W = im.shape[:2]
-    for x in (PW, 2 * PW):
-        im[:, x - 6:x + 6] = 255
     names = [short(LS.words(lab, ks[i])) for i in pick]
-    size = 150 if max(map(len, names)) <= 6 else 108
+    if style == "two":
+        full, lean = 3 * PW, 110
+        A, B = np.zeros((PH, full, 3), np.float32), np.zeros((PH, full, 3), np.float32)
+        A[:, :W1], B[:, full - W1:] = panels[0], panels[1]
+        x = full / 2 + lean * (1 - 2 * np.arange(PH) / PH)[:, None] - np.arange(full)[None]
+        im = np.where((x > 0)[..., None], A, B)
+        im[np.abs(x) < 7] = 255
+        im = red_arrow(im, full * .30, full * .66, PH * .87, 90, 34)
+        im = words(im, names[1], full * .75, 150, 150 if len(names[1]) <= 6 else 118)
+        names = []
+    else:
+        im = np.hstack(panels).astype(np.float32)
+        for x in (PW, 2 * PW):
+            im[:, x - 6:x + 6] = 255
+    H, W = im.shape[:2]
+    size = 150 if max(map(len, names), default=0) <= 6 else 108
     for j, t in enumerate(names):
         im = words(im, t, PW * (j + .5), 150, size)
     im = cv2.resize(np.clip(im, 0, 255).astype(np.uint8), (1280, 720), interpolation=cv2.INTER_AREA)
@@ -188,7 +230,7 @@ def make(key, work, out, samples=64, badge=None):
         B.badge(im, *badge)
         im = im[:, :, ::-1]
     cv2.imwrite(out, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
-    return dict(frames=F, names=names, height=round(height, 2))
+    return dict(style=style, frames=F, names=names, height=round(height, 2))
 
 
 def sketch(key, work, out):

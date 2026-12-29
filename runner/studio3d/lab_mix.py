@@ -42,9 +42,12 @@ THING = dict(solid="Soft Ball", glass="Glass Ball", jelly="Clear Jelly", liquid=
 SOLID = dict(softness="Soft", material="5 Materials", shape="4 Shapes", size="Rubber Ball", number="Soft Balls", station="Rubber Ball")
 COLOURS = ["red", "blue", "green", "purple", "teal", "orange", "pink", "yellow"]
 HUE = dict(red=0, orange=25, yellow=45, green=125, teal=180, blue=220, purple=265, pink=325)
-LOOKS = ["beige", "sage", "dusk", "blush", "graphite", "ocean", "apricot", "rose", "mint", "lilac", "night"]
+LOOKS = ["beige", "sage", "dusk", "blush", "graphite", "ocean", "apricot", "rose", "mint", "lilac", "night",
+         "coral", "sky", "olive", "wine", "navy", "cocoa", "plum", "lemon", "forest", "ice"]
 # things that would disappear in front of a wall of the same colour
-CLASH = dict(ocean=["blue", "teal"], apricot=["orange", "yellow"], rose=["pink", "red"], mint=["teal", "green"], lilac=["purple", "blue"], night=["purple", "blue"], graphite=["blue"])
+CLASH = dict(ocean=["blue", "teal"], apricot=["orange", "yellow"], rose=["pink", "red"], mint=["teal", "green"], lilac=["purple", "blue"], night=["purple", "blue"], graphite=["blue"],
+             coral=["orange", "red", "pink"], sky=["blue", "teal"], olive=["green", "yellow"], wine=["red", "pink", "purple"], navy=["blue", "purple"], cocoa=["orange", "red"], plum=["purple", "pink", "blue"],
+             lemon=["yellow", "orange"], forest=["green", "teal"], ice=["teal"])
 
 
 def split(key):
