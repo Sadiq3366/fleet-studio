@@ -384,7 +384,7 @@ def chunk(work, cid, samples=None, log=print):
             c = cv2.imread(os.path.join(fd, f"f_{same[f]:05d}.png"))
             im = LM.paste(stage, c, box[same[f]], W, H) * (1 - sh)
             im = im * (1 - al) + 255 * al
-            if f < slow + 8:                                 # the sign is there as long as the picture is slow
+            if slow and f < slow + 8:                        # the sign is there as long as the picture is slow
                 q = cover * min(1.0, (f + 1) / 7, (slow + 8 - f) / 8)
                 im = im * (1 - q) + sign * q
             im = im * dip(s, j, f, si, len(P["scenes"]))
