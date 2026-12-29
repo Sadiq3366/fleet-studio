@@ -253,6 +253,26 @@ def _film(go, n, slow, most):
 ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.80, .88)), side=((-58, 58), (11, 16), (.76, .84)))
 
 
+def _fit(S, X, H, near):
+    """the camera S["cam"] looks at the middle of everything that moves (points X), as close as near * H,
+    further back when something would be cut off, at most H"""
+    c = S["cam"]
+    e, a = np.radians(c["tilt"]), np.radians(c["az"])
+    right = np.array([np.cos(a), np.sin(a), 0])
+    up = np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
+    X = X[(X[:, 2] > -.1) & (np.abs(X[:, 0]) < 1.5)]
+    if not len(X):
+        return
+    u, v = np.percentile(X @ right, [2, 98]), np.percentile(X @ up, [2, 95])
+    wide, high = u[1] - u[0], v[1] - v[0]
+    h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, H))
+    at = np.array(c["at"], float)
+    at += right * (u.mean() - at @ right)
+    lift = np.clip(v[0] - .13 * h + h / 2 - at @ up, -.45 * h, .45 * h) / np.cos(e)
+    at[2] += float(lift)
+    c.update(height=h, at=[float(q) for q in at])
+
+
 def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     """the best second of a round once more, and what comes of it: slow motion, from another side and closer -> facts of the new round"""
     P, _ = features(stem, r["frames"])
@@ -282,15 +302,16 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     np.savez_compressed(out + ".npz", **d)
     with open(stem + ".json", encoding="utf-8") as f:
         S = json.load(f)
-    c, m = S["cam"], P[i[0]:i[-1] + 1]
+    c = S["cam"]
     around, tilt, near = ANGLES[view or rng.choice(list(ANGLES))]
     before = c.get("az", 0)
     turn = max(around, key=lambda a: (abs(a - before) > 34, rng.random()))       # clearly another side than before
     if any(q["mat"] == "floor" for q in S["prims"]):         # from lower down one would see where the floor ends
         tilt = max(tilt[0], 11), max(tilt[1], 14)
-    h = c["height"] * rng.uniform(*near)
-    z = float(np.clip(np.median(m[:, 0]), h * .30, c["at"][2] + .25))
-    S["cam"] = dict(c, height=h, at=(float(np.clip(np.median(m[:, 2]), -.7, .7)), 0, z), az=turn, tilt=round(rng.uniform(*tilt), 1))
+    S["cam"] = dict(c, az=turn, tilt=round(rng.uniform(*tilt), 1))
+    X = [d[k].reshape(len(t), -1, 3)[::6] for k in d if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin")]
+    X = np.concatenate([x[:, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000 for x in X])
+    _fit(S, X, c["height"], rng.uniform(*near))
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)

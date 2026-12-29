@@ -684,7 +684,7 @@ def _(k, V):
     return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=3.4, goal=lambda x: float(np.percentile(x[len(x) // 2][:, 2], 98) * 2), force=jet)
 
 
-@machine("spiral", "a Marble Spiral", "flow", "balls", ([1, 20, 120, 400], "{k:,} Balls"), 4, cam=dict(height=2.35, at=(0, 0, .78)))
+@machine("spiral", "a Marble Spiral", "flow", "balls", ([20, 60, 150, 400], "{k:,} Balls"), 4, cam=dict(height=2.35, at=(0, 0, .78)))
 def _(k, V):
     """balls run down a spiral track around a column"""
     r, R, turns, n, z0, z1 = .042, .50, 1.5, 30, .10, 1.35
@@ -913,6 +913,8 @@ def name(key):
     q = ALL[m]
     first = {"soft": "Glass to Jelly", "weight": "1 kg to 300 kg", "speed": "Slow to Fast", "balls": "Thousands of Balls", "cubes": "1 Cube to 2,744", "size": "Small to Big Balls", "magnet": "Steel Balls vs",
              "hair": "Brush Ball vs", "liquid": "Liquid Paint vs", "chain": "Small to Big Gaps", "angle": "Small to Big Swing", "height": "Low to High"}[q["kind"]]
+    if q["kind"] == "balls" and max(q["levels"]) < 1000:     # only what is true
+        first = f"{q['levels'][0]} to {q['levels'][-1]} Balls"
     if m == "floors":
         first = "1 kg to 100 kg"
     return f"{first} {q['words']}" if first.endswith("vs") else f"{first}: {q['words'][0].upper() + q['words'][1:]}"

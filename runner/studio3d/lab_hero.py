@@ -181,7 +181,8 @@ def still_from(X, n, lim=.015):
         a = np.concatenate([x[f - 8] for x in X])
         b = np.concatenate([x[f] for x in X])
         view = (b[:, 2] > -.35) & (np.abs(b[:, 0]) < 1.9)
-        go.append(view.any() and np.mean(np.linalg.norm(b - a, axis=1)[view] > .010) > lim)
+        way = np.linalg.norm(b - a, axis=1)[view]            # a few splinters that tremble on the spot do not count either
+        go.append(view.any() and np.mean(way > .010) > lim and way.mean() > .002)
     go = np.nonzero(go)[0]
     return min(n, max(60, int(go[-1]) + 15))
 
