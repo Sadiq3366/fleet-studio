@@ -136,6 +136,26 @@ def _play(a):
     return i, j, r
 
 
+def share(parts, n, most=250):
+    """the pieces (cost, scene, round, from, to) in order -> about n chunks of the same work, never more than GitHub can start (256)"""
+    lim = sum(p[0] for p in parts) / n
+    while True:
+        chunks, load = [[]], 0.0
+        for c, si, j, a, b in parts:
+            if load + c / 2 > lim and chunks[-1]:
+                chunks.append([])
+                load = 0.0
+            q = chunks[-1]
+            if q and q[-1][:2] == [si, j]:
+                q[-1][3] = b
+            else:
+                q.append([si, j, a, b])
+            load += c
+        if len(chunks) <= most:
+            return chunks
+        lim *= 1.04
+
+
 def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines=20, log=print):
     """choose ideas, play them all, throw the weak ones away (and try another machine), cut the video into parts"""
     from concurrent.futures import ProcessPoolExecutor
@@ -244,20 +264,8 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
     parts = [(cost(s["key"]) * len(set(r["same"][a:a + step])), si, j, a, min(r["frames"], a + step))
              for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], step)]
     n = min(225, max(1, machines * (12 if res == "4k" else 2)))
-    lim, chunks, load = sum(p[0] for p in parts) / n, [[]], 0.0
-    for c, si, j, a, b in parts:
-        if load + c / 2 > lim and chunks[-1]:
-            chunks.append([])
-            load = 0.0
-        q = chunks[-1]
-        if q and q[-1][:2] == [si, j]:
-            q[-1][3] = b
-        else:
-            q.append([si, j, a, b])
-        load += c
+    chunks = share(parts, n)
     best = ("/liquid/thickness", "/solid/softness", "/solid/material", "/jelly/", "/hairy/hairs", "/glass/")          # what looks best in the thumbnail
-    if len(chunks) > 250:                                    # GitHub starts 256 parts at most
-        raise RuntimeError(f"{len(chunks)} parts are too many")
     main = [s for s in S if not s.get("teaser")]
     star = main[0] if main[0]["key"] in LH.SCENES or LG.is_goal(S[0]["key"]) else min(main[:8], key=lambda s: next((i for i, b in enumerate(best) if b in s["key"]), 9))
     P = dict(format=fmt, look=look, theme=style, source=(recipe or {}).get("source"), seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
