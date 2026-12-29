@@ -145,6 +145,8 @@ def choose(kind, before, mem, used, rng):
     C = [n for n in A if n not in before and n not in WEAK]
     if not C:
         raise RuntimeError("no machine left for this video")
+    if not kind and sum(n not in CALM for n in before) < 2:  # a strong scene to open and one to close, always
+        C = [n for n in C if n not in CALM] or C
     kinds = [A[n]["kind"] for n in before]
     same = [n for n in C if A[n]["kind"] in LIKE.get(kind, ())] if kind else []
     C = same or C
@@ -209,7 +211,7 @@ def order(S, rng):
     """the strongest scene opens, the second strongest closes; between them no two of one group side by side"""
     calm = lambda s: LG.parse(s["key"])[0] in CALM                                                               # noqa: E731
     T = sorted(S, key=lambda s: (calm(s), -s["score"]))
-    first = next((s for s in T if len(s["labels"]) >= 3 and LG.parse(s["key"])[0] not in WIDE), T[0])
+    first = next((s for s in T if len(s["labels"]) >= 3 and LG.parse(s["key"])[0] not in WIDE and not calm(s)), T[0])
     T.remove(first)
     last = T.pop(0) if T else None
     group = lambda s: LG.ALL[LG.parse(s["key"])[0]]["group"]                                                       # noqa: E731
