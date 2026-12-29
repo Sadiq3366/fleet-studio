@@ -3463,7 +3463,8 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 5
+      "ctries": 6,
+      "comment": "skipped"
      },
      {
       "kind": "fact",
@@ -3479,12 +3480,13 @@
      {
       "kind": "reel2",
       "at": "2026-12-29T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Medallion reportedly won just over half its bets. So how did it build an extraordinary record?\n\n#JimSimons #Finance #Documentary",
       "id": "1700809018056817",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "question",
@@ -5444,7 +5446,8 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 5
+      "ctries": 6,
+      "comment": "skipped"
      },
      {
       "kind": "reel1",
@@ -5460,12 +5463,13 @@
      {
       "kind": "fact",
       "at": "2026-12-29T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Pure code combined with procedural sound. Did the audio make the destruction more satisfying to watch?\n\n# #p #h",
       "id": "1172614675519157",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      },
      {
       "kind": "reel2",
@@ -6609,11 +6613,12 @@
      {
       "kind": "photo",
       "at": "2027-01-26T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "One simple bounce splits the ball, turning a single sphere into thousands.\nWatch pure code create hypnotic physics.\nFull story on our page.\n\n#physics #simulation #oddlysatisfying",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-29T18:00:00+00:00",
-      "asset": "05cab216c237-photo.png"
+      "error": null,
+      "retry_at": null,
+      "id": "1183546104426014",
+      "tries": 1
      },
      {
       "kind": "reel1",
@@ -7558,7 +7563,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T18:47:30+00:00",
+      "retry_at": "2026-12-30T03:20:21+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
@@ -7567,7 +7572,7 @@
       "status": "pending",
       "caption": "Custom 2D physics code turns simulated object collisions into real-time sound notes. 🔊\nFull story on our page\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T18:47:30+00:00",
+      "retry_at": "2026-12-30T03:20:21+00:00",
       "asset": "d318af4026a3-photo.png"
      },
      {
@@ -7576,7 +7581,7 @@
       "status": "pending",
       "caption": "What happens when code generates sound on every physics collision? 🎧\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T18:47:30+00:00",
+      "retry_at": "2026-12-30T03:20:21+00:00",
       "asset": "d318af4026a3-reel1.mp4"
      },
      {
@@ -7585,7 +7590,7 @@
       "status": "pending",
       "caption": "All 17 scenes were built from scratch using real 2D physics algorithms. Which obstacle sounded the best to you?\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T18:47:30+00:00",
+      "retry_at": "2026-12-30T03:20:21+00:00",
       "asset": "d318af4026a3-fact.jpg"
      },
      {
@@ -7593,8 +7598,8 @@
       "at": "2027-01-26T17:00:00+00:00",
       "status": "pending",
       "caption": "Watch 17 physics obstacles crush glass, bricks, and cloth in real time. ⚙️\n\n#satisfying #simulation #physics",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-29T18:00:00+00:00",
+      "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
+      "retry_at": "2026-12-30T03:20:21+00:00",
       "asset": "d318af4026a3-reel2.mp4"
      },
      {
