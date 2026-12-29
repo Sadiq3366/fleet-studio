@@ -3463,7 +3463,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 4
+      "ctries": 5
      },
      {
       "kind": "fact",
@@ -5444,7 +5444,7 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 4
+      "ctries": 5
      },
      {
       "kind": "reel1",
@@ -7558,7 +7558,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T09:06:49+00:00",
+      "retry_at": "2026-12-29T18:47:30+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
@@ -7567,7 +7567,7 @@
       "status": "pending",
       "caption": "Custom 2D physics code turns simulated object collisions into real-time sound notes. 🔊\nFull story on our page\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T09:06:49+00:00",
+      "retry_at": "2026-12-29T18:47:30+00:00",
       "asset": "d318af4026a3-photo.png"
      },
      {
@@ -7576,7 +7576,7 @@
       "status": "pending",
       "caption": "What happens when code generates sound on every physics collision? 🎧\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T09:06:49+00:00",
+      "retry_at": "2026-12-29T18:47:30+00:00",
       "asset": "d318af4026a3-reel1.mp4"
      },
      {
@@ -7585,7 +7585,7 @@
       "status": "pending",
       "caption": "All 17 scenes were built from scratch using real 2D physics algorithms. Which obstacle sounded the best to you?\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-29T09:06:49+00:00",
+      "retry_at": "2026-12-29T18:47:30+00:00",
       "asset": "d318af4026a3-fact.jpg"
      },
      {
