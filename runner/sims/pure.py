@@ -662,7 +662,7 @@ class Ripple(Pure):
         P = np.stack([x * k * 640, (y * .60 - z * .30) * k * 760 - 30], 1)
         o = np.argsort(y)
         C = hue(self.tint + .22 * np.hypot(*self.p.T) + .28 * z, .78)
-        C = np.clip(C * (.50 + .5 * np.clip(.5 + z, 0, 1.3))[:, None], 0, 255)
+        C = np.clip(C * (.72 + .5 * np.clip(.4 + z, 0, 1.2))[:, None], 0, 255)
         b.balls(P[o], (self.dot * k * (1 + .35 * np.clip(z, -.6, 1)))[o], C[o])
         for t0, dx, dy, _ in self.drops:                     # the drop falls in
             u = t0 - t

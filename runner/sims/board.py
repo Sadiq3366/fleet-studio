@@ -231,6 +231,8 @@ class Board:
             for p, q, c in zip(P, R, D):
                 cv2.circle(self.trail, p, q, c, -1, cv2.LINE_AA, SHIFT)
         look = self.finish if shine and R[0] > 3.4 * self.K * ONE else "flat"
+        if look == "ring" and np.median(R) < 11 * self.K * ONE:       # hollow little balls look thin and dark
+            look = "bright" if np.median(R) > 6 * self.K * ONE else "flat"
         for p, q, c in zip(P, R, L):
             cv2.circle(im, p, q, c, -1, cv2.LINE_AA, SHIFT)
         if look == "ring":                                   # a coloured ring with a dark heart
