@@ -38,7 +38,7 @@ TAGS = ["3d physics simulation", "satisfying video", "oddly satisfying", "physic
         "relaxing video", "asmr simulation", "soft body", "marble", "3d animation", "simulation", "satisfying compilation"]
 
 
-SLOTS = 13.0                                                 # seconds a scene lasts on average, for the first guess
+SLOTS = 17.0                                                 # seconds a scene lasts on average, for the first guess
 
 
 def memory_of(path):
@@ -247,7 +247,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
     if not keys and len(S) >= 3:                             # the first two seconds: a look at the biggest moment of the finale
         s = S[-1]
         q = os.path.join(work, f"s{idn:02d}r0")
-        r = LD.replay(os.path.join(work, f"s{s['id']:02d}r{len(s['rounds']) - (2 if s['rounds'][-1].get('replay') else 1)}"), q, next(x for x in s["rounds"][::-1] if not x.get("replay")), rng, slow=1.6, seconds=2.2)
+        r = LD.replay(os.path.join(work, f"s{s['id']:02d}r{len(s['rounds']) - (2 if s['rounds'][-1].get('replay') else 1)}"), q, next(x for x in s["rounds"][::-1] if not x.get("replay")), rng, slow=1.5, seconds=3.6)
         if r:
             S.insert(0, dict(key=s["key"], id=idn, name=s["name"], labels=s["labels"][-1:], rounds=[r], score=0, seconds=r["frames"] / fps, teaser=True))
     total = sum(s["seconds"] for s in S)
@@ -337,6 +337,14 @@ def load(work):
         return json.load(f)
 
 
+def dip(s, j, f, si, n):
+    """light of one picture: a short soft dip between two scenes, so that one clearly ends before the next begins"""
+    left = s["rounds"][j]["frames"] - 1 - f
+    out = min(1.0, (left + 1) / 9) if j == len(s["rounds"]) - 1 and si < n - 1 else 1.0
+    into = min(1.0, (f + 1) / 6) if j == 0 and si > 0 else 1.0
+    return .22 + .78 * min(out, into) ** 1.5
+
+
 def chunk(work, cid, samples=None, log=print):
     from make import encoder
     P = load(work)
@@ -372,6 +380,7 @@ def chunk(work, cid, samples=None, log=print):
             c = cv2.imread(os.path.join(fd, f"f_{same[f]:05d}.png"))
             im = LM.paste(stage, c, box[same[f]], W, H) * (1 - sh)
             im = im * (1 - al) + 255 * al
+            im = im * dip(s, j, f, si, len(P["scenes"]))
             enc.stdin.write(im.astype(np.uint8)[..., ::-1].tobytes())
         for p in glob.glob(os.path.join(fd, "*.png")):
             os.remove(p)

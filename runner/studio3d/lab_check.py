@@ -21,7 +21,7 @@ def check(W):
         P = json.load(f)
     info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,avg_frame_rate,nb_frames,duration:format=duration,size",
                                       "-of", "json", V], capture_output=True, text=True).stdout)
-    code, e = run("-i", V, "-vf", "blackdetect=d=0.1,freezedetect=n=-60dB:d=2", "-af", "silencedetect=n=-50dB:d=5,ebur128=peak=true", "-f", "null", "-")
+    code, e = run("-i", V, "-vf", "blackdetect=d=0.4,freezedetect=n=-60dB:d=2", "-af", "silencedetect=n=-50dB:d=5,ebur128=peak=true", "-f", "null", "-")
     want = sum(r["frames"] for s in P["scenes"] for r in s["rounds"])
     got = next((int(s.get("nb_frames") or 0) for s in info["streams"] if s.get("width")), 0)
     return P, dict(info=info, frames_wanted=want, frames=got, decode_errors=len(re.findall(r"error|corrupt|Invalid", e)), code=code, black=re.findall(r"black_start:\S+", e),

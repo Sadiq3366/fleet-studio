@@ -50,7 +50,7 @@ def judge(R, stems):
         P.append(p)
         move = np.nonzero(p[:, 5] > .12)[0]
         late.append(move[0] / 30 if len(move) else 9.0)
-        if (p[:, 4] > .15).mean() < .5:
+        if (p[:, 4] > .15).sum() < min(24 if s == stems[-1] else 40, .5 * len(p)):     # the strongest round may blow everything away
             return "out of the picture", [], 0, {}
     if min(late) > 1.1:
         return f"nothing happens for {min(late):.1f} s", [], 0, {}
@@ -134,18 +134,21 @@ def frame(stems):
     return h / H
 
 
+WEAK = {"jump"}                                              # too little happens: not chosen any more
+
+
 def choose(kind, before, mem, used, rng):
     """the next experiment -> key without its dress. before = machines already in this video, in order"""
     A = LG.ALL
     past = [[LG.parse(k)[0] for k in v.get("keys", []) if LG.is_goal(k)] for v in mem["videos"][-10:]]
     count = lambda n: sum((i + 1) / len(past) for i, v in enumerate(past) if n in v)                               # noqa: E731  newer = worse
-    C = [n for n in A if n not in before]
+    C = [n for n in A if n not in before and n not in WEAK]
     if not C:
         raise RuntimeError("no machine left for this video")
     kinds = [A[n]["kind"] for n in before]
     same = [n for n in C if A[n]["kind"] in LIKE.get(kind, ())] if kind else []
     C = same or C
-    C = [n for n in C if kinds.count(A[n]["kind"]) < 2] or C
+    C = [n for n in C if A[n]["kind"] not in kinds] or [n for n in C if kinds.count(A[n]["kind"]) < 2] or C
     C = [n for n in C if not before or A[n]["group"] != A[before[-1]]["group"]] or C
     low = min(count(n) for n in C)
     n = rng.choice([x for x in C if count(x) <= low + .15])
@@ -199,7 +202,7 @@ def dress(key, slot, walls, mem, rng, T):
     return f"{key}@{q['colour']},{q['look']},l-{q['light']},s-{q['stand']},t-{T['stone']},m-{T['metal']}" + (f",r{r}" if r else "") + f",x{q['slow']:.2f}"
 
 
-CALM = {"jump", "tank", "hourglass", "tube", "galton", "spiral", "twist", "pool", "centrifuge"}      # good between, never first or last
+CALM = {"jump", "tank", "hourglass", "tube", "galton", "spiral", "twist", "pool", "centrifuge", "yank", "net"}      # good between, never first or last
 
 
 def order(S, rng):
@@ -228,15 +231,28 @@ def _turns(A, B, u):
     return (U @ V).astype(np.float32)
 
 
-def replay(stem, out, r, rng, slow=2.4, seconds=2.6):
-    """the best second of a round once more: slow motion, from another side and closer -> facts of the new round"""
+def _film(go, n, slow, most):
+    """the moments of the replay: slow through the biggest second, then up to normal speed and on to the very end of the round"""
+    w = min(30, n // 2)
+    a = int(np.convolve(go, np.ones(w), "valid")[2:max(3, n - w - 1)].argmax()) + 2
+    t0 = max(1, a - 9)
+    for fast in np.arange(1.0, 3.01, .1):
+        t = [float(t0)]
+        while t[-1] < n - 1.01:
+            u = float(np.clip((t[-1] - a - w) / 14, 0, 1))
+            t.append(t[-1] + (1 - u) / slow + u * fast)
+        if len(t) <= most:
+            break
+    return np.minimum(np.array(t), n - 1.01)
+
+
+def replay(stem, out, r, rng, slow=2.4, seconds=6.5):
+    """the best second of a round once more, and what comes of it: slow motion, from another side and closer -> facts of the new round"""
     P, _ = features(stem, r["frames"])
-    n, w = r["frames"], max(12, int(seconds * 30 / slow))
-    if n < w + 8:
+    n = min(r["frames"], len(P))
+    if n < 40:
         return None
-    go = np.convolve(P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1), np.ones(w), "valid")
-    a = int(go[2:max(3, n - w - 1)].argmax()) + 2
-    t = np.arange(0, w - 1, 1 / slow) + a
+    t = _film((P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1))[:n], n, slow, int(seconds * 30))
     i, u = t.astype(int), t - t.astype(int)
     D = np.load(stem + ".npz", allow_pickle=False)
     d = {}
@@ -251,7 +267,7 @@ def replay(stem, out, r, rng, slow=2.4, seconds=2.6):
             x, y = q[i].astype(np.float32), q[i + 1].astype(np.float32)
             if k == "manyq":
                 y = y * np.where((x * y).sum(-1, keepdims=True) < 0, -1, 1)
-            z = x * (1 - m) + y * m
+            z = np.where(x == y, x, x * (1 - m) + y * m)     # what stands still stays exactly where it is
             if k.startswith("skin") or k == "balls":         # shards wait far below until the glass breaks: no slide from there
                 far = (np.abs(x - y).max(-1, keepdims=True) > (8000 if q.dtype == np.int16 else 1.0))
                 z = np.where(far, x, z)
@@ -259,18 +275,22 @@ def replay(stem, out, r, rng, slow=2.4, seconds=2.6):
     np.savez_compressed(out + ".npz", **d)
     with open(stem + ".json", encoding="utf-8") as f:
         S = json.load(f)
-    c, m = S["cam"], P[a:a + w]
-    h = c["height"] * rng.choice([.62, .70, .78])
+    c, m = S["cam"], P[i[0]:i[-1] + 1]
+    h = c["height"] * rng.choice([.72, .78, .84])
     z = float(np.clip(np.median(m[:, 0]), h * .30, c["at"][2] + .25))
     S["cam"] = dict(c, height=h, at=(float(np.clip(np.median(m[:, 2]), -.7, .7)), 0, z), az=c.get("az", 0) + rng.choice([-32, -24, 24, 32]), tilt=rng.choice([7, 10, 20, 26]))
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)
-    E = E[(E[:, 0] >= a / 30) & (E[:, 0] < (a + w - 1) / 30)]
-    E[:, 0] = (E[:, 0] - a / 30) * slow
+    E = E[(E[:, 0] >= t[0] / 30) & (E[:, 0] < t[-1] / 30)]
+    E[:, 0] = np.interp(E[:, 0] * 30, t, np.arange(len(t))) / 30
     E[:, 5 - 1] *= .7                                        # softer than the first time
     rub = np.interp(t, np.arange(len(r["rub"])), r["rub"]) if len(r["rub"]) else np.zeros(0)
-    return dict(r, frames=len(t), same=list(range(len(t))), events=E.round(4).tolist(), rub=[round(float(x), 4) for x in rub], replay=True)
+    old, same = r["same"], [0]
+    for x in range(1, len(t)):                               # pictures of the rest are drawn once
+        q = same[-1]
+        same.append(q if old[i[x] + 1] == old[i[q]] else x)
+    return dict(r, frames=len(t), same=same, events=E.round(4).tolist(), rub=[round(float(x), 4) for x in rub], replay=True)
 
 
 def thin(work, i, keep):

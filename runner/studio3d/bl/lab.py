@@ -450,7 +450,7 @@ class Lab:
                 C.sa(sc.render, "hair_type", "STRIP")
                 C.sa(sc.render, "hair_subdiv", 1)
 
-        self.move = [i for i, _ in self.prims if np.ptp(D["pos"][:, i], 0).max() > 1e-6 or np.ptp(D["rot"][:, i], 0).max() > 1e-6]
+        self.move = [i for i, _ in self.prims if np.ptp(D["pos"][:, i], 0).max() > 2e-4 or np.ptp(D["rot"][:, i], 0).max() > 2e-4]     # less is only rounding: a floor that "moves" is missing in the empty stage
         self.stage, self.first = job.get("crop"), -1
         self.boxes = self._boxes(cam, sc) if self.stage else None
         if self.stage:
@@ -463,7 +463,10 @@ class Lab:
         k = 1 / math.tan(cam.data.angle_x / 2)
         D, out = self.D, []
         sets = [D[f"skin{i}"] for i, _ in self.bodies] + ([D["balls"]] if self.balls else []) + ([D["fluid"]] if self.fluid else []) + \
-               ([D["hair"][:, :, ::2].reshape(self.frames, -1, 3)] if self.hair else []) + ([D["manyp"]] if self.many else [])
+               ([D["hair"][:, :, ::2].reshape(self.frames, -1, 3)] if self.hair else []) + []
+        if self.many:                                        # the middles of the blocks: half a block more on every side
+            b = float(np.linalg.norm(D["facemv"].reshape(-1, 3), axis=1).max())
+            sets += [D["manyp"] + np.array(e) * b for e in ((-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1))]
         sx, sy = -self.lamp[0] / self.lamp[2] * 1.17, -self.lamp[1] / self.lamp[2] * 1.07      # where the shadows go
         move = self.move
         for f in range(self.frames):
@@ -485,7 +488,7 @@ class Lab:
                 out.append([.45, .55, .0, .1])
                 continue
             u, v = u[ok], v[ok]
-            q = [u.min() - .03, u.max() + .03, v.min() - .05, v.max() + .05]
+            q = [u.min() - .035, u.max() + .035, v.min() - .06, v.max() + .05]
             out.append([math.floor(max(0, q[0]) * W / 16) * 16 / W, min(1, math.ceil(q[1] * W / 16) * 16 / W),
                         math.floor(max(0, q[2]) * H / 8) * 8 / H, min(1, math.ceil(q[3] * H / 8) * 8 / H)])
         return out

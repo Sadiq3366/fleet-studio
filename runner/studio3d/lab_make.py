@@ -153,7 +153,7 @@ def paste(stage, c, b, W, H):
     x, y = round(b[0] * W), H - round(b[3] * H)
     h, w = c.shape[:2]
     m = np.ones((h, w), np.float32)
-    e = min(12 * max(1, H // 1080), h // 3, w // 3)
+    e = min(round(.022 * W), h // 3, w // 3)
     r = np.linspace(0, 1, e, dtype=np.float32)
     if x > 0:
         m[:, :e] *= r

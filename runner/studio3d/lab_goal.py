@@ -884,7 +884,7 @@ def run(shot):
         pts, d, visc, speed = shot.fluid
         return U.run(shot.w, pts, d, visc, shot.T, sub=max(5, round(7 * 30 / shot.w.fps)), speed=(0, 0, speed))
     from lab_scenes import calm
-    return shot.w.run(shot.T, forces=shot.force, watch=lambda w, t: t > 1.6 and calm(w, t))
+    return shot.w.run(shot.T + 1.6, forces=shot.force, watch=lambda w, t: t > 1.6 and calm(w, t))
 
 
 def cloud(F):
@@ -904,7 +904,7 @@ def play(key, k, stem):
     m, v, _ = parse(key)
     c, V = {**dict(height=1.85, at=(0, 0, .56)), **ALL[m]["cam"], **shot.cam}, Variant(m, v, q)      # every scene has its own view, all rounds the same one
     c = {**dict(az=V.pick("az", 0, 0, -14, 14, -24, 24), tilt=V.pick("tilt", 9, 13, 13, 18, 25)), **c}
-    r = LH.pack(shot.w, F, shot.faces, shot.pic, stem, c, q["look"], q["slow"], light=q["light"])
+    r = LH.pack(shot.w, F, shot.faces, shot.pic, stem, c, q["look"], q["slow"], light=q["light"], hold=26 if k == levels(key)[0][-1] else 16)
     return dict(r, goal=float(np.nan_to_num(g)))
 
 

@@ -183,16 +183,25 @@ def still_from(X, n, lim=.015):
         view = (b[:, 2] > -.35) & (np.abs(b[:, 0]) < 1.9)
         go.append(view.any() and np.mean(np.linalg.norm(b - a, axis=1)[view] > .010) > lim)
     go = np.nonzero(go)[0]
-    return min(n, max(40, int(go[-1]) + 15))
+    return min(n, max(60, int(go[-1]) + 15))
 
 
-def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft"):
-    """save one played round for Blender -> the facts for sound and picture. The end of a round with an empty stage is cut"""
+def _quiet(X, n):
+    """nearly nothing moves in the last pictures"""
+    a, b = [np.concatenate([x[f][::7] for x in X]) for f in (max(0, n - 6), n - 1)]
+    view = (b[:, 2] > -.35) & (np.abs(b[:, 0]) < 1.9)
+    return not view.any() or float(np.mean(np.linalg.norm(b - a, axis=1)[view])) < .012
+
+
+def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft", hold=0):
+    """save one played round for Blender -> the facts for sound and picture. The end of a round with an empty stage is cut.
+    hold = so many pictures more of the result when everything has come to rest"""
     n = F["frames"]
     X = [np.asarray(F[a]).reshape(n, -1, 3) for a in ("balls", "hair", "fluid", "manyp") if a in F and len(F[a])] + [s.reshape(n, -1, 3) for s in F["skins"]]
     seen = np.array([np.mean(np.concatenate([(x[f, ::5, 2] > -.35) & (np.abs(x[f, ::5, 0]) < 1.9) for x in X])) for f in range(n)])
     busy = np.nonzero(seen > .04 * max(.05, seen.max()))[0]
-    n = min(n, max(30, int(busy[-1]) + 10 if len(busy) else n))
+    n = min(n, max(66, int(busy[-1]) + 22 if len(busy) else n))
+    whole = n
     n = still_from(X, n, .04 if "fluid" in F and len(F["fluid"]) else .015)
     d = dict(pos=F["pos"][:n], rot=F["rot"][:n])
     for a in ("balls", "hair", "fluid"):
@@ -204,6 +213,9 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft"):
     if w.many:
         d["manyp"], d["manyq"], d["facemv"] = np.asarray(F["manyp"])[:n], np.asarray(F["manyq"])[:n], w.many["v"].astype(np.float32)
         d["facemf"] = np.array([tuple(t) + (-1,) * (4 - len(t)) for t in w.many["f"]], np.int32)
+    rest = hold if n < whole or F["frames"] < 12 or _quiet(X, n) else 0
+    if rest:
+        d = {a: b if a.startswith("face") else np.concatenate([b, np.repeat(b[-1:], rest, 0)]) for a, b in d.items()}
     np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(np.nan_to_num(b), -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid", "manyp") or a.startswith("skin") else b
                                           for a, b in d.items()})
     with open(stem + ".json", "w", encoding="utf-8") as f:
@@ -216,6 +228,8 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft"):
             E[:, 6] = 0
     E[:, 0] *= slow                                          # slow motion: the film runs longer than the physics
     E = E[E[:, 0] < n / 30 - .02]
+    rub = list(rub[:n]) + [rub[n - 1]] * rest if len(rub) else rub
+    n += rest
     S_, same = [d[x].reshape(n, -1) for x in d if not x.startswith("face")], [0]
     for f in range(1, n):
         g = same[-1]
