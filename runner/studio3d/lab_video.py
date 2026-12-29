@@ -235,11 +235,12 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         total += good[p]["seconds"]
     if not keys:
         S = LD.order(S, rng)
+    views = rng.sample(list(LD.ANGLES), len(LD.ANGLES))      # another place for the camera in every replay
     for x, s in enumerate(S):                                # the best second again in slow motion: first, last and every other scene
         if LG.is_goal(s["key"]) and (x % 2 == 0 or x == len(S) - 1):
             j = len(s["rounds"])
             stem = os.path.join(work, f"s{s['id']:02d}r")
-            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng)
+            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng, view=views[x // 2 % len(views)])
             if r:
                 s["rounds"].append(r)
                 s["labels"].append(s["labels"][-1])
@@ -312,8 +313,8 @@ def short(work, sec=55, log=print):
                 h, w = f.shape[:2]
                 q = int(h * 9 / 16) // 2 * 2
                 f = cv2.resize(f[:, (w - q) // 2:(w + q) // 2], (W, H), interpolation=cv2.INTER_CUBIC)
-                if al is None:
-                    al, sh = LM.label(f, s["labels"][j])
+                if al is None:                               # in a replay the sign SLOW MOTION stands there already
+                    al, sh = LM.label(f, "" if r.get("replay") else s["labels"][j])
                     y = np.nonzero((np.maximum(al, sh) > .002).reshape(H, -1).any(1))[0]
                     y0, y1 = (int(y[0]), int(y[-1]) + 1) if len(y) else (0, 1)           # only the lines with words
                     A, B = ((1 - sh) * (1 - al))[y0:y1].astype(np.float32), (255 * al)[y0:y1].astype(np.float32)
@@ -376,10 +377,16 @@ def chunk(work, cid, samples=None, log=print):
             box = json.load(f)["boxes"]
         stage = cv2.imread(os.path.join(fd, "f_-0001.png"))
         al, sh = LM.label(stage, s["labels"][j])
+        slow = s["rounds"][j].get("slow_until", 0)
+        if slow:
+            sign, cover = LM.slow_sign(W, H)
         for f in range(a, b):
             c = cv2.imread(os.path.join(fd, f"f_{same[f]:05d}.png"))
             im = LM.paste(stage, c, box[same[f]], W, H) * (1 - sh)
             im = im * (1 - al) + 255 * al
+            if f < slow + 8:                                 # the sign is there as long as the picture is slow
+                q = cover * min(1.0, (f + 1) / 7, (slow + 8 - f) / 8)
+                im = im * (1 - q) + sign * q
             im = im * dip(s, j, f, si, len(P["scenes"]))
             enc.stdin.write(im.astype(np.uint8)[..., ::-1].tobytes())
         for p in glob.glob(os.path.join(fd, "*.png")):

@@ -147,6 +147,33 @@ def sound(R, fps, seed):
     return out
 
 
+def slow_sign(W, H):
+    """yellow sign SLOW MOTION in the middle above, for the replays -> (picture, how much of it covers the video), both H x W x 3"""
+    from PIL import Image, ImageDraw, ImageFont
+    q, txt = 3, "SLOW MOTION"
+    ft = ImageFont.truetype(os.path.join(os.path.dirname(HERE), "Inter.woff2"), int(H * .040 * q))
+    try:
+        ft.set_variation_by_axes([32, 850] if len(ft.get_variation_axes()) > 1 else [850])
+    except OSError:
+        pass
+    b, h = ft.getbbox(txt), int(H * .074)
+    tri = int(H * .026)                                      # the sign for slow: a bar and an arrow
+    w = int((b[2] - b[0]) / q + h * .95 + tri * 1.9)
+    pic, on = Image.new("RGB", (w * q, h * q), (255, 214, 10)), Image.new("L", (w * q, h * q), 0)
+    d = ImageDraw.Draw(pic)
+    ImageDraw.Draw(on).rounded_rectangle((0, 0, w * q - 1, h * q - 1), h * q * .32, 255)
+    x, m = h * .40 * q, h * q / 2
+    d.rectangle((x, m - tri * q * .5, x + tri * q * .24, m + tri * q * .5), fill=(17, 17, 20))
+    a = x + tri * q * .46
+    d.polygon([(a, m - tri * q * .5), (a, m + tri * q * .5), (a + tri * q * .85, m)], fill=(17, 17, 20))
+    d.text((x + tri * q * 1.75 - b[0], m - (b[1] + b[3]) / 2), txt, (17, 17, 20), ft)
+    pic, on = [np.asarray(i.resize((w, h), Image.LANCZOS)).astype(np.float32) for i in (pic, on)]
+    P, A = np.zeros((H, W, 3), np.float32), np.zeros((H, W, 1), np.float32)
+    x, y = (W - w) // 2, int(H * .032)
+    P[y:y + h, x:x + w], A[y:y + h, x:x + w] = pic[..., ::-1], on[..., None] / 255
+    return P, A
+
+
 def paste(stage, c, b, W, H):
     """put a drawn part back on the empty stage, with a soft seam except at the edge of the picture"""
     im = stage.copy()

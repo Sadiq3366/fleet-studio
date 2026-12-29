@@ -243,16 +243,21 @@ def _film(go, n, slow, most):
             t.append(t[-1] + (1 - u) / slow + u * fast)
         if len(t) <= most:
             break
-    return np.minimum(np.array(t), n - 1.01)
+    t = np.minimum(np.array(t), n - 1.01)
+    return t, int(np.searchsorted(t, a + w + 7))            # and how long it is slow
 
 
-def replay(stem, out, r, rng, slow=2.4, seconds=6.5):
+# where the camera of a replay stands: (degrees around, height angle, how close); never where the scene was seen from before
+ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.80, .88)), side=((-58, 58), (11, 16), (.76, .84)))
+
+
+def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     """the best second of a round once more, and what comes of it: slow motion, from another side and closer -> facts of the new round"""
     P, _ = features(stem, r["frames"])
     n = min(r["frames"], len(P))
     if n < 40:
         return None
-    t = _film((P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1))[:n], n, slow, int(seconds * 30))
+    t, until = _film((P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1))[:n], n, slow, int(seconds * 30))
     i, u = t.astype(int), t - t.astype(int)
     D = np.load(stem + ".npz", allow_pickle=False)
     d = {}
@@ -276,9 +281,14 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5):
     with open(stem + ".json", encoding="utf-8") as f:
         S = json.load(f)
     c, m = S["cam"], P[i[0]:i[-1] + 1]
-    h = c["height"] * rng.choice([.72, .78, .84])
+    around, tilt, near = ANGLES[view or rng.choice(list(ANGLES))]
+    before = c.get("az", 0)
+    turn = max(around, key=lambda a: (abs(a - before) > 34, rng.random()))       # clearly another side than before
+    if any(q["mat"] == "floor" for q in S["prims"]):         # from lower down one would see where the floor ends
+        tilt = max(tilt[0], 11), max(tilt[1], 14)
+    h = c["height"] * rng.uniform(*near)
     z = float(np.clip(np.median(m[:, 0]), h * .30, c["at"][2] + .25))
-    S["cam"] = dict(c, height=h, at=(float(np.clip(np.median(m[:, 2]), -.7, .7)), 0, z), az=c.get("az", 0) + rng.choice([-32, -24, 24, 32]), tilt=rng.choice([7, 10, 20, 26]))
+    S["cam"] = dict(c, height=h, at=(float(np.clip(np.median(m[:, 2]), -.7, .7)), 0, z), az=turn, tilt=round(rng.uniform(*tilt), 1))
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)
@@ -290,7 +300,7 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5):
     for x in range(1, len(t)):                               # pictures of the rest are drawn once
         q = same[-1]
         same.append(q if old[i[x] + 1] == old[i[q]] else x)
-    return dict(r, frames=len(t), same=same, events=E.round(4).tolist(), rub=[round(float(x), 4) for x in rub], replay=True)
+    return dict(r, frames=len(t), same=same, events=E.round(4).tolist(), rub=[round(float(x), 4) for x in rub], replay=True, slow_until=until)
 
 
 def thin(work, i, keep):
