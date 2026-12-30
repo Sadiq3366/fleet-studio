@@ -38,9 +38,11 @@ def moments(S, ztext):
     as different as possible, with the middle one really in between"""
     C, fits = [], True
     for s in S:
-        z0, q = s[0, :, 2].mean(), []
+        z0, q = s[0][s[0, :, 2] > -3][:, 2].mean(), []         # splinters wait far below until the glass breaks: they do not count
         for f in range(10, len(s), 2):
-            p = s[f]
+            p = s[f][s[f, :, 2] > -3]
+            if len(p) < 4:
+                continue
             ok = (np.abs(p[:, 0]) < .8) & (p[:, 2] > -.3) & (p[:, 2] < ztext)
             fall = z0 - 4.9 * (f / 30) ** 2                  # still in free fall = nothing has happened yet
             if ok.mean() > .45 and (p[:, 2] > ztext).mean() < .04 and p[:, 2].mean() > fall + .22:
@@ -48,6 +50,9 @@ def moments(S, ztext):
                 q.append((f, v[:, 2].mean() * 1.4, v[:, 0].std() * 1.5, v[:, 2].std() * 2.2, ok.mean() * .5))
         fits &= bool(q)
         C.append(np.array(q[::max(1, len(q) // 28)] if q else [(min(len(s) - 1, 30), 0, 0, 0, 0)]))
+    e = C[2][:, 2]                                           # the strongest round shows what happened: not the glass that is still whole
+    if len(e) > 3 and e.max() > 1.35 * max(1e-6, e.min()):
+        C[2] = C[2][e >= e.min() + .55 * (e.max() - e.min())]
     A, B, D = (c[:, 1:] for c in C)
     ab = np.linalg.norm(A[:, None] - B[None], axis=2)
     bd = np.linalg.norm(B[:, None] - D[None], axis=2)
@@ -155,10 +160,10 @@ def make(key, work, out, samples=64, badge=None, style="three"):
     S = [points(d) for d in D]
     P = np.vstack([s[len(s) // 4:].reshape(-1, 3) for s in S])
     P = P[(P[:, 2] > -.1) & (P[:, 2] < 1.6)]
-    half = float(np.clip(np.percentile(np.abs(P[:, 0]), 88) + .10, .58, .80)) if len(P) else .75
+    half = float(np.clip(np.percentile(np.abs(P[:, 0]), 78) + .07, .45, .74)) if len(P) else .75
     for _ in range(7):                                       # step back until every panel has a moment below the words
         height = 2 * half * PH / PW
-        at = (0, 0, -.36 + height / 2)
+        at = (0, 0, -.30 * half / .58 + height / 2)
         F, fits = landing(D, half, at[2] + .26 * height) if "/weight" in key else moments(S, at[2] + .26 * height)
         if fits:
             break

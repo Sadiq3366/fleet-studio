@@ -158,10 +158,10 @@ def _(k, V):
     R, h = V.num("hole", .258, .270), .74
     down = lambda t: ((0, 0, 1.85 - 1.22 * ease(t, .35, 1.7)), (0, 0, 0))                                            # noqa: E731  it stays down: going up it would pull the body out again
     top = V.pick("top", "box", "cyl")
-    plate = P("holed", (.55, .55, .05, .02, R), (0, 0, h), (0, 0, 45), V.stone, mu=.02)
+    plate = P("holed", (.55, .55, .05, .02, R), (0, 0, h), (0, 0, 0), V.stone, mu=.02)
     w = world(V, [plate, P("ring", (R + .012, .018), (0, 0, h + .05), mat="gold", mu=.02), P("cyl", (R * .92, .06, .02), (0, 0, 9), mat=V.metal, move=down),
                   P("cyl", (.035, .9, .005), (0, 0, 9), mat="steel", move=lambda t: ((0, 0, down(t)[0][2] + .95), (0, 0, 0)))]
-              + posts(.62 if top == "box" else .60, h - .04, 4, .028, V.metal, 0), sub=26)
+              + posts(.68, h - .04, 4, .028, V.metal, 45), sub=26)               # a leg in every corner, the view in front is free
     s = "Ball"                                               # corners were pushed through the plate
     f = body(V, w, k, (0, 0, h + .05 + .34), s, V.num("r", .285, .305), pieces=110, breaks=1.0)
     return Shot(w, f, T=3.6, goal=below(h - .12))
@@ -203,7 +203,7 @@ def _(k, V):
 def _(k, V):
     """a stretched soft sheet: a heavier and heavier ball falls on it"""
     h, R = .95, .62
-    prims = [P("box", (.70, .045, .045, .015), (0, s * .62, h), mat=V.stone) for s in (-1, 1)] + [P("box", (.045, .70, .045, .015), (s * .62, 0, h), mat=V.stone) for s in (-1, 1)]
+    prims = [P("box", (.70, .045, .045, .015), (0, s * .62, h), mat=V.stone) for s in (-1, 1)] + [P("box", (.041, .61, .041, .012), (s * .62, 0, h), mat=V.stone) for s in (-1, 1)]
     w = world(V, prims + [q for q in posts(.88, h - .04, 4, .032, V.metal)], sub=26)
     sp = .05
     b = S.block(.60, .60, .042, .02, 26)

@@ -265,14 +265,17 @@ def view_of(machine, view):
     return "high" if machine in ROUND or machine in ("walls", "brushwalls") else "low" if machine == "duel" and view == "high" else view
 
 
-def _fit(S, X, H, near, Y, whole=None):
+def _fit(S, X, H, near, Y, whole=None, first=0):
     """the camera S["cam"] looks at the middle of everything that moves (points X; Y = in the slow part), as close as near * H,
-    further back when something would be cut off, at most 1.5 * H"""
+    further back only when the machine or the row at the start would be cut off: what flies away may leave the picture"""
     c = S["cam"]
     e, a = np.radians(c["tilt"]), np.radians(c["az"])
     right = np.array([np.cos(a), np.sin(a), 0])
     up = np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
-    u, v = [], []
+    u, v, need = [], [], 0.0
+    q = X[:max(1, first)][(X[:max(1, first), 2] > -.1) & (np.abs(X[:max(1, first), 0]) < 1.5)] @ right       # how wide everything is before it starts
+    if len(q):
+        need = float(np.ptp(np.percentile(q, [2, 98]))) / 16 * 9 * 1.12
     for x in (X, Y):
         x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.5) & (np.abs(x[:, 1]) < (.75 if c["tilt"] > 30 else 1.5))]   # from above, what flies to the camera would pull the view down
         if len(x):
@@ -287,9 +290,10 @@ def _fit(S, X, H, near, Y, whole=None):
             C = np.array([(w * x, w * y, k * s) for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)) for s in (-1, 1)]) + p
             u.append(np.array([(C @ right).min(), (C @ right).max()]))
             v.append(np.array([(C @ up).min(), (C @ up).max()]))
+            need = max(need, 1.12 * (max(q[1] for q in v[2:]) - min(q[0] for q in v[2:])))
     u, v = (np.array([np.min(q, 0)[0], np.max(q, 0)[1]]) for q in (u, v))
     wide, high = u[1] - u[0], v[1] - v[0]
-    h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, 1.5 * H))
+    h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, max(.9 * H, min(1.5 * H, need))))
     at = np.array(c["at"], float)
     at += right * (u.mean() - at @ right)
     lift = np.clip(v[0] - .13 * h + h / 2 - at @ up, -.45 * h, .45 * h) / np.cos(e)
@@ -335,7 +339,7 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     S["cam"] = dict(c, az=turn, tilt=round(rng.uniform(*tilt), 1))
     X = [d[k].reshape(len(t), -1, 3)[::6] for k in d if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin")]
     X, Y = (np.concatenate([x[:m, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000 for x in X]) for m in (None, until // 6 + 1))
-    _fit(S, X, c["height"], rng.uniform(*near), Y, d["pos"][0].astype(float) if view == "high" else None)
+    _fit(S, X, c["height"], rng.uniform(*near), Y, d["pos"][0].astype(float) if view == "high" else None, len(X) // max(1, len(range(0, len(t), 6))))
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)
