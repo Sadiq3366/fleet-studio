@@ -39,7 +39,7 @@ def features(stem, frames):
     return P, bool(np.isfinite(np.where(seen[..., None], x, 0)).all())
 
 
-def judge(R, stems):
+def judge(R, stems, kind=""):
     """-> (reason or "", rounds to keep, score, facts). Good = something happens within a second, it stays in the picture, and every
     round ends in another way. Rounds that only repeat the one before are taken out"""
     P, late = [], []
@@ -61,7 +61,7 @@ def judge(R, stems):
     E = [end(p) for p in P]
     keep = [0]
     for j in range(1, len(E)):
-        if np.abs(E[j] - E[keep[-1]]).sum() > .22:
+        if np.abs(E[j] - E[keep[-1]]).sum() > (.08 if kind in ("cubes", "balls", "size", "hair") else .22):       # more and smaller things look different anyway
             keep.append(j)
     if len(keep) < 2:
         return "the rounds look alike", [], 0, {}
@@ -134,7 +134,7 @@ def frame(stems):
     return h / H
 
 
-WEAK = {"jump"}                                              # too little happens: not chosen any more
+WEAK = {"jump", "yank"}                                              # too little happens: not chosen any more
 
 
 def choose(kind, before, mem, used, rng):
@@ -146,6 +146,8 @@ def choose(kind, before, mem, used, rng):
     if not C:
         raise RuntimeError("no machine left for this video")
     if not kind and sum(n not in CALM for n in before) < 2:  # a strong scene to open and one to close, always
+        C = [n for n in C if n not in CALM] or C
+    elif not kind and sum(n in CALM for n in before) >= max(1, (len(before) + 1) // 4):     # at most every fourth scene is a calm one
         C = [n for n in C if n not in CALM] or C
     kinds = [A[n]["kind"] for n in before]
     same = [n for n in C if A[n]["kind"] in LIKE.get(kind, ())] if kind else []
@@ -161,26 +163,28 @@ def choose(kind, before, mem, used, rng):
     raise RuntimeError(f"{n} has no new variant")
 
 
-DARK = ("night", "graphite", "navy", "wine", "plum", "forest")
+# The eye must go to the action: a calm wall, a stand of pale stone, one strong colour. A video is bright or dark, never mixed.
+BRIGHT = ("beige", "sand", "cream", "pearl", "ice", "fog", "dusk", "sage", "blush", "peach", "lilac", "sky")
+DARK = ("graphite", "night", "navy", "slate", "mocha", "pine", "berry")
+ROUND = {"twist", "hourglass", "tube", "spiral", "centrifuge", "vase", "statue", "cascade", "tower", "fountain", "spinpaint", "pool", "galton"}     # look the same from every side
 
 
 def theme(mem, rng):
     """the style of a whole video: three studios that belong together, two lights, two stands, one stone, one metal, four colours, side of
     the camera. What the last videos had is not taken; the same style never comes twice"""
     old = [v["theme"] for v in mem["videos"] if v.get("theme")]
-    key = lambda t: (tuple(sorted(t["looks"])), t["stone"], t["metal"])                                            # noqa: E731
+    key = lambda t: (tuple(sorted(t["looks"])), t["stone"], t["metal"], tuple(sorted(t["lights"])), tuple(sorted(t["stands"])))                 # noqa: E731
+    was = [t["looks"][0] in DARK for t in old[-3:]]
     done, near = {key(t) for t in old}, old[-6:]
     lately = lambda x: sum((i + 1) * (x in (t["looks"] + [t["stone"], t["metal"]])) for i, t in enumerate(near))   # noqa: E731  newer = worse
     best = None
     for _ in range(400):
-        looks = rng.sample(LX.LOOKS, 3)
-        dark = sum(x in DARK for x in looks)
-        if dark == 2:                                        # bright studios, or a dark video
-            continue
+        dark = not any(was) and rng.random() < (.75 if len(was) == 3 else .3)       # about every fourth video is a dark one
+        looks = rng.sample(DARK if dark else BRIGHT, 3)
         ok = [c for c in LG.COLOURS if sum(c in LX.CLASH.get(x, []) for x in looks) <= 1]
-        if len(ok) < 4:
+        if len(ok) < 5:
             continue
-        t = dict(looks=looks, stone=rng.choice(LG.STONES), metal=rng.choice(LG.METALS), lights=rng.sample(["soft", "side", "cool"] if dark else LG.LIGHTS, 2), stands=rng.sample(LG.STANDS, 2), thumb="two" if old and old[-1].get("thumb") != "two" and rng.random() < .5 else "three", colours=rng.sample(ok, 4))
+        t = dict(looks=looks, stone=rng.choice(["marble", "granite"]), metal=rng.choice([x for x in LG.METALS if x != "ink"]), lights=rng.sample(["soft", "side", "cool"] if dark else LG.LIGHTS, 2), stands=rng.sample(LG.STANDS, 2), thumb="two" if old and old[-1].get("thumb") != "two" and rng.random() < .5 else "three", colours=rng.sample(ok, 5))
         if key(t) in done:
             continue
         bad = sum(lately(x) for x in looks) + 2 * lately(t["stone"]) + lately(t["metal"]) + sum(set(t["lights"]) == set(q["lights"]) for q in near[-3:]) + sum(set(t["stands"]) == set(q["stands"]) for q in near[-3:]) + sum(len(set(t["colours"]) & set(q["colours"])) for q in near[-1:])
@@ -198,7 +202,10 @@ def dress(key, slot, walls, mem, rng, T):
         ok = [c for c in ok if c != "red"] or [c for c in LG.COLOURS if c != "red"]
     if hue is not None:                                      # never the colour the reference video had there
         ok = [c for c in ok if min(abs(LX.HUE[c] - hue), 360 - abs(LX.HUE[c] - hue)) > 40] or ok
-    q = dict(look=look, colour=rng.choice(new(ok, "colour")), light=rng.choice(new(T["lights"], "light")), stand=rng.choice(new(T["stands"], "stand")), slow=round(rng.uniform(1.15, 1.45), 2))
+    ok = new(ok, "colour")
+    seen = [w["colour"] for w in walls]
+    ok = [c for c in ok if seen.count(c) == min(seen.count(x) for x in ok)]          # every colour once before one comes again
+    q = dict(look=look, colour=rng.choice(ok), light=rng.choice(new(T["lights"], "light")), stand=rng.choice(new(T["stands"], "stand")), slow=round(rng.uniform(1.15, 1.45), 2))
     walls.append(q)
     r = slot.get("rounds") or 0
     return f"{key}@{q['colour']},{q['look']},l-{q['light']},s-{q['stand']},t-{T['stone']},m-{T['metal']}" + (f",r{r}" if r else "") + f",x{q['slow']:.2f}"
@@ -219,7 +226,7 @@ def order(S, rng):
     for _ in range(200):
         rng.shuffle(T)
         L = [first] + T + ([last] if last else [])
-        bad = sum(group(a) == group(b) for a, b in zip(L, L[1:])) + sum(LG.parse(a["key"])[2]["look"] == LG.parse(b["key"])[2]["look"] for a, b in zip(L, L[1:]))
+        bad = sum(group(a) == group(b) for a, b in zip(L, L[1:])) + sum(LG.parse(a["key"])[2]["look"] == LG.parse(b["key"])[2]["look"] for a, b in zip(L, L[1:])) + 2 * sum(LG.parse(a["key"])[2]["colour"] == LG.parse(b["key"])[2]["colour"] for a, b in zip(L, L[1:]))
         if best is None or bad < best[0]:
             best = (bad, list(L))
         if not bad:
@@ -253,17 +260,22 @@ def _film(go, n, slow, most):
 ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.80, .88)), side=((-58, 58), (11, 16), (.76, .84)))
 
 
-def _fit(S, X, H, near):
-    """the camera S["cam"] looks at the middle of everything that moves (points X), as close as near * H,
+def _fit(S, X, H, near, Y):
+    """the camera S["cam"] looks at the middle of everything that moves (points X; Y = in the slow part), as close as near * H,
     further back when something would be cut off, at most H"""
     c = S["cam"]
     e, a = np.radians(c["tilt"]), np.radians(c["az"])
     right = np.array([np.cos(a), np.sin(a), 0])
     up = np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
-    X = X[(X[:, 2] > -.1) & (np.abs(X[:, 0]) < 1.5)]
-    if not len(X):
+    u, v = [], []
+    for x in (X, Y):
+        x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.5)]
+        if len(x):
+            u.append(np.percentile(x @ right, [2, 98]))
+            v.append(np.percentile(x @ up, [2, 95]))
+    if not u:
         return
-    u, v = np.percentile(X @ right, [2, 98]), np.percentile(X @ up, [2, 95])
+    u, v = (np.array([np.min(q, 0)[0], np.max(q, 0)[1]]) for q in (u, v))
     wide, high = u[1] - u[0], v[1] - v[0]
     h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, H))
     at = np.array(c["at"], float)
@@ -310,8 +322,8 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
         tilt = max(tilt[0], 11), max(tilt[1], 14)
     S["cam"] = dict(c, az=turn, tilt=round(rng.uniform(*tilt), 1))
     X = [d[k].reshape(len(t), -1, 3)[::6] for k in d if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin")]
-    X = np.concatenate([x[:, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000 for x in X])
-    _fit(S, X, c["height"], rng.uniform(*near))
+    X, Y = (np.concatenate([x[:m, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000 for x in X]) for m in (None, until // 6 + 1))
+    _fit(S, X, c["height"], rng.uniform(*near), Y)
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)

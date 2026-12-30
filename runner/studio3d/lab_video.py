@@ -186,7 +186,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                         continue
                     used.add(key)
                     order.append(LG.parse(key)[0])
-                    key = LD.dress(key, q if fmt == "reference" else dict(q, rounds=rng.choice([0, 0, 0, 3])), dresses, mem, rng, style)
+                    key = LD.dress(key, q if fmt == "reference" else dict(q, rounds=3 if order[-1] in LD.CALM else rng.choice([0, 0, 0, 3])), dresses, mem, rng, style)
                 todo.append((p, idn, key))
                 idn += 1
             jobs = {(i, j): ex.submit(_play, (k, i, j, x, work)) for _, i, k in todo for j, x in enumerate(LS.levels(k)[0])}
@@ -196,7 +196,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                     rounds = [jobs[i, j].result()[2] for j in range(n)]
                     stems, score = [os.path.join(work, f"s{i:02d}r{j}") for j in range(n)], 3.0
                     if LG.is_goal(k):
-                        why, keep, diff, facts = LD.judge(rounds, stems)
+                        why, keep, diff, facts = LD.judge(rounds, stems, LG.ALL[LG.parse(k)[0]]["kind"])
                         score = diff
                         if not why and len(keep) < n and not keys:       # rounds that only repeat the one before go
                             at = [LG.ALL[LG.parse(k)[0]]["levels"].index(LS.levels(k)[0][x]) for x in keep]
@@ -216,10 +216,10 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
                 else:
                     if LG.is_goal(k):
                         LD.frame([os.path.join(work, f"s{i:02d}r{j}") for j in range(n)])
-                    good[p] = dict(key=k, id=i, name=name(k), labels=[LS.words(LS.levels(k)[1], x) for x in LS.levels(k)[0]], rounds=rounds, score=score, seconds=sum(r["frames"] for r in rounds) / fps)
+                    good[p] = dict(key=k, id=i, name=name(k), labels=[LS.words(LS.levels(k)[1], x) for x in LS.levels(k)[0]], rounds=rounds, score=score, seconds=sum(r["frames"] for r in rounds) / fps)       # the slow motion comes on top
             if keys:
                 break
-            length = sum(s["seconds"] for s in good.values())
+            length = sum(s["seconds"] + 5 for s in good.values())
             if attempt < 5 and len(good) == len(slots) and length < minutes * 60:     # rounds were short: more scenes
                 n = len(slots) + math.ceil((minutes * 60 - length) / max(8, length / len(good)))
                 pool = FRESH if fmt == "reference" else list(LX.FORMATS[fmt][0])
@@ -232,15 +232,15 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         if total >= minutes * 60:
             break
         S.append(good[p])
-        total += good[p]["seconds"]
+        total += good[p]["seconds"] + 5
     if not keys:
         S = LD.order(S, rng)
     views = rng.sample(list(LD.ANGLES), len(LD.ANGLES))      # another place for the camera in every replay
-    for x, s in enumerate(S):                                # the best second again in slow motion: first, last and every other scene
-        if LG.is_goal(s["key"]) and (x % 2 == 0 or x == len(S) - 1):
+    for x, s in enumerate(S):                                # the best second of every scene again in slow motion
+        if LG.is_goal(s["key"]):
             j = len(s["rounds"])
             stem = os.path.join(work, f"s{s['id']:02d}r")
-            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng, view=views[x // 2 % len(views)])
+            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng, view="high" if LG.parse(s["key"])[0] in LD.ROUND else views[x % len(views)])
             if r:
                 s["rounds"].append(r)
                 s["labels"].append(s["labels"][-1])

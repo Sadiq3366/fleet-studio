@@ -73,10 +73,11 @@ def stand(kind, stone, hole=0.0):
     """what the machine stands on. hole = a pit in the middle"""
     if hole:
         return [P("holed", (.80, .80, 1.0, .05, hole), (0, 0, -1.0), (0, 0, 45), stone)]
-    return {"square": [P("box", (.78, .78, 1.0, .05), (0, 0, -1.0), (0, 0, 45), stone)],
-            "round": [P("cyl", (.95, 1.0, .05), (0, 0, -1.0), mat=stone)],
+    base = "marble" if stone == "granite" else "granite"     # a plate on a block of the other stone
+    return {"square": [P("box", (.78, .78, .06, .025), (0, 0, -.06), (0, 0, 45), stone), P("box", (.73, .73, 1.0, .04), (0, 0, -1.12), (0, 0, 45), base)],
+            "round": [P("cyl", (.95, .06, .025), (0, 0, -.06), mat=stone), P("cyl", (.89, 1.0, .04), (0, 0, -1.12), mat=base)],
             "table": [P("box", (1.45, .62, .09, .04), (0, 0, -.09), mat=stone), P("cyl", (.12, .9, .02), (0, 0, -1.08), mat="steel")],
-            "drum": [P("cyl", (.98, .16, .05), (0, 0, -.16), mat=stone), P("cyl", (.80, .05, .01), (0, 0, -.36), mat="gold"), P("cyl", (.98, .8, .05), (0, 0, -1.21), mat=stone)],
+            "drum": [P("cyl", (.98, .16, .05), (0, 0, -.16), mat=stone), P("cyl", (.80, .05, .01), (0, 0, -.36), mat="gold"), P("cyl", (.98, .8, .05), (0, 0, -1.21), mat=base)],
             "floor": [P("box", (40, 40, .10, .0), (0, 20, -.10), mat="floor", mu=.5)]}[kind]
 
 
@@ -153,11 +154,11 @@ def grid(nx, ny, nz, d, z0, gap=1.01):
 @machine("keyhole", "a Hole That Is Too Small", "squeeze", "soft", SOFT4, 6, cam=dict(height=1.95, at=(0, 0, .66)))
 def _(k, V):
     """a steel plunger pushes the body through a hole that is smaller than the body"""
-    R, h = V.num("hole", .230, .245), .72
-    down = lambda t: ((0, 0, 1.85 - 1.36 * ease(t, .35, 1.7) + 1.1 * ease(t, 2.2, 3.0)), (0, 0, 0))                  # noqa: E731
+    R, h = V.num("hole", .258, .270), .74
+    down = lambda t: ((0, 0, 1.85 - 1.22 * ease(t, .35, 1.7)), (0, 0, 0))                                            # noqa: E731  it stays down: going up it would pull the body out again
     top = V.pick("top", "box", "cyl")
     plate = P("holed", (.55, .55, .05, .02, R), (0, 0, h), (0, 0, 45), V.stone, mu=.02)
-    w = world(V, [plate, P("ring", (R + .012, .018), (0, 0, h + .05), mat="gold", mu=.02), P("cyl", (R * .74, .06, .02), (0, 0, 9), mat=V.metal, move=down),
+    w = world(V, [plate, P("ring", (R + .012, .018), (0, 0, h + .05), mat="gold", mu=.02), P("cyl", (R * .92, .06, .02), (0, 0, 9), mat=V.metal, move=down),
                   P("cyl", (.035, .9, .005), (0, 0, 9), mat="steel", move=lambda t: ((0, 0, down(t)[0][2] + .95), (0, 0, 0)))]
               + posts(.62 if top == "box" else .60, h - .04, 4, .028, V.metal, 0), sub=26)
     s = V.pick("shape", "Ball", "Cube", "Star", "Capsule")
@@ -911,12 +912,10 @@ def play(key, k, stem):
 def name(key):
     m = parse(key)[0]
     q = ALL[m]
-    first = {"soft": "Glass to Jelly", "weight": "1 kg to 300 kg", "speed": "Slow to Fast", "balls": "Thousands of Balls", "cubes": "1 Cube to 2,744", "size": "Small to Big Balls", "magnet": "Steel Balls vs",
+    L = levels(key)[0]                                       # the rounds that are really shown
+    first = {"soft": "Glass to Jelly" if L[0] == 0 else "Hard to Soft", "weight": f"{L[0]:,} kg to {L[-1]:,} kg", "speed": "Slow to Fast", "balls": f"{L[0]:,} to {L[-1]:,} Balls",
+             "cubes": f"{LS.words('{k:,} Cubes', L[0])} to {L[-1]:,}", "size": "Small to Big Balls", "magnet": "Steel Balls vs",
              "hair": "Brush Ball vs", "liquid": "Liquid Paint vs", "chain": "Small to Big Gaps", "angle": "Small to Big Swing", "height": "Low to High"}[q["kind"]]
-    if q["kind"] == "balls" and max(q["levels"]) < 1000:     # only what is true
-        first = f"{q['levels'][0]} to {q['levels'][-1]} Balls"
-    if m == "floors":
-        first = "1 kg to 100 kg"
     return f"{first} {q['words']}" if first.endswith("vs") else f"{first}: {q['words'][0].upper() + q['words'][1:]}"
 
 
