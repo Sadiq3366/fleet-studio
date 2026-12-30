@@ -143,6 +143,11 @@ def star(R, h, points=5, deep=.42, n=100, rd=.05):
     N = np.vstack([N, [[0, 0, -1], [0, 0, 1]]])
     F += [(k, (j + 1) % n, j) for j in range(n)] + [(k + 1, k - n + j, k - n + (j + 1) % n) for j in range(n)]
 
+    def out(f):                                              # does this face look outwards?
+        c = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]])
+        return c @ N[list(f)].mean(0) >= 0
+    F = [f if out(f) else f[::-1] for f in F]
+
     def inside(P, d):
         t = np.arctan2(P[:, 1], P[:, 0])
         return (np.hypot(P[:, 0], P[:, 1]) <= rad(t) - 1.25 * d) & (np.abs(P[:, 2]) <= h - d + 1e-9)

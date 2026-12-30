@@ -259,7 +259,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         if int(os.path.basename(f)[1:].split("r")[0]) not in keep:
             os.remove(f)
     # chunks of about the same work, cut inside a round when it is long
-    wet = {"tower", "statue", "tank", "dam", "spinpaint"}
+    wet = {"melt", "tower", "statue", "tank", "dam", "spinpaint"}
     cost = lambda k: (3.0 if LG.parse(k)[0] in wet else 2.0 if "brush" in k else 1.3) if LG.is_goal(k) else COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
     step = 12 if res == "4k" else 40                         # a 4K picture of glass or paint can take minutes on a slow machine
     parts = [(cost(s["key"]) * len(set(r["same"][a:a + step])), si, j, a, min(r["frames"], a + step))

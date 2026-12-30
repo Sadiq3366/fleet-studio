@@ -134,7 +134,7 @@ def frame(stems):
     return h / H
 
 
-WEAK = {"jump", "yank"}                                              # too little happens: not chosen any more
+WEAK = {"jump", "yank", "twist", "fountain", "rollers"}                                              # too little happens: not chosen any more
 
 
 def choose(kind, before, mem, used, rng):
@@ -166,7 +166,7 @@ def choose(kind, before, mem, used, rng):
 # The eye must go to the action: a calm wall, a stand of pale stone, one strong colour. A video is bright or dark, never mixed.
 BRIGHT = ("beige", "sand", "cream", "pearl", "ice", "fog", "dusk", "sage", "blush", "peach", "lilac", "sky")
 DARK = ("graphite", "night", "navy", "slate", "mocha", "pine", "berry")
-ROUND = {"twist", "hourglass", "tube", "spiral", "centrifuge", "vase", "statue", "cascade", "tower", "fountain", "spinpaint", "pool", "galton"}     # look the same from every side
+ROUND = {"melt", "twist", "hourglass", "tube", "spiral", "centrifuge", "vase", "statue", "cascade", "tower", "fountain", "spinpaint", "pool", "galton"}     # look the same from every side
 
 
 def theme(mem, rng):
@@ -262,27 +262,34 @@ ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.
 
 def view_of(machine, view):
     """what is round looks different only from above; two things far apart would cover the words from above"""
-    return "high" if machine in ROUND else "low" if machine == "duel" and view == "high" else view
+    return "high" if machine in ROUND or machine in ("walls", "brushwalls") else "low" if machine == "duel" and view == "high" else view
 
 
-def _fit(S, X, H, near, Y):
+def _fit(S, X, H, near, Y, whole=None):
     """the camera S["cam"] looks at the middle of everything that moves (points X; Y = in the slow part), as close as near * H,
-    further back when something would be cut off, at most H"""
+    further back when something would be cut off, at most 1.5 * H"""
     c = S["cam"]
     e, a = np.radians(c["tilt"]), np.radians(c["az"])
     right = np.array([np.cos(a), np.sin(a), 0])
     up = np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
     u, v = [], []
     for x in (X, Y):
-        x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.5)]
+        x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.5) & (np.abs(x[:, 1]) < (.75 if c["tilt"] > 30 else 1.5))]   # from above, what flies to the camera would pull the view down
         if len(x):
             u.append(np.percentile(x @ right, [2, 98]))
             v.append(np.percentile(x @ up, [2, 95]))
     if not u:
         return
+    for q, p in zip(S["prims"], whole if whole is not None else []):                    # a bowl or glass must not be cut off
+        z = q["size"]
+        w, k = (z[0], z[1]) if q["kind"] in ("cyl", "ring") else (max(z[:2]), z[2] if len(z) > 2 else z[0])
+        if -.02 < p[2] < 3 and max(w, k) < .85 and abs(p[0]) < 1.5:
+            C = np.array([(w * x, w * y, k * s) for x, y in ((1, 0), (-1, 0), (0, 1), (0, -1)) for s in (-1, 1)]) + p
+            u.append(np.array([(C @ right).min(), (C @ right).max()]))
+            v.append(np.array([(C @ up).min(), (C @ up).max()]))
     u, v = (np.array([np.min(q, 0)[0], np.max(q, 0)[1]]) for q in (u, v))
     wide, high = u[1] - u[0], v[1] - v[0]
-    h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, H))
+    h = float(np.clip(max(high * 1.3, wide / 16 * 9 * 1.36), near * H, 1.5 * H))
     at = np.array(c["at"], float)
     at += right * (u.mean() - at @ right)
     lift = np.clip(v[0] - .13 * h + h / 2 - at @ up, -.45 * h, .45 * h) / np.cos(e)
@@ -328,7 +335,7 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     S["cam"] = dict(c, az=turn, tilt=round(rng.uniform(*tilt), 1))
     X = [d[k].reshape(len(t), -1, 3)[::6] for k in d if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin")]
     X, Y = (np.concatenate([x[:m, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000 for x in X]) for m in (None, until // 6 + 1))
-    _fit(S, X, c["height"], rng.uniform(*near), Y)
+    _fit(S, X, c["height"], rng.uniform(*near), Y, d["pos"][0].astype(float) if view == "high" else None)
     with open(out + ".json", "w", encoding="utf-8") as f:
         json.dump(S, f)
     E = np.array(r["events"], float).reshape(-1, 7)
