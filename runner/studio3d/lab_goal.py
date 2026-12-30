@@ -90,7 +90,8 @@ def body(V, w, k, pos, shape=None, r=.30, rot=(0, 0, 0), clear=None, weight=1.0,
     """the main character, from glass (0) to jelly (100) -> faces"""
     shape = shape or V.pick("shape", "Ball", "Cube", "Ring", "Capsule")
     b, sp = form(shape, r)
-    c = ("jelly:" if (V.pick("clear", True, False, False) if clear is None else clear) else "") + V.colour
+    k = k and round(6 + .66 * k)                             # 100% is still a jelly that holds together, not a rag
+    c = ("jelly:" if shape != "Star" and (V.pick("clear", True, True, False) if clear is None else clear) else "") + V.colour
     return LH.soft_or_glass(w, b, sp * fine, k, pos, c, rot=rot, weight=weight, breaks=breaks, pieces=pieces)
 
 
@@ -161,8 +162,8 @@ def _(k, V):
     w = world(V, [plate, P("ring", (R + .012, .018), (0, 0, h + .05), mat="gold", mu=.02), P("cyl", (R * .92, .06, .02), (0, 0, 9), mat=V.metal, move=down),
                   P("cyl", (.035, .9, .005), (0, 0, 9), mat="steel", move=lambda t: ((0, 0, down(t)[0][2] + .95), (0, 0, 0)))]
               + posts(.62 if top == "box" else .60, h - .04, 4, .028, V.metal, 0), sub=26)
-    s = V.pick("shape", "Ball", "Cube", "Star", "Cube")
-    f = body(V, w, k, (0, 0, h + .05 + .34), s, .27, (90, 0, 0) if s in ("Star",) else (0, 0, 0), pieces=110, breaks=1.0)
+    s = "Ball"                                               # corners were pushed through the plate
+    f = body(V, w, k, (0, 0, h + .05 + .34), s, V.num("r", .285, .305), pieces=110, breaks=1.0)
     return Shot(w, f, T=3.6, goal=below(h - .12))
 
 
@@ -257,11 +258,11 @@ def _(k, V):
     return Shot(w, [], T=3.0, goal=lambda x: float(x[-1][:, 2].max()))
 
 
-@machine("cannon", "a Wall of 600 Cubes", "launch", "speed", ([3, 6, 10, 16], "{k} m/s"), 5, cam=dict(height=1.95, at=(-.1, 0, .58)))
+@machine("cannon", "a Wall of 600 Cubes", "launch", "speed", ([3, 6, 10, 16], "{k} m/s"), 5, cam=dict(height=1.62, at=(-.08, 0, .52)))
 def _(k, V):
     """a steel ball is shot at a wall"""
     z = V.num("aim", .38, .55)
-    prims = [P("funnel", (.17, .17, .30, .035), (-1.45, 0, z), (0, 90, 0), V.stone, mu=.05), P("box", (.22, .16, z / 2 - .1, .03), (-1.45, 0, z / 2 - .1), mat=V.metal)]
+    prims = [P("funnel", (.17, .17, .30, .035), (-1.12, 0, z), (0, 90, 0), V.stone, mu=.05), P("box", (.22, .16, z / 2 - .1, .03), (-1.12, 0, z / 2 - .1), mat=V.metal)]
     w = world(V, prims, sub=30, kind="floor" if V.q["stand"] == "floor" else "table")
     h = .042
     nx, ny, nz = V.pick("wall", (2, 10, 14), (3, 9, 12), (3, 8, 15))
@@ -270,7 +271,7 @@ def _(k, V):
     else:
         q = grid(nx, ny, nz, (h,) * 3, 0)
     w.add_many((h,) * 3, q + (.42, 0, 0), weight=.05, mats=[V.colour, "gold"] if V.pick("two", 0, 1) else [V.colour])
-    f = steel(w, .13, (-1.40, 0, z), 3.2)
+    f = steel(w, .13, (-1.07, 0, z), 3.2)
     b = w.bodies[-1]
 
     def shoot(w, t, dt):
@@ -281,7 +282,7 @@ def _(k, V):
     return Shot(w, f, T=3.0, goal=spread, force=shoot)
 
 
-@machine("domino", "a Growing Domino Line", "chain", "chain", ([4, 10, 20, 40], "Gap {k} cm"), 4, cam=dict(height=1.6, at=(0, 0, .34)))
+@machine("domino", "a Growing Domino Line", "chain", "chain", ([40, 25, 12, 4], "Gap {k} cm"), 4, cam=dict(height=1.6, at=(0, 0, .34)))
 def _(k, V):
     """every domino is bigger than the one before. With a big gap the line stops"""
     prims = []
@@ -364,7 +365,7 @@ def _(k, V):
     return Shot(w, [], T=3.2, goal=inside(.5, 0, .62))
 
 
-@machine("hourglass", "a Glass Hourglass", "flow", "size", ([30, 55, 80, 120], "Balls {k} mm"), 4, cam=dict(height=2.05, at=(0, 0, .74)))
+@machine("hourglass", "a Glass Hourglass", "flow", "size", ([120, 80, 50, 28], "Balls {k} mm"), 4, cam=dict(height=2.05, at=(0, 0, .74)))
 def _(k, V):
     """balls run through the narrow middle, until they are too big"""
     r, neck = k / 2000, V.num("neck", .125, .14)
@@ -484,7 +485,7 @@ def _(k, V):
     return pour(V, prims, k, (.23, .23, 2.1), (0, 0, 2.45), T=3.6)
 
 
-@machine("tank", "a Swinging Glass Tank", "wave", "liquid", ([0, 40, 95], "Thickness {k}%"), 4)
+@machine("tank", "a Swinging Glass Tank", "wave", "liquid", ([95, 40, 0], "Thickness {k}%"), 4)
 def _(k, V):
     """a glass tank rocks: waves, or a slow heavy wall of honey"""
     amp, per = V.num("amp", 17, 22), V.num("per", 1.25, 1.5)
@@ -523,8 +524,8 @@ def _(k, V):
             prims.append(P("capsule", (.028, .36), (X, 0, z), (90, 0, 0), "gold", mu=1.2,
                            move=lambda t, s=s, X=X, i=i: ((X + R * math.cos(math.radians(s * rpm * 6 * t + i * 60)), 0, z - R * math.sin(math.radians(s * rpm * 6 * t + i * 60)) * 1), (90, 0, 0))))
     w = world(V, prims, sub=26)
-    s = V.pick("shape", "Ball", "Cube", "Star", "Capsule")
-    f = body(V, w, k, (0, 0, z + .56), s, .27, (90, 0, 0) if s == "Star" else (0, 0, 0), pieces=100, breaks=.8)
+    s = V.pick("shape", "Ball", "Cube", "Capsule")
+    f = body(V, w, k, (0, 0, z + .56), s, .25, (0, 0, 0), pieces=100, breaks=.8)
     return Shot(w, f, T=3.8, goal=below(z - .3))
 
 
@@ -553,10 +554,10 @@ def _(k, V):
     return Shot(w, [], T=3.0, goal=spread)
 
 
-@machine("galton", "a Glass Pin Board", "flow", "balls", ([10, 60, 250, 600], "{k:,} Balls"), 4, cam=dict(height=2.15, at=(0, 0, .76)))
+@machine("galton", "a Glass Pin Board", "flow", "balls", ([10, 50, 200, 420], "{k:,} Balls"), 4, cam=dict(height=2.0, at=(0, 0, .76)))
 def _(k, V):
     """balls fall between pins and make a hill at the bottom"""
-    r, D = .021, .050
+    r, D = .026, .058
     prims = [P("box", (.66, .012, .80, .004), (0, s * D, .80), mat="glass" if s < 0 else V.stone, mu=.08) for s in (-1, 1)] + [P("box", (.02, D, .80, .004), (s * .66, 0, .80), mat=V.metal, mu=.1) for s in (-1, 1)]
     for i in range(7):
         for j in range(-5, 6):
@@ -575,12 +576,13 @@ def _(k, V):
     return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=4.6, goal=lambda x: float(x[-1][:, 2].mean() * 3), force=pour)
 
 
-@machine("storm", "a Giant Fan", "launch", "speed", ([20, 60, 110, 220], "{k} km/h"), 4, cam=dict(height=2.2, at=(.1, 0, .72)))
+@machine("storm", "a Giant Fan", "launch", "speed", ([20, 50, 90, 160], "{k} km/h"), 4, cam=dict(height=2.2, at=(.05, 0, .72)))
 def _(k, V):
     """the wind of a big fan against a building of cubes"""
     X, z, v = -1.18, .62, k / 3.6
     a = lambda t: 200 * t * (1 + k / 80)                                                                            # noqa: E731
-    prims = [P("ring", (.50, .035), (X, 0, z), (0, 90, 0), V.metal), P("cyl", (.09, .07, .02), (X, 0, z), (0, 90, 0), "gold"), P("box", (.05, .10, .07, .01), (X, 0, .05), mat=V.metal)]
+    prims = [P("ring", (.50, .035), (X, 0, z), (0, 90, 0), V.metal), P("cyl", (.09, .07, .02), (X, 0, z), (0, 90, 0), "gold"), P("box", (.05, .10, .07, .01), (X, 0, .05), mat=V.metal),
+             P("box", (.05, .62, .52, .02), (1.38, 0, .52), mat=V.stone, mu=.5)]                     # everything flies against this wall
     for i in range(4):
         prims.append(P("box", (.012, .20, .075, .004), (X, 0, z), mat="chrome", move=lambda t, i=i: ((X, .27 * math.cos(math.radians(a(t) + i * 90)), z + .27 * math.sin(math.radians(a(t) + i * 90))), (a(t) + i * 90, 0, 0))))
     w = world(V, prims, sub=24, kind="floor" if V.q["stand"] == "floor" else "table")
@@ -623,7 +625,7 @@ def _(k, V):
     return pour(V, prims, 55, (.17, .17, 1.9), (0, 0, 2.0), T=3.6)
 
 
-@machine("dam", "a Breaking Dam", "wave", "liquid", ([0, 40, 95], "Thickness {k}%"), 5)
+@machine("dam", "a Breaking Dam", "wave", "liquid", ([95, 40, 0], "Thickness {k}%"), 5)
 def _(k, V):
     """a gate goes up and a wall of paint runs through marble pillars"""
     hx, hy = .92, .30
@@ -639,15 +641,15 @@ def _(k, V):
     return pour(V, prims, k, (.50, .56, .58), (-.65, 0, .30), T=3.8, speed=0.0, kind="table", goal=lambda x: float(x[-1][:, 0].mean()))
 
 
-@machine("crane", "a Magnet Crane", "magnet", "magnet", ([10, 35, 70, 100], "Magnet {k}%"), 4, cam=dict(height=2.25, at=(0, 0, .74)))
+@machine("crane", "a Magnet Crane", "magnet", "magnet", ([10, 35, 70, 100], "Magnet {k}%"), 4, cam=dict(height=1.90, at=(0, 0, .70)))
 def _(k, V):
     """a magnet comes down to a box of steel balls, lifts what it can, and lets go"""
     zt = lambda t: 1.35 - .62 * ease(t, .1, .8) + .62 * ease(t, 1.5, 2.3)                                           # noqa: E731
     head = V.pick("head", "cyl", "sphere")
-    prims = glass_tank(.44, .44, .34) + [P(head, (.24, .06, .02) if head == "cyl" else (.17,), (0, 0, 9), mat=V.stone if head == "cyl" else "gold", mu=.9, move=lambda t: ((0, 0, zt(t)), (0, 0, 0))),
+    prims = glass_tank(.50, .50, .36) + [P(head, (.24, .06, .02) if head == "cyl" else (.17,), (0, 0, 9), mat=V.stone if head == "cyl" else "gold", mu=.9, move=lambda t: ((0, 0, zt(t)), (0, 0, 0))),
                                          P("cyl", (.03, .8, .004), (0, 0, 9), mat="steel", move=lambda t: ((0, 0, zt(t) + .85), (0, 0, 0)))]
     w = world(V, prims, sub=20)
-    r = .036
+    r = .042
     w.add_balls(grid(11, 11, 4, (r,) * 3, .002, 1.05), r, bounce=.1)
 
     def pull(w, t, dt):
@@ -660,11 +662,11 @@ def _(k, V):
     return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=3.5, goal=lambda x: float(x[int(len(x) * .72)][:, 2].mean() * 2), force=pull)
 
 
-@machine("fountain", "a Ball Fountain", "launch", "speed", ([2.5, 4, 5.5, 7], "{k} m/s"), 4, cam=dict(height=2.5, at=(0, 0, .85)))
+@machine("fountain", "a Ball Fountain", "launch", "speed", ([2.5, 3.5, 4.5, 5.4], "{k} m/s"), 4, cam=dict(height=2.3, at=(0, 0, .78)))
 def _(k, V):
     """balls shoot out of a hole in the stone, higher and higher"""
     r, R = .036, .13
-    w = world(V, [P("ring", (R + .03, .035), (0, 0, .02), mat="gold", mu=.1)] + ([P("ring", (.62, .04), (0, 0, .04), mat=V.metal)] if V.pick("rim", 0, 1) else []), hole=R, sub=22)
+    w = world(V, [P("ring", (R + .03, .035), (0, 0, .02), mat="gold", mu=.1)] + [glass_tube(.62, 0, V.num("rim", .20, .34), .016), P("ring", (.62, .03), (0, 0, .02), mat=V.metal)], hole=R, sub=22)
     n, per = 900, 7
     i = np.arange(n)
     a = np.radians((i % per) * 60)
@@ -672,7 +674,7 @@ def _(k, V):
     q = np.stack([rad * np.cos(a), rad * np.sin(a), -.15 - (i // per) * 5.0 * r], 1)
     w.add_balls(q, r, bounce=.45)
     rng = np.random.default_rng(3)
-    side = rng.normal(0, .115, (n, 2)) * k
+    side = rng.normal(0, .075, (n, 2)) * k
     out = np.zeros(n, bool)
 
     def jet(w, t, dt):
@@ -681,6 +683,7 @@ def _(k, V):
         now = ~out & (w.x[:, 2] >= .04)
         w.v[now, :2] = side[now]
         out[now] = True
+        w.v[:, 2] = np.minimum(w.v[:, 2], k)                 # pushed by the next ones nothing flies higher than it was shot
         w.x[inn, :2] = q[inn, :2]
     return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=3.4, goal=lambda x: float(np.percentile(x[len(x) // 2][:, 2], 98) * 2), force=jet)
 
@@ -781,6 +784,34 @@ def _(k, V):
         prims.append(P("cyl", (r, h / 2, .015), (0, 0, h * (i + .5)), mat=V.stone if i % 2 == 0 else V.metal, mu=.3) if form_ == "cyl" else
                      P("box", (r * .82, r * .82, h / 2, .015), (0, 0, h * (i + .5)), (0, 0, 45 + 22 * i), V.stone if i % 2 == 0 else V.metal, mu=.3))
     return pour(V, prims, k, (.20, .20, 2.0), (0, 0, 1.95), T=3.6, speed=-.6)
+
+
+@machine("melt", "Marble Balls", "coat", "liquid", ([95, 70, 40, 5], "Heat {k}"), 5, cam=dict(height=1.9, at=(0, 0, .58)))
+def _(k, V):
+    """a thick golden plate comes down on marble balls and melts over them"""
+    way = V.pick("under", "four", "one", "three", "ring")
+    r, z = (.30, .30) if way == "one" else (.17, .40)
+    prims = [P("sphere", (r,), (0, 0, z + .12), mat=V.stone, mu=.3)] if way == "one" else []
+    if way in ("four", "three"):
+        n = 4 if way == "four" else 3
+        prims += [P("sphere", (r,), (.25 * math.cos(2 * math.pi * i / n + .5), .25 * math.sin(2 * math.pi * i / n + .5), z), mat=V.stone, mu=.3) for i in range(n)]
+        prims += [P("cyl", (.03, .12, .004), (p["pos"][0], p["pos"][1], .12), mat="steel") for p in list(prims)]
+    if way == "ring":
+        prims += [P("ring", (.30, .10), (0, 0, .42), mat=V.stone, mu=.3)] + [P("cyl", (.03, .17, .004), (.30 * math.cos(a), .30 * math.sin(a), .17), mat="steel") for a in (.5, 2.6, 4.7)]
+    if way == "one":
+        prims += [P("cyl", (.05, .07, .004), (0, 0, .07), mat="steel")]
+    return pour(V, prims, k, (.92, .92, .13), (0, 0, 1.12), T=3.6, speed=-.8, metal=V.pick("melted", "gold", "gold", "metal:" + V.colour))
+
+
+@machine("slab", "a Falling Steel Ball", "press", "soft", SOFT4, 5, cam=dict(height=1.95, at=(0, 0, .62)))
+def _(k, V):
+    """a heavy steel ball falls on a clear block: it bursts, throws the ball back, or takes it in"""
+    w = world(V, [P("cyl", (.62, .035, .012), (0, 0, .035), mat=V.metal, mu=.8)], sub=30)
+    a, h = V.num("a", .36, .42), V.num("h", .20, .26)
+    b = S.block(a, a, h, .05, 20)
+    f = LH.soft_or_glass(w, b, a / 6.4, k and round(8 + .62 * k), (0, 0, .07 + h + .004), "jelly:" + V.colour, rot=(0, 0, V.pick("turn", 0, 45, 20)), weight=1.4, breaks=.5, pieces=130)
+    f = f + steel(w, .165, (.01, .01, 1.50), 5.0, "gold" if V.metal == "chrome" else "chrome")
+    return Shot(w, f, T=3.0, goal=spread)
 
 
 @machine("drop", "a Tower of Tiny Cubes", "break", "weight", ([1, 10, 100, 1000], "{k:,} kg"), 5, cam=dict(height=2.05, at=(0, 0, .64)))
@@ -914,8 +945,10 @@ def name(key):
     q = ALL[m]
     L = levels(key)[0]                                       # the rounds that are really shown
     first = {"soft": "Glass to Jelly" if L[0] == 0 else "Hard to Soft", "weight": f"{L[0]:,} kg to {L[-1]:,} kg", "speed": "Slow to Fast", "balls": f"{L[0]:,} to {L[-1]:,} Balls",
-             "cubes": f"{LS.words('{k:,} Cubes', L[0])} to {L[-1]:,}", "size": "Small to Big Balls", "magnet": "Steel Balls vs",
-             "hair": "Brush Ball vs", "liquid": "Liquid Paint vs", "chain": "Small to Big Gaps", "angle": "Small to Big Swing", "height": "Low to High"}[q["kind"]]
+             "cubes": f"{LS.words('{k:,} Cubes', L[0])} to {L[-1]:,}", "size": "Big to Small Balls", "magnet": "Steel Balls vs",
+             "hair": "Brush Ball vs", "liquid": "Liquid Paint vs", "chain": "Big to Small Gaps", "angle": "Small to Big Swing", "height": "Low to High"}[q["kind"]]
+    if m == "melt":
+        first = "Melting Gold vs"
     return f"{first} {q['words']}" if first.endswith("vs") else f"{first}: {q['words'][0].upper() + q['words'][1:]}"
 
 

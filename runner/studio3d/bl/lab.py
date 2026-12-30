@@ -71,7 +71,7 @@ def studio_light():
     box(62, 30, 13, 30, 3.6, (1, .95, .9))                   # tall strip on the right
     box(175, 40, 40, 9, 2.6)                                 # rim from behind
     box(0, 84, 180, 7, 2.2)                                  # ceiling
-    im *= np.clip(.35 + (V + 50) / 70, .25, 1)[..., None]    # darker below: bodies get weight
+    im *= np.clip(.55 + (V + 50) / 90, .48, 1)[..., None]    # a little darker below: bodies get weight, metal does not turn black
     img = bpy.data.images.new("studio", W, H, float_buffer=True)
     img.pixels.foreach_set(np.dstack([im, np.ones((H, W))]).astype(np.float32).ravel())
     img.pack()
@@ -160,7 +160,7 @@ def stone(name):
         b.inputs["Coat Weight"].default_value = .35
     else:                                                    # granite: fine grains in three greys
         col = None
-        for sc, lo, hi in ((34, tuple(np.array((.36, .36, .365)) * LOOKS[LOOK[0]][4]), tuple(np.array((.56, .555, .55)) * LOOKS[LOOK[0]][4])), (90, (.42, .42, .42), (1, 1, 1))):
+        for sc, lo, hi in ((62, tuple(np.array((.42, .42, .425)) * LOOKS[LOOK[0]][4]), tuple(np.array((.60, .595, .585)) * LOOKS[LOOK[0]][4])), (170, (.62, .62, .62), (1, 1, 1))):
             n = C.node(m, "ShaderNodeTexNoise")
             n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = sc, 3
             C.link(m, v, n.inputs["Vector"])
@@ -195,9 +195,9 @@ def material(name, engine):
         hi, lo, power = LOOKS[LOOK[0]][:3]
         m = C.mat(name, tuple(.62 * power ** .7 * (a + b) / 2 for a, b in zip(hi, lo)), 0, .32, .25)
     elif name == "chrome":
-        m = C.mat(name, (.62, .61, .60), 1, .07)
+        m = C.mat(name, (.80, .79, .78), 1, .08)
     elif name == "steel":
-        m = C.mat(name, (.30, .29, .28), 1, .22)
+        m = C.mat(name, (.42, .41, .40), 1, .20)
     elif name == "copper":
         m = C.mat(name, (.86, .30, .15), 1, .14)
     elif name == "rosegold":
@@ -207,7 +207,7 @@ def material(name, engine):
     elif name == "white":                                    # porcelain
         m = C.mat(name, (.80, .79, .77), 0, .12, .6)
     elif name == "gold":
-        m = C.mat(name, (.95, .56, .10), 1, .10)
+        m = C.mat(name, (1.0, .62, .14), 1, .13)
     elif name == "glass":
         m = C.mat(name, (.95, .97, .97), 0, .0, 0, 1.0, 1.45)
         if True:                                             # thin glass: see-through with bright edges
@@ -231,18 +231,30 @@ def material(name, engine):
         m = C.mat(name, c, 0, .05, 1.0)
         nt = m.node_tree
         tr, gl, mx, fr = (nt.nodes.new(k) for k in ("ShaderNodeBsdfTransparent", "ShaderNodeBsdfPrincipled", "ShaderNodeMixShader", "ShaderNodeLayerWeight"))
-        t = [x ** .30 for x in c]
-        tr.inputs[0].default_value = (*[min(1, .25 + .75 * x / max(t)) for x in t], 1)
-        gl.inputs["Base Color"].default_value = (*[min(1, x * 1.6 + .02) for x in c], 1)
+        t = [x ** .42 for x in c]
+        tr.inputs[0].default_value = (*[min(1, .06 + .90 * x / max(t)) for x in t], 1)
+        gl.inputs["Base Color"].default_value = (*[min(1, x * 1.15) for x in c], 1)
+        C.sa(gl.inputs["Coat Weight"], "default_value", 1.0)
+        C.sa(gl.inputs["Coat Roughness"], "default_value", .03)
         gl.inputs["Roughness"].default_value = .06
         fr.inputs[0].default_value = .35
         mr = nt.nodes.new("ShaderNodeMapRange")
-        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .22, .92
+        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .34, .96
         nt.links.new(fr.outputs["Facing"], mr.inputs["Value"])
         nt.links.new(mr.outputs[0], mx.inputs[0])
         nt.links.new(tr.outputs[0], mx.inputs[1])
         nt.links.new(gl.outputs[0], mx.inputs[2])
         nt.links.new(mx.outputs[0], nt.nodes["Material Output"].inputs[0])
+        if engine == "CYCLES":                               # real glass: the light bends inside, its shadow stays coloured
+            g, lp, sh = (nt.nodes.new(k) for k in ("ShaderNodeBsdfGlass", "ShaderNodeLightPath", "ShaderNodeMixShader"))
+            g.inputs["Color"].default_value = (*[min(1, .10 + .90 * x / max(t)) for x in t], 1)
+            g.inputs["Roughness"].default_value, g.inputs["IOR"].default_value = .0, 1.22
+            mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = .22, .62
+            nt.links.new(g.outputs[0], mx.inputs[1])
+            nt.links.new(lp.outputs["Is Shadow Ray"], sh.inputs[0])
+            nt.links.new(mx.outputs[0], sh.inputs[1])
+            nt.links.new(tr.outputs[0], sh.inputs[2])
+            nt.links.new(sh.outputs[0], nt.nodes["Material Output"].inputs[0])
         C.sa(m, "surface_render_method", "BLENDED")
         C.sa(m, "use_transparency_overlap", True)
     elif name.startswith("metal:"):                          # coloured mirror balls
@@ -374,7 +386,7 @@ class Lab:
             cy = sc.cycles
             C.sa(cy, "adaptive_threshold", .08)
             C.sa(cy, "adaptive_min_samples", 4)
-            cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 4, 1, 3, 2
+            cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 6, 1, 3, 5
             cy.transparent_max_bounces = 12
         self.D = D = {k: (D[k].astype(np.float32) / 8000 if D[k].dtype == np.int16 else D[k]) for k in D.files}
         self.frames = len(D["pos"])
