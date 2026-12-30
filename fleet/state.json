@@ -3486,17 +3486,18 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      },
      {
       "kind": "question",
       "at": "2026-12-30T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Share your answer in the comments.\n\n#JimSimons #Finance #Documentary",
       "id": "122122963347408295",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      }
     ],
     "comment": "Watch the full documentary on YouTube:",
@@ -5469,17 +5470,18 @@
       "error": null,
       "retry_at": null,
       "tries": 1,
-      "ctries": 3
+      "ctries": 4
      },
      {
       "kind": "reel2",
       "at": "2026-12-30T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Every bounce triggers a musical note. Can you guess the final count before it appears?\n\n# #p #h",
       "id": "1731810551895378",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "question",
@@ -6623,11 +6625,12 @@
      {
       "kind": "reel1",
       "at": "2027-01-27T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "Can you guess the final number before 1 ball turns into thousands? 🎧\n\n#physics #simulation #oddlysatisfying",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-30T18:00:00+00:00",
-      "asset": "05cab216c237-reel1.mp4"
+      "error": null,
+      "retry_at": null,
+      "id": "1042759795555830",
+      "tries": 1
      },
      {
       "kind": "fact",
@@ -7563,7 +7566,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-30T18:00:19+00:00",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
@@ -7572,7 +7575,7 @@
       "status": "pending",
       "caption": "Custom 2D physics code turns simulated object collisions into real-time sound notes. 🔊\nFull story on our page\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-30T18:00:19+00:00",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-photo.png"
      },
      {
@@ -7581,7 +7584,7 @@
       "status": "pending",
       "caption": "What happens when code generates sound on every physics collision? 🎧\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-30T18:00:19+00:00",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-reel1.mp4"
      },
      {
@@ -7590,7 +7593,7 @@
       "status": "pending",
       "caption": "All 17 scenes were built from scratch using real 2D physics algorithms. Which obstacle sounded the best to you?\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-30T18:00:19+00:00",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-fact.jpg"
      },
      {
@@ -7599,7 +7602,7 @@
       "status": "pending",
       "caption": "Watch 17 physics obstacles crush glass, bricks, and cloth in real time. ⚙️\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-30T18:00:19+00:00",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-reel2.mp4"
      },
      {
@@ -7607,8 +7610,8 @@
       "at": "2027-01-27T17:00:00+00:00",
       "status": "pending",
       "caption": "Tell us your guess in the comments below!\n\n#satisfying #simulation #physics",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-30T18:00:00+00:00",
+      "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
+      "retry_at": "2026-12-31T01:44:11+00:00",
       "asset": "d318af4026a3-question.jpg"
      }
     ],
