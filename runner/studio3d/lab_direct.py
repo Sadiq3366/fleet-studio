@@ -260,6 +260,11 @@ def _film(go, n, slow, most):
 ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.80, .88)), side=((-58, 58), (11, 16), (.76, .84)))
 
 
+def view_of(machine, view):
+    """what is round looks different only from above; two things far apart would cover the words from above"""
+    return "high" if machine in ROUND else "low" if machine == "duel" and view == "high" else view
+
+
 def _fit(S, X, H, near, Y):
     """the camera S["cam"] looks at the middle of everything that moves (points X; Y = in the slow part), as close as near * H,
     further back when something would be cut off, at most H"""

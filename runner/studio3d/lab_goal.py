@@ -161,7 +161,7 @@ def _(k, V):
     w = world(V, [plate, P("ring", (R + .012, .018), (0, 0, h + .05), mat="gold", mu=.02), P("cyl", (R * .92, .06, .02), (0, 0, 9), mat=V.metal, move=down),
                   P("cyl", (.035, .9, .005), (0, 0, 9), mat="steel", move=lambda t: ((0, 0, down(t)[0][2] + .95), (0, 0, 0)))]
               + posts(.62 if top == "box" else .60, h - .04, 4, .028, V.metal, 0), sub=26)
-    s = V.pick("shape", "Ball", "Cube", "Star", "Capsule")
+    s = V.pick("shape", "Ball", "Cube", "Star", "Cube")
     f = body(V, w, k, (0, 0, h + .05 + .34), s, .27, (90, 0, 0) if s in ("Star",) else (0, 0, 0), pieces=110, breaks=1.0)
     return Shot(w, f, T=3.6, goal=below(h - .12))
 
@@ -431,7 +431,7 @@ def _(k, V):
             q = (d * d).sum(1)
             w.v += d / np.sqrt(q)[:, None] * np.minimum(170.0, .19 * f / (q + .03))[:, None] * dt
             w.v *= 1 - min(.5, 5 * dt) * (q < .13)[:, None]
-    return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=3.2, goal=lambda x: float(x[-1][:, 0].mean()), force=pull)
+    return Shot(w, [], dict(balls=dict(r=r, mats=["metal:" + V.colour])), T=1.9, goal=lambda x: float(x[-1][:, 0].mean()), force=pull)
 
 
 @machine("brushwalls", "Two Closing Walls", "brush", "hair", ([30, 300, 3000], "{k:,} Brushes"), 4)
@@ -716,7 +716,7 @@ def _(k, V):
     prims = [P("funnel", (.15, .15, .26, .03), (-1.30, 0, z), (0, 90, 0), V.stone, mu=.05), P("box", (.18, .14, z / 2 - .09, .03), (-1.30, 0, z / 2 - .09), mat=V.metal)]
     X = [.05 + .32 * i for i in range(n)]
     for x in X:
-        prims += [P("box", (.09, .035, .52, .01), (x, s * .47, .52), mat=V.metal) for s in (-1, 1)] + [P("box", (.035, .42, .02, .005), (x + s * .085, 0, .02), mat="gold") for s in (-1, 1)]
+        prims += [P("box", (.045, .030, .52, .01), (x, s * .47, .52), mat=V.stone if s > 0 else "glass") for s in (-1, 1)] + [P("box", (.035, .42, .02, .005), (x + s * .085, 0, .02), mat="gold") for s in (-1, 1)]
     w = world(V, prims, sub=30, kind="floor" if V.q["stand"] == "floor" else "table")
     b, f = S.block(.045, .425, .46, .008, 10), []
     for i, x in enumerate(X):

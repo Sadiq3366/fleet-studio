@@ -240,7 +240,7 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         if LG.is_goal(s["key"]):
             j = len(s["rounds"])
             stem = os.path.join(work, f"s{s['id']:02d}r")
-            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng, view="high" if LG.parse(s["key"])[0] in LD.ROUND else views[x % len(views)])
+            r = LD.replay(f"{stem}{j - 1}", f"{stem}{j}", s["rounds"][-1], rng, view=LD.view_of(LG.parse(s["key"])[0], views[x % len(views)]))
             if r:
                 s["rounds"].append(r)
                 s["labels"].append(s["labels"][-1])

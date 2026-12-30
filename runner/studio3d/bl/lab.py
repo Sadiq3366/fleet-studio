@@ -250,12 +250,12 @@ def material(name, engine):
     elif name.startswith("hair:"):
         m = C.mat(name, PAINT[name[5:]], 0, .38, .2)
     else:                                                    # candy: deep colour under a clear coat
-        c = PAINT[name]
+        c = (1.0, .60, .01) if name == "yellow" else PAINT[name]
         m = C.mat(name, c, .35, .16, 1.0)
         b = C.bsdf(m)
         lw = C.node(m, "ShaderNodeLayerWeight")
         lw.inputs[0].default_value = .35
-        r = C.ramp(m, [(0, tuple(min(1, x * 1.02) for x in c)), (.7, tuple(x * .7 for x in c)), (1, tuple(x * .22 for x in c))])
+        r = C.ramp(m, [(0, tuple(min(1, x * 1.02) for x in c)), (.7, tuple(x * (.92 if name == "yellow" else .7) for x in c)), (1, tuple(x * (.6 if name == "yellow" else .22) for x in c))])
         C.link(m, lw.outputs["Facing"], r.inputs[0])
         C.link(m, r.outputs[0], b.inputs["Base Color"])
     cache[name] = m
