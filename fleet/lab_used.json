@@ -111,7 +111,20 @@
 "ramp/balls/magnet",
 "rollers+piano/liquid/station",
 "pendulums+escalator/liquid/amount",
-"comb+launcher/cubes/station"
+"comb+launcher/cubes/station",
+"goal:fall.columns.water~16",
+"goal:storm~36",
+"goal:press.bars.rod~30",
+"goal:shake.spheres.balls~3",
+"goal:strike.funnel.sheet~41",
+"goal:fall.bowl.cubes~27",
+"goal:strike.pair.jelly~33",
+"goal:lavaflow~19",
+"goal:fall.slide.brush~2",
+"goal:spin.rings.lava~6",
+"goal:magfield~28",
+"goal:spin.ring.paint~22",
+"goal:shot.slit.glass~30"
 ],
 "videos": [
 {
@@ -257,6 +270,51 @@
 "rollers+piano/liquid/station@pink,blush,x1.20",
 "pendulums+escalator/liquid/amount@red,blush,x1.20",
 "comb+launcher/cubes/station@teal,blush,x1.20"
+]
+},
+{
+"format": "mix",
+"look": "mint",
+"theme": {
+"looks": [
+"terra",
+"lagoon",
+"violet"
+],
+"stone": "wood",
+"metal": "rosegold",
+"lights": [
+"side",
+"soft"
+],
+"stands": [
+"table",
+"round"
+],
+"thumb": "worlds",
+"colours": [
+"red",
+"teal",
+"orange",
+"yellow",
+"green"
+]
+},
+"seed": 1806658584,
+"keys": [
+"goal:fall.columns.water~16@blue,terra,l-soft,s-table,t-wood,m-rosegold,r3,x1.26",
+"goal:storm~36@pink,lagoon,l-side,s-round,t-wood,m-rosegold,r3,x1.18",
+"goal:press.bars.rod~30@orange,violet,l-soft,s-table,t-wood,m-rosegold,x1.21,k0-1",
+"goal:shake.spheres.balls~3@teal,terra,l-soft,s-table,t-wood,m-rosegold,x1.37,k0-1",
+"goal:strike.funnel.sheet~41@red,lagoon,l-soft,s-table,t-wood,m-rosegold,x1.32",
+"goal:fall.bowl.cubes~27@green,terra,l-soft,s-table,t-wood,m-rosegold,x1.37",
+"goal:strike.pair.jelly~33@orange,lagoon,l-side,s-round,t-wood,m-rosegold,x1.17",
+"goal:lavaflow~19@yellow,violet,l-side,s-round,t-wood,m-rosegold,r3,x1.36",
+"goal:fall.slide.brush~2@green,lagoon,l-soft,s-table,t-wood,m-rosegold,x1.28",
+"goal:spin.rings.lava~6@teal,violet,l-side,s-round,t-wood,m-rosegold,x1.45,k0-2",
+"goal:magfield~28@yellow,terra,l-soft,s-table,t-wood,m-rosegold,x1.24",
+"goal:spin.ring.paint~22@red,violet,l-side,s-round,t-wood,m-rosegold,x1.34",
+"goal:shot.slit.glass~30@purple,lagoon,l-side,s-round,t-wood,m-rosegold,r3,x1.32"
 ]
 }
 ]
