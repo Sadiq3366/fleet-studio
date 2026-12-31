@@ -73,7 +73,7 @@ def stand(kind, stone, hole=0.0):
     """what the machine stands on. hole = a pit in the middle"""
     if hole:
         return [P("holed", (.80, .80, 1.0, .05, hole), (0, 0, -1.0), (0, 0, 45), stone)]
-    base = "marble" if stone == "granite" else "granite"     # a plate on a block of the other stone
+    base = stone if stone == "wood" else "marble" if stone == "granite" else "granite"     # a plate on a block of the other stone
     return {"square": [P("box", (.78, .78, .06, .025), (0, 0, -.06), (0, 0, 45), stone), P("box", (.73, .73, 1.0, .04), (0, 0, -1.12), (0, 0, 45), base)],
             "round": [P("cyl", (.95, .06, .025), (0, 0, -.06), mat=stone), P("cyl", (.89, 1.0, .04), (0, 0, -1.12), mat=base)],
             "table": [P("box", (1.45, .62, .09, .04), (0, 0, -.09), mat=stone), P("cyl", (.12, .9, .02), (0, 0, -1.08), mat="steel")],
@@ -936,7 +936,7 @@ def play(key, k, stem):
     m, v, _ = parse(key)
     c, V = {**dict(height=1.85, at=(0, 0, .56)), **ALL[m]["cam"], **shot.cam}, Variant(m, v, q)      # every scene has its own view, all rounds the same one
     c = {**dict(az=V.pick("az", 0, 0, -14, 14, -24, 24), tilt=V.pick("tilt", 9, 13, 13, 18, 25)), **c}
-    r = LH.pack(shot.w, F, shot.faces, shot.pic, stem, c, q["look"], q["slow"], light=q["light"], hold=26 if k == levels(key)[0][-1] else 16)
+    r = LH.pack(shot.w, F, shot.faces, shot.pic, stem, c, q["look"], q["slow"], light=q["light"], hold=20 if k == levels(key)[0][-1] else 13)
     return dict(r, goal=float(np.nan_to_num(g)))
 
 
@@ -955,6 +955,7 @@ def name(key):
 
 
 sys.modules.setdefault("lab_goal", sys.modules[__name__])
+import lab_element  # noqa: E402,F401  grass, water, lava, magnet, gears
 import lab_blend  # noqa: E402,F401  the combinations of the idea mixer
 # every maker (clip, whole video, thumbnail) knows these experiments
 import lab_make as M  # noqa: E402

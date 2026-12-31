@@ -259,8 +259,8 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
         if int(os.path.basename(f)[1:].split("r")[0]) not in keep:
             os.remove(f)
     # chunks of about the same work, cut inside a round when it is long
-    wet = {"melt", "tower", "statue", "tank", "dam", "spinpaint"}
-    cost = lambda k: (3.0 if LG.parse(k)[0] in wet else 2.0 if "brush" in k else 1.3) if LG.is_goal(k) else COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
+    wet = {"pond", "splash", "lavaflow", "meteor", "lawn", "roller", "melt", "tower", "statue", "tank", "dam", "spinpaint"}
+    cost = lambda k: (3.0 if LG.parse(k)[0] in wet or LG.parse(k)[0].endswith((".paint", ".water", ".lava")) else 2.0 if "brush" in k else 1.3) if LG.is_goal(k) else COST[k.split("|")[1]] if "|" in k else 3.0 if k.startswith("paint") or "/liquid/" in k else 2.0 if k == "hair_ring" or "/hairy/" in k else 1.3   # noqa: E731
     step = 12 if res == "4k" else 40                         # a 4K picture of glass or paint can take minutes on a slow machine
     parts = [(cost(s["key"]) * len(set(r["same"][a:a + step])), si, j, a, min(r["frames"], a + step))
              for si, s in enumerate(S) for j, r in enumerate(s["rounds"]) for a in range(0, r["frames"], step)]
@@ -270,6 +270,9 @@ def plan(work, minutes, seed, res, fps, memory, keys=None, recipe=None, machines
     main = [s for s in S if not s.get("teaser")]
     star = main[0] if main[0]["key"] in LH.SCENES or LG.is_goal(S[0]["key"]) else min(main[:8], key=lambda s: next((i for i, b in enumerate(best) if b in s["key"]), 9))
     P = dict(format=fmt, look=look, theme=style, source=(recipe or {}).get("source"), seed=seed, fps=fps, res=res, scenes=S, chunks=chunks, star=S.index(star), seconds=total)
+    if style.get("thumb") == "worlds":                       # three different scenes in the thumbnail, if the video has them
+        import lab_thumb
+        P["worlds"] = lab_thumb.three_worlds(S, P["star"])
     with open(os.path.join(work, "lab_plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f)
     log(f"== {len(S)} scenes, {total / 60:.1f} min, {sum(len(set(r['same'])) for s in S for r in s['rounds'])} pictures, {len(chunks)} parts + thumbnail")
@@ -354,11 +357,19 @@ def chunk(work, cid, samples=None, log=print):
     W, H = LM.RES[P["res"]]
     if cid == len(P["chunks"]):
         import lab_thumb
-        s = P["scenes"][P["star"]]
+        s, badge = P["scenes"][P["star"]], ("4K", P["fps"] if P["fps"] > 30 else 0) if P["res"] == "4k" else None
+        if P.get("worlds"):
+            items = []
+            for i, w in P["worlds"]:                         # the strongest round of three scenes
+                q = P["scenes"][i]
+                j = max(x for x, r in enumerate(q["rounds"]) if not r.get("replay"))
+                items.append((os.path.join(work, f"s{q['id']:02d}r{j}"), w, LG.parse(q["key"])[0] in LD.WIDE))
+            log(lab_thumb.worlds(items, work, os.path.join(work, "thumbnail.jpg"), LG.parse(s["key"])[2]["look"], 48, badge))
+            return
         for j in range(len(s["rounds"])):                    # the thumbnail maker expects r0, r1 ...
             for e in (".npz", ".json"):
                 shutil.copy(os.path.join(work, f"s{s['id']:02d}r{j}{e}"), os.path.join(work, f"r{j}{e}"))
-        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48, ("4K", P["fps"] if P["fps"] > 30 else 0) if P["res"] == "4k" else None, (P.get("theme") or {}).get("thumb", "three")))
+        log(lab_thumb.make(s["key"], work, os.path.join(work, "thumbnail.jpg"), 48, badge, (P.get("theme") or {}).get("thumb", "three")))
         return
     samples = samples or (8 if P["res"] == "4k" else 10 if engine == "CYCLES" else 16)
     out = os.path.join(work, f"seg_{cid:04d}.mp4")
@@ -400,16 +411,49 @@ POWER = ["Insane", "Unreal", "Mind-Blowing", "Most Satisfying", "Hypnotic", "Cra
 
 
 def headline(star, n, P, rng):
-    """a strong short title: one power word, what it is, the main experiment. "4K" and "60FPS" only when the video really has them"""
+    """what people search for ("3D physics simulation", "satisfying") first, a strong word, then what is special in this video.
+    "4K" and "60FPS" and the minutes only when they are true"""
     sign = " ".join((["4K"] if P["res"] == "4k" else []) + (["60FPS"] if P["fps"] >= 60 else []))
-    w, who = rng.choice(POWER), star["name"].split(": ", 1)[-1]
-    a, b = (re.sub(r"^(Softness|Thickness|Drop) ", "", star["labels"][x]) for x in (0, -1))
-    T = [f"{w} 3D Physics Simulations | {who}", f"{who} {a} vs {b} | {w} 3D Physics Simulation" if who[-1] != "?" else f"{a} vs {b}: {who} | {w} 3D Physics Simulation", f"{n} {w} 3D Physics Simulations | {a} to {b}",
-         f"{w} 3D Simulations You Can't Stop Watching | {who}", f"{who} | {w} 3D Physics Simulation Compilation", f"Wait for {b}! {who} | {w} 3D Simulation"]
+    w, who, m = rng.choice(POWER), star["name"].split(": ", 1)[-1], round(P["seconds"] / 60)
+    a, b = (re.sub(r"^(Softness|Thickness|Drop|Magnet|Grass) ", "", star["labels"][x]) for x in (0, -1))
+    T = []
+    if P.get("worlds"):                                      # the thumbnail shows three scenes: the title names them
+        x, y, z = [q[1].title() for q in P["worlds"]]
+        T = [f"{w} 3D Physics Simulations | {x}, {y} & {z}", f"{x} vs {y} vs {z} | {w} 3D Physics Simulation"]
+        if m >= 3:
+            T += [f"{m} Minutes of {w} 3D Physics Simulations | {x}, {y} & {z}", f"{m} Minutes of Satisfying 3D Simulations | {x}, {y} & {z}"]
+    if not T:
+        T = [f"{w} 3D Physics Simulations | {who}", f"{who} {a} vs {b} | {w} 3D Physics Simulation" if who[-1] != "?" else f"{a} vs {b}: {who} | {w} 3D Physics Simulation",
+             f"{w} 3D Physics Simulation Compilation | {who}", f"Wait for {b}! {who} | {w} 3D Simulation"]
+        if m >= 3:
+            T.append(f"{m} Minutes of {w} 3D Physics Simulations | {who}")
     rng.shuffle(T)
     if sign:
         T = [f"{t} | {sign}" for t in T]
     return next((t for t in T if len(t) <= 90), min(T, key=len)[:98])
+
+
+TOPIC = dict(soft=["soft body simulation", "jelly simulation"], liquid=["fluid simulation", "liquid simulation"], hair=["grass simulation", "hair simulation"], magnet=["magnet simulation", "magnetic balls"],
+             glass=["glass breaking simulation"], cubes=["cubes simulation", "destruction simulation"], balls=["ball simulation", "marble run"], weight=["1 kg vs 100 kg", "impact simulation"],
+             speed=["speed comparison", "3d comparison"], height=["drop test simulation"], chain=["domino simulation"])
+
+
+def seo(S, m, res):
+    """-> first lines of the description, tags: what is really in this video"""
+    kinds = []
+    for s in S:
+        k = LG.ALL[LG.parse(s["key"])[0]]["kind"] if LG.is_goal(s["key"]) else None
+        if k and k not in kinds:
+            kinds.append(k)
+    topics = [t for k in kinds for t in TOPIC.get(k, [])]
+    say = [TOPIC[k][0] for k in kinds if k in TOPIC and "vs" not in TOPIC[k][0]][:4]
+    top = f"{len(S)} satisfying 3D physics simulations" + (f" in {res.upper()}" if res == "4k" else "") + (f": {', '.join(say)} and more." if say else ".")
+    tags, size = [], 0
+    for t in TAGS[:4] + topics + TAGS[4:] + (["4k satisfying video"] if res == "4k" else []):
+        if t not in tags and size + len(t) + 3 < 450:        # YouTube takes 500 letters
+            tags.append(t)
+            size += len(t) + 3
+    return top + " In every scene one thing changes from round to round - watch until the last round, it is the strongest one.", tags
 
 
 def finish(work, log=print):
@@ -437,11 +481,11 @@ def finish(work, log=print):
             ch.append(f"{mmss(t if ch else 0)} {s['name']}")
         t += s["seconds"]
     n = len(ch)
-    _, words, first = LX.FORMATS.get(P.get("format"), LX.FORMATS["mix"])
     title = headline(star, n, P, rng)
-    desc = first + " What happens at the end?\n\n" + "\n".join(ch) + \
+    top, tags = seo([s for s in P["scenes"] if not s.get("teaser")], round(t / 60), P["res"])
+    desc = top + "\n\n" + "\n".join(ch) + \
            "\n\nEvery scene is a real physics simulation and is used in one video only.\n\n#satisfying #physics #simulation #3danimation #oddlysatisfying"
-    meta = dict(title=title, description=desc, tags=TAGS, seed=P["seed"], short_titles=[f"{star['name']}: {star['labels'][-1]}"[:88]], thumbnail_text=star["labels"][-1],
+    meta = dict(title=title, description=desc, tags=tags, seed=P["seed"], short_titles=[f"{star['name']}: {star['labels'][-1]}"[:88]], thumbnail_text=" | ".join(q[1] for q in P["worlds"]) if P.get("worlds") else star["labels"][-1],
                 format=P.get("format"), look=P.get("look"), source=P.get("source"), keys=[s["key"] for s in P["scenes"] if not s.get("teaser")], seconds=round(t, 1), sound=str(lufs), res=P["res"])
     with open(os.path.join(work, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)

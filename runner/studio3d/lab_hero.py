@@ -184,7 +184,7 @@ def still_from(X, n, lim=.015):
         way = np.linalg.norm(b - a, axis=1)[view]            # a few splinters that tremble on the spot do not count either
         go.append(view.any() and np.mean(way > .010) > lim and way.mean() > .002)
     go = np.nonzero(go)[0]
-    return min(n, max(60, int(go[-1]) + 15))
+    return min(n, max(46, int(go[-1]) + 8))
 
 
 def _quiet(X, n):
@@ -204,6 +204,7 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft", hold
     n = min(n, max(66, int(busy[-1]) + 22 if len(busy) else n))
     whole = n
     n = still_from(X, n, .04 if "fluid" in F and len(F["fluid"]) else .015)
+    n = min(whole, max(n, int(30 * slow * pic.get("until", 0))))           # a solid shape still moves although the rest is quiet
     d = dict(pos=F["pos"][:n], rot=F["rot"][:n])
     for a in ("balls", "hair", "fluid"):
         if a in F and len(F[a]):
@@ -218,6 +219,8 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft", hold
     rest = hold if n < whole or F["frames"] < 12 or _quiet(X, n) else 0
     if rest:
         d = {a: b if a.startswith("face") else np.concatenate([b, np.repeat(b[-1:], rest, 0)]) for a, b in d.items()}
+    if getattr(w, "lawn", None) is not None:
+        d["facelawn"] = w.lawn.astype(np.float32)
     np.savez_compressed(stem + ".npz", **{a: np.round(np.clip(np.nan_to_num(b), -4, 4) * 8000).astype(np.int16) if a in ("balls", "hair", "fluid", "manyp") or a.startswith("skin") else b
                                           for a, b in d.items()})
     with open(stem + ".json", "w", encoding="utf-8") as f:
@@ -237,7 +240,7 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft", hold
         g = same[-1]
         same.append(g if all(np.abs(a[f] - a[g]).max() < 4e-4 for a in S_) else f)
     return dict(frames=n, same=same, events=E, rub=rub[:n], mats=[q["mat"] for q in w.prims], soft=soft, balls=bool(w.balls),
-                small=len(w.bodies) > 4 or bool(w.many), deep=0.0, calm=0.0)
+                small=len(w.bodies) > 4 or bool(w.many), deep=0.0, calm=0.0, acts="until" in pic)
 
 
 if __name__ == "__main__":

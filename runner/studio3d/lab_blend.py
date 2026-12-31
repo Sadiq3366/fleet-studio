@@ -151,10 +151,10 @@ def _(V):
     return A + [P("box", (.05, .025, .36, .01), (0, s * .39, .36), mat=V.metal) for s in (-1, 1)]
 
 
-@place("holes", "Three Golden Rings", ("fall", "press", "strike"), top=1.08, reach=.2, press=(.10, .30), height=2.1, z=.66)
+@place("holes", "Three Golden Rings", ("fall", "press", "strike"), top=.86, reach=.2, press=(.10, .26), height=1.7, z=.52)
 def _(V):
-    A = [P("holed", (.44, .44, .02, .008, R), (0, 0, z), (0, 0, 0), "glass", mu=.03) for z, R in ((1.02, .29), (.68, .22), (.34, .16))]
-    return A + [P("cyl", (.022, .50, .004), (sx * .40, sy * .40, .50), mat=V.metal) for sx in (-1, 1) for sy in (-1, 1)] + [P("ring", (R + .012, .014), (0, 0, z + .03), mat="gold", mu=.03) for z, R in ((1.02, .29), (.68, .22), (.34, .16))]
+    A = [P("holed", (.44, .44, .02, .008, R), (0, 0, z), (0, 0, 0), "glass", mu=.03) for z, R in ((.80, .29), (.54, .22), (.28, .16))]
+    return A + [P("cyl", (.022, .39, .004), (sx * .40, sy * .40, .39), mat=V.metal) for sx in (-1, 1) for sy in (-1, 1)] + [P("ring", (R + .012, .014), (0, 0, z + .03), mat="gold", mu=.03) for z, R in ((.80, .29), (.54, .22), (.28, .16))]
 
 
 @place("fence", "a Steel Fence", ("shot",), stand="table", wide=True)
@@ -257,13 +257,14 @@ SOFT4, N_BALLS, HAIRS = [0, 30, 65, 100], [10, 60, 200, 500], [30, 300, 3000]
 THINGS = {
     "jelly": ("Jelly", SOFT4, "Softness {k}%", "soft"), "rod": ("a Soft Rod", SOFT4, "Softness {k}%", "soft"), "sheet": ("a Soft Blanket", [25, 50, 75, 100], "Softness {k}%", "soft"),
     "glass": ("Glass", [.1, .4, 1, 2.2], "Drop {k} m", "height"), "balls": ("Steel Balls", N_BALLS, "{k:,} Balls", "balls"), "cubes": ("Tiny Cubes", [8, 64, 216, 512], "{k:,} Cubes", "cubes"),
-    "brush": ("a Brush Ball", HAIRS, "{k:,} Brushes", "hair"), "paint": ("Liquid Paint", [0, 30, 60, 95], "Thickness {k}%", "liquid"), "stack": ("Jelly Balls", [1, 3, 6, 10], "{k} Jellies", "balls")}
+    "brush": ("a Brush Ball", HAIRS, "{k:,} Brushes", "hair"), "paint": ("Liquid Paint", [0, 30, 60, 95], "Thickness {k}%", "liquid"), "stack": ("Jelly Balls", [1, 3, 6, 10], "{k} Jellies", "balls"),
+    "water": ("Clear Water", [20, 80, 240], "{k} Liters", "liquid"), "lava": ("Hot Lava", [95, 55, 10], "Thickness {k}%", "liquid")}
 # action: levels, label, kind, things it is made for
 ACTIONS = {
     "press": (None, None, None, ("jelly", "rod", "brush")),
     "strike": ([1, 10, 50, 300], "{k} kg", "weight", ("jelly", "sheet", "cubes", "balls")),
-    "spin": ([20, 60, 120, 260], "{k} RPM", "speed", ("jelly", "rod", "balls", "cubes", "brush", "paint")),
-    "shake": ([1, 2, 4, 8], "{k} Shakes/s", "speed", ("balls", "cubes", "paint")),
+    "spin": ([20, 60, 120, 260], "{k} RPM", "speed", ("jelly", "rod", "balls", "cubes", "brush", "paint", "water", "lava")),
+    "shake": ([1, 2, 4, 8], "{k} Shakes/s", "speed", ("balls", "cubes", "paint", "water")),
     "shot": ([3, 6, 10, 15], "{k} m/s", "speed", ("jelly", "glass", "balls", "cubes", "brush", "stack", "rod"))}
 # looked at and found weak: too little happens, or it leaves the picture
 BAD = {tuple(x.split(".")) for x in """fall.columns.stack fall.spikes.stack fall.hoop.stack fall.ring.stack fall.discs.stack fall.cone.stack fall.log.stack fall.spheres.stack fall.dome.stack fall.hoop.cubes fall.stairs.brush fall.stairs.paint
@@ -358,7 +359,7 @@ def play(action, where, thing, k, V):
     num = k if free and thing in ("balls", "cubes", "stack", "brush") else {"balls": 160, "cubes": 125, "stack": 4, "brush": 1200}.get(thing)
     gap, force, extra, T = .10, None, [], 3.4
     stand = L["stand"] or (V.q["stand"] if not (action == "shot" or L["wide"]) else "table")
-    if V.q["stand"] == "floor" and thing not in ("paint",):
+    if V.q["stand"] == "floor" and thing not in ("paint", "water", "lava"):
         stand = "floor"
     if action == "shot" and where == "pair":                 # side by side as seen from the barrel: a gap to go through
         prims = [dict(q, pos=(q["pos"][1], q["pos"][0], q["pos"][2])) for q in prims]
@@ -384,12 +385,13 @@ def play(action, where, thing, k, V):
         extra = extra + [P("funnel", (.66, .90, .10, .016), (0, 0, .10), mat="glass", mu=.35), P("ring", (.90, .016), (0, 0, .20), mat=V.metal, mu=.3)]
         stand = stand if stand in ("round", "drum", "floor") else "round"
     w = world(V, prims + extra, sub=28, kind=stand)
-    if thing == "paint":
+    if thing in ("paint", "water", "lava"):
         d = .021
         n = .24 if L["reach"] > .13 else .20
-        h = 1.5
-        c = V.pick("paint", "metal:" + V.colour, "metal:" + V.colour, "gold")
-        return Shot(w, [], dict(fluid=dict(d=d, mat=c)), T=3.6, fluid=(LG.U.block((n, n, h), d, (x, y, z + .25 + h / 2)), d, k if action == "fall" else 45, -1.0), goal=spread)
+        h = 1.5 if thing != "water" else 1.3 * (k / 240 if action == "fall" else .8)
+        c = V.pick("paint", "metal:" + V.colour, "metal:" + V.colour, "gold") if thing == "paint" else "jelly:water" if thing == "water" else "lava"
+        thick = 0 if thing == "water" else k if action == "fall" else 45 if thing == "paint" else 55
+        return Shot(w, [], dict(fluid=dict(d=d, mat=c)), T=3.6, fluid=(LG.U.block((n, n, h), d, (x, y, z + .25 + h / 2)), d, thick, -1.0), goal=spread)
     at = (x, y, z + (k if thing == "glass" and action == "fall" else gap))
     if action == "shot" and thing in ("balls", "cubes"):
         at = (x, y, .50)
@@ -428,6 +430,8 @@ def title(action, where, thing):
         if action in ("spin", "shake", "shot"):
             w = W["turning"] if action == "spin" else ("Shaking " + (W["words"][2:] if W["words"].startswith("a ") else W["words"])) if action == "shake" else W["words"]
             return f"Slow to Fast: {A[0].upper() + A[1:]} vs {w}"
+        if action == "fall" and thing in ("water", "lava"):
+            return f"{L[0]} to {L[-1]} Liters: Clear Water vs {W['words']}" if thing == "water" else f"Thick to Thin: Hot Lava vs {W['words']}"
         w = W["words"] if action == "fall" else f"a Press on {W['words']}"
         lead = "" if thing in ("balls", "cubes", "stack", "brush") else (A[2:] if A.startswith("a ") else A) + " vs "
         return f"{first[kind](L)}: {lead}{w[0].upper() + w[1:] if not lead else w}"
@@ -438,7 +442,7 @@ WIDE, ROUND, NAMES = set(), set(), []
 for _w, _L in PLACES.items():
     for _a in _L["on"]:
         for _t in (list(THINGS) if _a == "fall" else ACTIONS[_a][3]):
-            if (_a, _w, _t) in BAD:
+            if (_a, _w, _t) in BAD or _t in ("water", "lava") and (_a, _w, "paint") in BAD:
                 continue
             _n = f"{_a}.{_w}.{_t}"
             _lv, _lb, _kd = (THINGS[_t][1:]) if _a in ("fall", "press") else ACTIONS[_a][:3]

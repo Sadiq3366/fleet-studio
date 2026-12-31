@@ -655,8 +655,11 @@ class World:
                 if self.hair:
                     H = self.hair
                     H["v"][:, 0] = 0
-                    _hair(H["h"], H["v"], self.skinned(H["root"]), self.skinned(H["tip"]), H["seg"], H["stiff"], dt, self.g,
+                    _hair(H["h"], H["v"], self.skinned(H["root"]), self.skinned(H["tip"]) + H.get("bend", 0.0), H["seg"], H["stiff"], dt, self.g,
                           self.K, self.A, P, R, self.B, H["push"])
+                    if "lay" in H:                       # grass that was run over stays down
+                        hit = H["push"] > 0
+                        H["bend"][hit] += (H["lay"][hit] - H["bend"][hit]) * .10
                     if H["back"]:
                         b = self.bodies[H["body"]]
                         J = H["v"][:, 0] * (H["back"] * dt * 400.0 / 1.0)

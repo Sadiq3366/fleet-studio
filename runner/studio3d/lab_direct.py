@@ -15,7 +15,8 @@ import lab_mix as LX
 
 # scenes that are wide or start at the edge: not for the three narrow pictures of the thumbnail
 WIDE = {"cannon", "pane", "jump", "domino", "duel", "storm", "hammer", "wreck", "yank", "dam", "spiral", "tank", "stairs"}
-WIDE |= LB.WIDE
+WIDE |= LB.WIDE | {"lawn", "roller", "magfield", "lavaflow", "meteor"}
+ELEMENT = ("magfield", "lawn", "roller", "gears", "pond", "splash", "lavaflow", "meteor")          # nature and big forces: what people click on
 # kinds of a reference video -> kinds of settings here
 LIKE = {"soft": ("soft",), "material": ("soft",), "glass": ("height", "weight", "soft"), "weight": ("weight",), "liquid": ("liquid",), "hair": ("hair",), "magnet": ("magnet",), "balls": ("balls", "size"),
         "cubes": ("cubes", "speed", "angle", "chain"), "speed": ("speed", "angle"), "size": ("size",), "gravity": ("height",), "shape": ("soft",)}
@@ -51,7 +52,7 @@ def judge(R, stems, kind=""):
             return "broken numbers", [], 0, {}
         P.append(p)
         move = np.nonzero(p[:, 5] > .12)[0]
-        late.append(move[0] / 30 if len(move) else 9.0)
+        late.append(0.0 if r.get("acts") else move[0] / 30 if len(move) else 9.0)      # acts = a solid shape moves from the start
         if (p[:, 4] > .15).sum() < min(24 if s == stems[-1] else 40, .5 * len(p)):     # the strongest round may blow everything away
             return "out of the picture", [], 0, {}
     if min(late) > 1.1:
@@ -77,7 +78,7 @@ def judge(R, stems, kind=""):
 def frame(stems):
     """moves the camera of all rounds of a scene as close as the action allows: what moves and the machine fill the picture, the
     camera never goes further back than the machine asks for -> how much closer"""
-    U, R, fall = [], [], []                                  # fall = how high the moving things are, one number a round
+    U, R, fall, far = [], [], [], []                         # far = where things lie at the end, fall = how high the moving things are, one number a round
     for s in stems:
         with open(s + ".json", encoding="utf-8") as f:
             S = json.load(f)
@@ -91,6 +92,10 @@ def frame(stems):
                 if k in ("balls", "hair", "fluid", "manyp") or k.startswith("skin"):
                     x = D[k].reshape(len(D["pos"]), -1, 3)[::4]
                     x = x[:, ::max(1, x.shape[1] // 400)].reshape(-1, 3).astype(np.float32) / 8000
+                    z = D[k][-1].reshape(-1, 3).astype(np.float32) / 8000
+                    z = z[(z[:, 2] > -.1) & (np.abs(z[:, 0]) < 1.9)]
+                    if len(z) and k.startswith("skin"):
+                        far.append(np.percentile(z @ right, [5, 95]))
                     x = x[(x[:, 2] > -.1) & (np.abs(x[:, 0]) < 1.9)]
                     if len(x):
                         U.append(np.percentile(x @ right, [6, 94]))
@@ -124,9 +129,17 @@ def frame(stems):
     U, R = np.array(U) - at @ right, np.array(R) - at @ up
     wide, lo, hi = 2 * np.abs(U).max(), max(R[:, 0].min(), -H * .42), min(max(R[:, 1].max(), np.median(fall) - at @ up), H * .5)     # a long fall may start above the picture
     h = float(np.clip(max((hi - lo) * 1.24, wide / 16 * 9 * 1.12), .74 * H, H))
-    if h < .97 * H:
+    side = 0.0
+    if far:                                                  # what rolled away and lies there must not touch the edge of the picture
+        q = np.array(far) - at @ right
+        a, b = min(q[:, 0].min(), U[:, 0].min()), max(q[:, 1].max(), U[:, 1].max())
+        if max(-q[:, 0].min(), q[:, 1].max()) > .40 * h / 9 * 16:
+            side = (a + b) / 2
+            h = max(h, min(1.3 * H, (b - a) * 1.22 / 16 * 9))
+    if h < .97 * H or side:
+        at += right * side
         mid = lo - .13 * h + h / 2                           # a little of the stand below, the rest above
-        at[2] += float(np.clip(mid, -H / 2 + h / 2, H / 2 - h / 2)) / np.cos(e)
+        at[2] += float(np.clip(mid, *sorted((-H / 2 + h / 2, H / 2 - h / 2)))) / np.cos(e)
         for s in stems:
             with open(s + ".json", encoding="utf-8") as f:
                 S = json.load(f)
@@ -187,6 +200,9 @@ def choose(kind, before, mem, used, rng):
     C = [n for n in C if not before or A[n]["group"] != A[before[-1]]["group"]] or C
     low = min(count(n) for n in C)
     n = rng.choice([x for x in C if count(x) <= low + .15])
+    new = [x for x in ELEMENT if x in C and A[x]["kind"] not in kinds]
+    if not kind and new and sum(x in ELEMENT for x in before) < 2 and rng.random() < .75:       # one or two of them in every video, the longest unseen first
+        n = min(new, key=lambda x: (count(x), rng.random()))
     for i in range(1000):
         key = f"goal:{n}~{rng.randrange(0, 60 + 40 * i)}"
         if key not in used:
@@ -196,6 +212,7 @@ def choose(kind, before, mem, used, rng):
 
 # The eye must go to the action: a calm wall, a stand of pale stone, one strong colour. A video is bright or dark, never mixed.
 BRIGHT = ("beige", "sand", "cream", "pearl", "ice", "fog", "dusk", "sage", "blush", "peach", "lilac", "sky")
+WARM = ("amber", "violet", "terra", "lagoon", "honeydew")                                                      # strong coloured studios with wood
 DARK = ("graphite", "night", "navy", "slate", "mocha", "pine", "berry")
 ROUND = {"melt", "twist", "hourglass", "tube", "spiral", "centrifuge", "vase", "statue", "cascade", "tower", "fountain", "spinpaint", "pool", "galton"}     # look the same from every side
 
@@ -214,11 +231,12 @@ def theme(mem, rng):
     best = None
     for _ in range(400):
         dark = not any(was) and rng.random() < (.75 if len(was) == 3 else .3)       # about every fourth video is a dark one
-        looks = rng.sample(DARK if dark else BRIGHT, 3)
+        warm = not dark and rng.random() < (.15 if any(t["looks"][0] in WARM for t in old[-1:]) else .75)         # about every second video
+        looks = rng.sample(DARK if dark else WARM if warm else BRIGHT, 3)
         ok = [c for c in LG.COLOURS if sum(c in LX.CLASH.get(x, []) for x in looks) <= 1]
         if len(ok) < 5:
             continue
-        t = dict(looks=looks, stone=rng.choice(["marble", "granite"]), metal=rng.choice([x for x in LG.METALS if x != "ink"]), lights=rng.sample(["soft", "side", "cool"] if dark else LG.LIGHTS, 2), stands=rng.sample(LG.STANDS, 2), thumb="two" if old and old[-1].get("thumb") != "two" and rng.random() < .5 else "three", colours=rng.sample(ok, 5))
+        t = dict(looks=looks, stone=rng.choice(["wood", "wood", "marble"] if warm else ["marble", "granite"]), metal=rng.choice([x for x in LG.METALS if x != "ink"]), lights=rng.sample(["soft", "side", "cool"] if dark else LG.LIGHTS, 2), stands=rng.sample(LG.STANDS, 2), thumb=rng.choice([x for x in ("worlds", "worlds", "three", "two") if x not in [q.get("thumb") for q in old[-1:]]]), colours=rng.sample(ok, 5))
         if key(t) in done:
             continue
         bad = sum(lately(x) for x in looks) + 2 * lately(t["stone"]) + lately(t["metal"]) + sum(set(t["lights"]) == set(q["lights"]) for q in near[-3:]) + sum(set(t["stands"]) == set(q["stands"]) for q in near[-3:]) + sum(len(set(t["colours"]) & set(q["colours"])) for q in near[-1:])
@@ -236,8 +254,10 @@ def dress(key, slot, walls, mem, rng, T):
         ok = [c for c in ok if c != "red"] or [c for c in LG.COLOURS if c != "red"]
     if hue is not None:                                      # never the colour the reference video had there
         ok = [c for c in ok if min(abs(LX.HUE[c] - hue), 360 - abs(LX.HUE[c] - hue)) > 40] or ok
-    ok = new(ok, "colour")
     seen = [w["colour"] for w in walls]
+    if all(c in seen for c in ok):                           # no colour twice in a video while there is a new one that suits the wall
+        ok = [c for c in LG.COLOURS if c not in seen and c not in LX.CLASH.get(look, []) and (hue is None or min(abs(LX.HUE[c] - hue), 360 - abs(LX.HUE[c] - hue)) > 40)] or ok
+    ok = new(ok, "colour")
     ok = [c for c in ok if seen.count(c) == min(seen.count(x) for x in ok)]          # every colour once before one comes again
     q = dict(look=look, colour=rng.choice(ok), light=rng.choice(new(T["lights"], "light")), stand=rng.choice(new(T["stands"], "stand")), slow=round(rng.uniform(1.15, 1.45), 2))
     walls.append(q)
@@ -343,6 +363,8 @@ def replay(stem, out, r, rng, slow=2.4, seconds=6.5, view=None):
     n = min(r["frames"], len(P))
     if n < 40:
         return None
+    go = np.nonzero(P[:n, 5] > .02)[0]                       # the result is held for a moment, not longer
+    n = max(40, min(n, int(go[-1]) + 22 if len(go) else n))
     t, until = _film((P[:, 5] * np.clip(P[:, 4] * 1.5, 0, 1))[:n], n, slow, int(seconds * 30))
     i, u = t.astype(int), t - t.astype(int)
     D = np.load(stem + ".npz", allow_pickle=False)

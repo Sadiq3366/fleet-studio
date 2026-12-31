@@ -45,7 +45,7 @@ HUE = dict(red=0, orange=25, yellow=45, green=125, teal=180, blue=220, purple=26
 LOOKS = ["beige", "sage", "dusk", "blush", "graphite", "ocean", "apricot", "rose", "mint", "lilac", "night",
          "coral", "sky", "olive", "wine", "navy", "cocoa", "plum", "lemon", "forest", "ice"]
 # things that would disappear in front of a wall of the same colour
-CLASH = dict(peach=["orange"], cream=["yellow"], fog=["blue"], dusk=["blue"], sage=["green"], blush=["pink"], slate=["blue"], pine=["green", "teal"], berry=["pink", "purple"], mocha=["orange"], ocean=["blue", "teal"], apricot=["orange", "yellow"], rose=["pink", "red"], mint=["teal", "green"], lilac=["purple", "blue"], night=["purple", "blue"], graphite=["blue"],
+CLASH = dict(amber=["orange", "yellow", "red"], violet=["purple", "blue"], terra=["orange", "red", "pink"], lagoon=["blue", "teal"], honeydew=["yellow", "orange"], peach=["orange"], cream=["yellow"], fog=["blue"], dusk=["blue"], sage=["green"], blush=["pink"], slate=["blue"], pine=["green", "teal"], berry=["pink", "purple"], mocha=["orange"], ocean=["blue", "teal"], apricot=["orange", "yellow"], rose=["pink", "red"], mint=["teal", "green"], lilac=["purple", "blue"], night=["purple", "blue"], graphite=["blue"],
              coral=["orange", "red", "pink"], sky=["blue", "teal"], olive=["green", "yellow"], wine=["red", "pink", "purple"], navy=["blue", "purple"], cocoa=["orange", "red"], plum=["purple", "pink", "blue"],
              lemon=["yellow", "orange"], forest=["green", "teal"], ice=["teal"])
 
