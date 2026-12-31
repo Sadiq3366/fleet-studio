@@ -9,11 +9,13 @@ import shutil
 
 import numpy as np
 
+import lab_blend as LB
 import lab_goal as LG
 import lab_mix as LX
 
 # scenes that are wide or start at the edge: not for the three narrow pictures of the thumbnail
 WIDE = {"cannon", "pane", "jump", "domino", "duel", "storm", "hammer", "wreck", "yank", "dam", "spiral", "tank", "stairs"}
+WIDE |= LB.WIDE
 # kinds of a reference video -> kinds of settings here
 LIKE = {"soft": ("soft",), "material": ("soft",), "glass": ("height", "weight", "soft"), "weight": ("weight",), "liquid": ("liquid",), "hair": ("hair",), "magnet": ("magnet",), "balls": ("balls", "size"),
         "cubes": ("cubes", "speed", "angle", "chain"), "speed": ("speed", "angle"), "size": ("size",), "gravity": ("height",), "shape": ("soft",)}
@@ -137,9 +139,38 @@ def frame(stems):
 WEAK = {"jump", "yank", "twist", "fountain", "rollers"}                                              # too little happens: not chosen any more
 
 
+def fresh(kind, before, mem, used, rng):
+    """a combination of the idea mixer that no video has had -> its name or None. In one video no place comes twice; the thing and the
+    action change from scene to scene; what the last videos showed comes last"""
+    A = LG.ALL
+    gone = {LG.parse(k)[0] for k in used if LG.is_goal(k)}
+    mine = [A[n]["blend"] for n in before if "blend" in A[n]]
+    last = {LG.parse(k)[0] for v in mem["videos"][-8:] for k in v.get("keys", []) if LG.is_goal(k)} | {n for n in before}
+    for no in (gone | set(before), last):                    # all used up: then the ones that were not in the last 8 videos, in a new variant
+        C = [n for n in LB.GOOD if n not in no and A[n]["blend"][1] not in [b[1] for b in mine] and (not kind or A[n]["kind"] in LIKE.get(kind, ()))]
+        if C:
+            break
+    late = [A[n]["blend"] for v in mem["videos"][-4:] for n in {LG.parse(k)[0] for k in v.get("keys", []) if LG.is_goal(k)} if "blend" in A.get(n, {})]
+    things, acts = [b[2] for b in mine], [b[0] for b in mine]
+
+    def bad(n):
+        a, w, t = A[n]["blend"]
+        return (3 * things.count(t) + 2.0 * acts.count(a) + 4 * (t in things[-1:]) + 4 * (a in acts[-1:]) + 2 * (A[n]["kind"] in [A[x]["kind"] for x in before[-1:]])
+                + 3 * sum((w, t) == b[1:] for b in late) + 2 * sum((a, w) == b[:2] for b in late) + .5 * sum(w == b[1] for b in late) + rng.random() * 3)
+    return min(sorted(C), key=bad) if C else None
+
+
 def choose(kind, before, mem, used, rng):
     """the next experiment -> key without its dress. before = machines already in this video, in order"""
-    A = LG.ALL
+    A = {n: q for n, q in LG.ALL.items() if "blend" not in q}
+    hand = [n for n in before if n in A]
+    if len(hand) * 4 >= len(before) or not before:           # three new combinations, then one of the hand-made scenes, and so on
+        n = fresh(kind, before, mem, used, rng) if before else None
+        for i in range(200 if n else 0):
+            key = f"goal:{n}~{rng.randrange(60 + 40 * i) if i else LB.GOOD[n]}"        # first the very one that was looked at
+            if key not in used:
+                return key
+    before = hand
     past = [[LG.parse(k)[0] for k in v.get("keys", []) if LG.is_goal(k)] for v in mem["videos"][-10:]]
     count = lambda n: sum((i + 1) / len(past) for i, v in enumerate(past) if n in v)                               # noqa: E731  newer = worse
     C = [n for n in A if n not in before and n not in WEAK]
@@ -167,6 +198,9 @@ def choose(kind, before, mem, used, rng):
 BRIGHT = ("beige", "sand", "cream", "pearl", "ice", "fog", "dusk", "sage", "blush", "peach", "lilac", "sky")
 DARK = ("graphite", "night", "navy", "slate", "mocha", "pine", "berry")
 ROUND = {"melt", "twist", "hourglass", "tube", "spiral", "centrifuge", "vase", "statue", "cascade", "tower", "fountain", "spinpaint", "pool", "galton"}     # look the same from every side
+
+
+ROUND |= LB.ROUND
 
 
 def theme(mem, rng):
@@ -262,6 +296,8 @@ ANGLES = dict(low=((-42, 42), (4, 7), (.74, .82)), high=((-28, 28), (38, 46), (.
 
 def view_of(machine, view):
     """what is round looks different only from above; two things far apart would cover the words from above"""
+    if machine.startswith("press."):                         # from above the plate would hide what it presses
+        return "side" if view == "high" else view
     return "high" if machine in ROUND or machine in ("walls", "brushwalls") else "low" if machine == "duel" and view == "high" else view
 
 

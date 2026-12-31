@@ -542,8 +542,9 @@ class World:
         skin(self.x, self.rest, s["near"], s["w"], s["inv"], s["c"], s["off"], s["flat"], out)
         return out
 
-    def add_hair(self, body, roots, normals, length, points=6, stiff=0.12, back=0.0):
-        """strands from surface points of a body. back = how strongly a bent strand pushes the body"""
+    def add_hair(self, body, roots, normals, length, points=6, stiff=0.12, back=0.0, damp=0.0):
+        """strands from surface points of a body. back = how strongly a bent strand pushes the body,
+        damp = how much of its speed the body loses in the brushes that touch something (1/s)"""
         b = self.bodies[body]
         P = self.rest[b["a"]:b["b"]]
         mean = 0.0
@@ -555,7 +556,7 @@ class World:
         d /= np.linalg.norm(d, axis=1, keepdims=True)
         seg = length / (points - 1)
         h = r0[:, None] + d[:, None] * (np.arange(points) * seg)[None, :, None]
-        self.hair = dict(root=a, tip=t, h=h, v=np.zeros_like(h), seg=seg, stiff=stiff, back=back, push=np.zeros(n), body=body,
+        self.hair = dict(root=a, tip=t, h=h, v=np.zeros_like(h), seg=seg, stiff=stiff, back=back, damp=damp, push=np.zeros(n), body=body,
                          host=a["near"][:, 0])
 
     def pose(self, t):
@@ -660,6 +661,8 @@ class World:
                         b = self.bodies[H["body"]]
                         J = H["v"][:, 0] * (H["back"] * dt * 400.0 / 1.0)
                         np.add.at(self.v, H["host"], J * self.w[b["a"]])
+                        if H["damp"]:
+                            self.v[b["a"]:b["b"]] *= math.exp(-H["damp"] * dt * min(1.0, 5 * float((H["push"] > 0).mean())))
                 loud = np.nonzero((hv > 0.5) & (t - last > 0.09))[0]
                 for i in loud:
                     F["events"].append((t, *self.x[i], hv[i], hk[i], self.body[i] if self.body[i] < MANY else -1))

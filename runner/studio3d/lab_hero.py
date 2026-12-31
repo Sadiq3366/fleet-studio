@@ -209,7 +209,8 @@ def pack(w, F, faces, pic, stem, cam, look="beige", slow=1.0, light="soft", hold
         if a in F and len(F[a]):
             d[a] = F[a][:n]
     for i, s in enumerate(F["skins"]):
-        d[f"skin{i}"] = s[:n]
+        far = np.median(np.abs(s[:n]).max(2), 1) > 3.7      # thrown far away: gone, never pressed flat at the edge of the stored space
+        d[f"skin{i}"] = np.where(far[:, None, None], np.float32([0, 0, -3.95]), s[:n]) if far.any() else s[:n]
         d[f"face{i}"] = np.array([tuple(t) + (-1,) * (4 - len(t)) for t in faces[i]], np.int32)
     if w.many:
         d["manyp"], d["manyq"], d["facemv"] = np.asarray(F["manyp"])[:n], np.asarray(F["manyq"])[:n], w.many["v"].astype(np.float32)

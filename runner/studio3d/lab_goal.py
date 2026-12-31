@@ -450,7 +450,7 @@ def hairball(V, w, n, pos, length, T):
     b = S.capsule(.15, .13, 34) if cap else S.ball(.20, 40)
     i = w.add_body(b["inside"], b["size"], .055 if cap else .065, 0, b["v"], b["n"], pos, mat=V.pick("skin", V.colour, "gold", "chrome"))
     Q, N = S.spots(b, n)
-    w.add_hair(i, Q, N, length, stiff=.11, back=.016)
+    w.add_hair(i, Q, N, length, stiff=.11, back=.016 * min(1, (500 / max(1, len(Q))) ** .5), damp=4)
     return Shot(w, [b["f"]], dict(hair=dict(r=.0065 if n <= 100 else .0042 if n <= 1500 else .003, mat="hair:" + V.colour)), T=T, goal=lambda x: float(np.abs(x[:, :, 0]).max(1).min()))
 
 
@@ -629,7 +629,7 @@ def _(k, V):
 def _(k, V):
     """a gate goes up and a wall of paint runs through marble pillars"""
     hx, hy = .92, .30
-    gate = lambda t: ((-.36, 0, .36 + 1.6 * ease(t, .15, .5)), (0, 0, 0))                                            # noqa: E731
+    gate = lambda t: ((-.36, 0, .36 + 1.6 * ease(t, .15, .5) + 7 * ease(t, .5, .9)), (0, 0, 0))                       # noqa: E731  right out of the picture
     prims = glass_tank(hx, hy, .62) + [P("box", (.02, hy, .36, .004), (-.36, 0, .36), mat=V.metal, mu=.1, move=gate), P("cyl", (.02, .5, .003), (9, 0, 0), mat="steel", move=lambda t: ((-.36, 0, gate(t)[0][2] + .84), (0, 0, 0)))]
     what = V.pick("what", "pillars", "balls", "steps")
     if what == "pillars":
@@ -944,6 +944,8 @@ def name(key):
     m = parse(key)[0]
     q = ALL[m]
     L = levels(key)[0]                                       # the rounds that are really shown
+    if "title" in q:                                         # a combination of the idea mixer
+        return q["title"](L)
     first = {"soft": "Glass to Jelly" if L[0] == 0 else "Hard to Soft", "weight": f"{L[0]:,} kg to {L[-1]:,} kg", "speed": "Slow to Fast", "balls": f"{L[0]:,} to {L[-1]:,} Balls",
              "cubes": f"{LS.words('{k:,} Cubes', L[0])} to {L[-1]:,}", "size": "Big to Small Balls", "magnet": "Steel Balls vs",
              "hair": "Brush Ball vs", "liquid": "Liquid Paint vs", "chain": "Big to Small Gaps", "angle": "Small to Big Swing", "height": "Low to High"}[q["kind"]]
@@ -952,6 +954,8 @@ def name(key):
     return f"{first} {q['words']}" if first.endswith("vs") else f"{first}: {q['words'][0].upper() + q['words'][1:]}"
 
 
+sys.modules.setdefault("lab_goal", sys.modules[__name__])
+import lab_blend  # noqa: E402,F401  the combinations of the idea mixer
 # every maker (clip, whole video, thumbnail) knows these experiments
 import lab_make as M  # noqa: E402
 import lab_mix  # noqa: E402,F401
