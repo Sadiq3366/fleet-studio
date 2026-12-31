@@ -63,10 +63,8 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-02-07T10:23:00+00:00",
+   "last_slot": "2027-02-09T10:23:00+00:00",
    "slots": [
-    "2026-11-26T10:23:00+00:00",
-    "2026-11-29T10:23:00+00:00",
     "2026-12-02T10:23:00+00:00",
     "2026-12-05T10:23:00+00:00",
     "2026-12-08T10:23:00+00:00",
@@ -90,7 +88,8 @@
     "2027-01-29T10:23:00+00:00",
     "2027-02-01T10:23:00+00:00",
     "2027-02-04T10:23:00+00:00",
-    "2027-02-07T10:23:00+00:00"
+    "2027-02-07T10:23:00+00:00",
+    "2027-02-09T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -8343,6 +8342,73 @@
    "dispatched": "2026-12-28T06:58:15+00:00",
    "log": [
     "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
+   ]
+  },
+  "3fc0b9d68256": {
+   "status": "done",
+   "run": "52923142583",
+   "started": "2026-12-31T07:26:24+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "YIZQHqpw6c0",
+     "publish": "2027-02-09T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "dcDyN8TX2zk",
+     "publish": "2027-02-10T02:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "_eROdHjpJMA",
+     "publish": "2027-02-10T18:23:00+00:00"
+    }
+   ],
+   "finished": "2026-12-31T08:42:16+00:00",
+   "title": "DI ESTO EN LA INTIMIDAD Y FORTALECE SU CONEXIÓN CONTIGO | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 225/283 (pexels calls 180, match score 0.329)",
+    "  clips 250/283 (pexels calls 180, match score 0.303)",
+    "  clips 275/283 (pexels calls 180, match score 0.288)",
+    "  average match score 0.361",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (38.3 min)",
+    "  main: 283 scenes, 38.3 min, 4 at a time (superfast)",
+    "  main: 40/283 scenes ready",
+    "  main: 80/283 scenes ready",
+    "  main: 120/283 scenes ready",
+    "  main: 160/283 scenes ready",
+    "  main: 200/283 scenes ready",
+    "  main: 240/283 scenes ready",
+    "  main: 280/283 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 0.9 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 8 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 8 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1429 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 51%",
+    "  upload 61%",
+    "  upload 71%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/YIZQHqpw6c0 (public at 2027-02-09 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (18 MB)",
+    "  upload 91%",
+    "  uploaded https://youtu.be/dcDyN8TX2zk (public at 2027-02-10 02:23 UTC)",
+    "  uploading short_2.mp4 (16 MB)",
+    "  uploaded https://youtu.be/_eROdHjpJMA (public at 2027-02-10 18:23 UTC)"
    ]
   }
  }
