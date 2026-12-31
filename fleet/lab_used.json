@@ -124,7 +124,19 @@
 "goal:spin.rings.lava~6",
 "goal:magfield~28",
 "goal:spin.ring.paint~22",
-"goal:shot.slit.glass~30"
+"goal:shot.slit.glass~30",
+"goal:glassdrop~4",
+"goal:spin.steps.water~1",
+"goal:press.blades.jelly~16",
+"goal:press.rings.rod~32",
+"goal:strike.holes.sheet~0",
+"goal:cubefall~2",
+"goal:shake.spikes.balls~13",
+"goal:fall.pistons.stack~28",
+"goal:drop~9",
+"goal:shake.discs.paint~18",
+"goal:shot.fence.glass~19",
+"goal:fall.hammers.cubes~49"
 ],
 "videos": [
 {
@@ -315,6 +327,50 @@
 "goal:magfield~28@yellow,terra,l-soft,s-table,t-wood,m-rosegold,x1.24",
 "goal:spin.ring.paint~22@red,violet,l-side,s-round,t-wood,m-rosegold,x1.34",
 "goal:shot.slit.glass~30@purple,lagoon,l-side,s-round,t-wood,m-rosegold,r3,x1.32"
+]
+},
+{
+"format": "mix",
+"look": "wine",
+"theme": {
+"looks": [
+"sky",
+"sand",
+"pearl"
+],
+"stone": "granite",
+"metal": "white",
+"lights": [
+"warm",
+"side"
+],
+"stands": [
+"square",
+"table"
+],
+"thumb": "three",
+"colours": [
+"yellow",
+"purple",
+"orange",
+"pink",
+"blue"
+]
+},
+"seed": 1805669860,
+"keys": [
+"goal:glassdrop~4@pink,pearl,l-side,s-square,t-granite,m-white,r3,x1.23",
+"goal:spin.steps.water~1@yellow,sky,l-warm,s-table,t-granite,m-white,x1.29",
+"goal:press.blades.jelly~16@pink,pearl,l-side,s-square,t-granite,m-white,x1.29",
+"goal:press.rings.rod~32@blue,sand,l-warm,s-table,t-granite,m-white,r3,x1.42",
+"goal:strike.holes.sheet~0@orange,sky,l-warm,s-table,t-granite,m-white,r3,x1.38",
+"goal:cubefall~2@red,pearl,l-side,s-square,t-granite,m-white,r3,x1.18",
+"goal:shake.spikes.balls~13@yellow,sky,l-warm,s-table,t-granite,m-white,x1.31",
+"goal:fall.pistons.stack~28@teal,sand,l-side,s-square,t-granite,m-white,r3,x1.35",
+"goal:drop~9@purple,sky,l-warm,s-table,t-granite,m-white,x1.35",
+"goal:shake.discs.paint~18@orange,pearl,l-side,s-square,t-granite,m-white,x1.43",
+"goal:shot.fence.glass~19@green,sky,l-warm,s-table,t-granite,m-white,x1.24",
+"goal:fall.hammers.cubes~49@blue,sand,l-side,s-square,t-granite,m-white,r3,x1.38"
 ]
 }
 ]
