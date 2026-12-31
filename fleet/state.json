@@ -93,7 +93,7 @@
    ]
   },
   "f1b495cc2a05": {
-   "last_slot": "2027-01-29T11:28:00+00:00",
+   "last_slot": "2027-01-31T11:28:00+00:00",
    "slots": [
     "2026-12-19T11:28:00+00:00",
     "2026-12-22T11:28:00+00:00",
@@ -109,14 +109,10 @@
     "2027-01-21T11:28:00+00:00",
     "2027-01-24T11:28:00+00:00",
     "2027-01-27T11:28:00+00:00",
-    "2027-01-29T11:28:00+00:00"
+    "2027-01-29T11:28:00+00:00",
+    "2027-01-31T11:28:00+00:00"
    ],
    "fb_days": [
-    "2026-12-23",
-    "2026-12-24",
-    "2026-12-25",
-    "2026-12-26",
-    "2026-12-27",
     "2026-12-28",
     "2026-12-29",
     "2026-12-30",
@@ -192,7 +188,13 @@
     "2027-03-10",
     "2027-03-11",
     "2027-03-12",
-    "2027-03-13"
+    "2027-03-13",
+    "2027-03-14",
+    "2027-03-15",
+    "2027-03-16",
+    "2027-03-17",
+    "2027-03-18",
+    "2027-03-19"
    ]
   },
   "da6c375fe7c4": {
@@ -8411,6 +8413,143 @@
     "  uploaded https://youtu.be/dcDyN8TX2zk (public at 2027-02-10 02:23 UTC)",
     "  uploading short_2.mp4 (16 MB)",
     "  uploaded https://youtu.be/_eROdHjpJMA (public at 2027-02-10 18:23 UTC)"
+   ]
+  },
+  "7e9683fd6b86": {
+   "status": "done",
+   "run": "52964857122",
+   "started": "2026-12-31T12:31:47+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "evK_nfIXFeI",
+     "publish": "2027-01-31T11:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "8sZheo_udco",
+     "publish": "2027-02-01T03:28:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "rTjReV9Imto",
+     "publish": "2027-02-01T19:28:00+00:00"
+    }
+   ],
+   "facebook": {
+    "channel": "f1b495cc2a05",
+    "youtube": "evK_nfIXFeI",
+    "youtube_public": "2027-01-31T11:28:00+00:00",
+    "posts": [
+     {
+      "kind": "video",
+      "at": "2027-03-14T17:00:00+00:00",
+      "status": "pending",
+      "caption": "It starts with just a single ball, drop, or cell.\nBefore long, thousands of moving objects take over the screen, with every visual and sound note generated entirely by code.\nWhich of the 23 simulations kept your eyes locked the longest?\n\n#simulation #oddlysatisfying #physics",
+      "title": "Watch 1 Ball Multiply into Thousands Using Pure Code",
+      "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/7e9683fd6b86/sims/thumbnail.png",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-14T18:00:00+00:00",
+      "asset": "7e9683fd6b86-video.mp4"
+     },
+     {
+      "kind": "photo",
+      "at": "2027-03-15T17:00:00+00:00",
+      "status": "pending",
+      "caption": "A single moving ball multiplies until thousands fill the screen.\nEvery motion and sound note was generated entirely by computer code.\nFull story on our page.\n\n#simulation #oddlysatisfying #physics",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-15T18:00:00+00:00",
+      "asset": "7e9683fd6b86-photo.png"
+     },
+     {
+      "kind": "reel1",
+      "at": "2027-03-16T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Watch what happens when a single ball multiplies into thousands using pure computer code.\n\n#simulation #oddlysatisfying #physics",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-16T18:00:00+00:00",
+      "asset": "7e9683fd6b86-reel1.mp4"
+     },
+     {
+      "kind": "fact",
+      "at": "2027-03-17T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Each sound note corresponds directly to an action you see on screen. Did the visuals or the audio amaze you more?\n\n#simulation #oddlysatisfying #physics",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-17T18:00:00+00:00",
+      "asset": "7e9683fd6b86-fact.jpg"
+     },
+     {
+      "kind": "reel2",
+      "at": "2027-03-18T17:00:00+00:00",
+      "status": "pending",
+      "caption": "23 hypnotic simulations where every visual and sound note was created with code.\n\n#simulation #oddlysatisfying #physics",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-18T18:00:00+00:00",
+      "asset": "7e9683fd6b86-reel2.mp4"
+     },
+     {
+      "kind": "question",
+      "at": "2027-03-19T17:00:00+00:00",
+      "status": "pending",
+      "caption": "Drop the number or name of your favorite simulation in the comments!\n\n#simulation #oddlysatisfying #physics",
+      "error": "scheduled more than 28 days ahead - posted later",
+      "retry_at": "2027-02-19T18:00:00+00:00",
+      "asset": "7e9683fd6b86-question.jpg"
+     }
+    ],
+    "comment": "Watch the full video on YouTube:",
+    "card_texts": {
+     "fact": "Every visual, collision, and musical note in these 23 simulations was generated entirely using computer code.",
+     "question": "Which of the 23 coded simulations did you find the most satisfying?"
+    },
+    "status": "pending",
+    "error": "scheduled more than 28 days ahead - posted later"
+   },
+   "finished": "2026-12-31T13:23:58+00:00",
+   "title": "You Will Watch This to the End: 1 Ball to 4,113 Balls",
+   "log": [
+    "  video: You Will Watch This to the End: 1 Ball to 4,113 Balls, 8.97 min, -14.1 LUFS, peak -1.6 dB, 2 Shorts",
+    "  title: You Will Watch This to the End: 1 Ball to 4,113 Balls",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1320 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 41%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 82%",
+    "  upload 92%",
+    "  uploaded https://youtu.be/evK_nfIXFeI (public at 2027-01-31 11:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (21 MB)",
+    "  upload 78%",
+    "  uploaded https://youtu.be/8sZheo_udco (public at 2027-02-01 03:28 UTC)",
+    "  uploading short_2.mp4 (77 MB)",
+    "  upload 21%",
+    "  upload 43%",
+    "  upload 65%",
+    "  upload 87%",
+    "  uploaded https://youtu.be/rTjReV9Imto (public at 2027-02-01 19:28 UTC)",
+    "== 8. Facebook Page: main video, Reels and the week's posts",
+    "  Page: Digital Marketing Skill",
+    "  week plan: main video Sun 14 Mar, image post Mon 15 Mar, Reel 1 Tue 16 Mar, fact card Wed 17 Mar, Reel 2 Thu 18 Mar, question post Fri 19 Mar",
+    "  kept 7e9683fd6b86-video.mp4 in release 'fb-media' for the retry",
+    "  main video: Sun 14 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 7e9683fd6b86-photo.png in release 'fb-media' for the retry",
+    "  image post: Mon 15 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 7e9683fd6b86-reel1.mp4 in release 'fb-media' for the retry",
+    "  Reel 1: Tue 16 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 7e9683fd6b86-fact.jpg in release 'fb-media' for the retry",
+    "  fact card: Wed 17 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 7e9683fd6b86-reel2.mp4 in release 'fb-media' for the retry",
+    "  Reel 2: Thu 18 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
+    "  kept 7e9683fd6b86-question.jpg in release 'fb-media' for the retry",
+    "  question post: Fri 19 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
   }
  }
