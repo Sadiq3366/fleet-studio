@@ -4590,13 +4590,14 @@
      {
       "kind": "video",
       "at": "2026-12-31T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "When her husband suffered a mental collapse, this Queen took command of an army.\nMargaret of Anjou led the Lancastrians through the bloodiest battles of the Wars of the Roses to protect her son's legacy.\nWas she a desperate mother or medieval England's most ruthless ruler?\n\n# #W #a",
       "title": "Margaret of Anjou: The Medieval Queen Who Fought for Her Son's Crown",
       "id": "3107423739602121",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "comment": "done"
      },
      {
       "kind": "photo",
@@ -5489,12 +5490,13 @@
      {
       "kind": "question",
       "at": "2026-12-31T17:00:00+00:00",
-      "status": "scheduled",
+      "status": "posted",
       "caption": "Drop your best guess in the comments below!\n\n# #p #h",
       "id": "1172614882185803",
       "error": null,
       "retry_at": null,
-      "tries": 1
+      "tries": 1,
+      "ctries": 1
      }
     ],
     "comment": "Watch the full video on YouTube:",
@@ -6638,11 +6640,12 @@
      {
       "kind": "fact",
       "at": "2027-01-28T17:00:00+00:00",
-      "status": "pending",
+      "status": "scheduled",
       "caption": "All 15 simulations were built from scratch using real 2D physics and generated audio. Did you watch with sound on?\n\n#physics #simulation #oddlysatisfying",
-      "error": "scheduled more than 28 days ahead - posted later",
-      "retry_at": "2026-12-31T18:00:00+00:00",
-      "asset": "05cab216c237-fact.jpg"
+      "error": null,
+      "retry_at": null,
+      "id": "1185542207559737",
+      "tries": 1
      },
      {
       "kind": "reel2",
@@ -7569,7 +7572,7 @@
       "title": "What Happens When 2D Physics Simulations Generate Their Own Sound?",
       "_thumb": "/home/runner/work/fleet-studio/fleet-studio/out/d318af4026a3/sims/thumbnail.png",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-video.mp4"
      },
      {
@@ -7578,7 +7581,7 @@
       "status": "pending",
       "caption": "Custom 2D physics code turns simulated object collisions into real-time sound notes. 🔊\nFull story on our page\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-photo.png"
      },
      {
@@ -7587,7 +7590,7 @@
       "status": "pending",
       "caption": "What happens when code generates sound on every physics collision? 🎧\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-reel1.mp4"
      },
      {
@@ -7596,7 +7599,7 @@
       "status": "pending",
       "caption": "All 17 scenes were built from scratch using real 2D physics algorithms. Which obstacle sounded the best to you?\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-fact.jpg"
      },
      {
@@ -7605,7 +7608,7 @@
       "status": "pending",
       "caption": "Watch 17 physics obstacles crush glass, bricks, and cloth in real time. ⚙️\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-reel2.mp4"
      },
      {
@@ -7614,7 +7617,7 @@
       "status": "pending",
       "caption": "Tell us your guess in the comments below!\n\n#satisfying #simulation #physics",
       "error": "Facebook not connected for this channel (website -> Channels -> Connect Facebook)",
-      "retry_at": "2026-12-31T15:36:23+00:00",
+      "retry_at": "2027-01-01T00:02:46+00:00",
       "asset": "d318af4026a3-question.jpg"
      }
     ],
