@@ -11,7 +11,7 @@ from mathutils import Matrix, Vector
 import common as C
 
 PAINT = {"red": (.62, .012, .02), "blue": (.01, .10, .62), "green": (.01, .36, .05), "purple": (.17, .02, .52), "teal": (.0, .27, .30),
-         "orange": (.85, .16, .01), "pink": (.80, .03, .26), "yellow": (.80, .50, .01)}
+         "orange": (.85, .16, .01), "pink": (.80, .03, .26), "yellow": (.80, .50, .01), "water": (.03, .42, .50), "ice": (.42, .74, .90), "grass": (.20, .46, .035)}
 
 
 # the studio of a video: colour of the wall (upper, lower part), brightness of the wall, marble (veins, middle, stone), granite tint
@@ -42,6 +42,10 @@ LOOKS.update({"sand": ((.93, .88, .80), (.80, .74, .65), .92, ((.30, .30, .32), 
               "pearl": ((.95, .92, .93), (.82, .77, .80), .94, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.99, .97, .98)), "slate": ((.40, .52, .66), (.24, .32, .43), .10, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.72, .74, .78)),
               "mocha": ((.66, .52, .42), (.42, .31, .24), .10, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.78, .74, .70)), "pine": ((.36, .58, .50), (.20, .35, .30), .09, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.72, .77, .74)),
               "berry": ((.62, .36, .50), (.38, .20, .30), .09, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.77, .72, .75))})
+# warm coloured studios
+LOOKS.update({"amber": ((1.0, .42, .10), (.80, .22, .035), .80, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .97, .93)), "violet": ((.44, .20, .95), (.26, .09, .72), .72, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.97, .95, 1.0)),
+              "terra": ((.95, .28, .16), (.62, .12, .06), .70, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .95, .93)), "lagoon": ((.06, .52, .74), (.03, .28, .50), .74, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (.95, .98, 1.0)),
+              "honeydew": ((1.0, .62, .10), (.86, .38, .04), .86, ((.30, .30, .32), (.62, .62, .63), (.80, .79, .77)), (1.0, .98, .93))})
 # veined stones: veins, middle, stone
 VEINS = {"black": ((.75, .72, .66), (.10, .10, .10), (.02, .02, .022)), "jade": ((.70, .82, .72), (.10, .30, .20), (.03, .15, .095)), "rosso": ((.86, .70, .62), (.40, .10, .08), (.20, .035, .03)),
          "azure": ((.80, .84, .90), (.10, .20, .42), (.03, .075, .22)), "honey": ((.96, .86, .62), (.78, .46, .16), (.55, .27, .075))}
@@ -194,6 +198,39 @@ def material(name, engine):
     elif name == "floor":                                    # a big smooth floor in the colour of the wall
         hi, lo, power = LOOKS[LOOK[0]][:3]
         m = C.mat(name, tuple(.62 * power ** .7 * (a + b) / 2 for a, b in zip(hi, lo)), 0, .32, .25)
+    elif name == "soil":                                     # dark crumbly earth
+        m = C.mat(name, (.10, .045, .02), 0, .85)
+        n = C.node(m, "ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 26, 6
+        C.link(m, _coords(m, 1.0), n.inputs["Vector"])
+        r = C.ramp(m, [(.32, (.035, .014, .006)), (.55, (.15, .066, .028)), (.75, (.30, .16, .08))])
+        C.link(m, n.outputs[0], r.inputs[0])
+        C.link(m, r.outputs[0], C.bsdf(m).inputs["Base Color"])
+        bp = C.node(m, "ShaderNodeBump")
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = .8, .03
+        C.link(m, n.outputs[0], bp.inputs["Height"])
+        C.link(m, bp.outputs[0], C.bsdf(m).inputs["Normal"])
+    elif name == "turf":                                     # a short lawn seen from some steps away
+        m = C.mat(name, (.10, .28, .02), 0, .9)
+        n = C.node(m, "ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 90, 4
+        C.link(m, _coords(m, 1.0), n.inputs["Vector"])
+        r = C.ramp(m, [(.34, (.03, .10, .008)), (.52, (.13, .34, .025)), (.70, (.34, .60, .08))])
+        C.link(m, n.outputs[0], r.inputs[0])
+        C.link(m, r.outputs[0], C.bsdf(m).inputs["Base Color"])
+        bp = C.node(m, "ShaderNodeBump")
+        bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 1.0, .03
+        C.link(m, n.outputs[0], bp.inputs["Height"])
+        C.link(m, bp.outputs[0], C.bsdf(m).inputs["Normal"])
+    elif name == "lava":                                     # glowing cracks in a dark crust
+        m = C.mat(name, (.05, .012, .006), 0, .55)
+        n = C.node(m, "ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 7.0, 5, .8
+        C.link(m, _coords(m, 1.0), n.inputs["Vector"])
+        r = C.ramp(m, [(.38, (.06, .001, .0)), (.47, (.70, .02, .0)), (.57, (1.0, .10, .001)), (.72, (1.0, .30, .01))])
+        C.link(m, n.outputs[0], r.inputs[0])
+        C.link(m, r.outputs[0], C.bsdf(m).inputs["Emission Color"])
+        C.bsdf(m).inputs["Emission Strength"].default_value = 1.5
     elif name == "chrome":
         m = C.mat(name, (.80, .79, .78), 1, .08)
     elif name == "steel":
@@ -377,6 +414,7 @@ class Lab:
     def __init__(self, job):
         with open(job["scene"], encoding="utf-8") as f:
             S = json.load(f)
+        self.S = S
         LOOK[0], LIGHT[0] = S.get("look") or "beige", S.get("light") or "soft"
         SCENE[:] = S["prims"]
         D = np.load(job["sim"], allow_pickle=False)
@@ -468,6 +506,14 @@ class Lab:
                 C.sa(sc.render, "hair_type", "STRIP")
                 C.sa(sc.render, "hair_subdiv", 1)
 
+        if "facelawn" in D:                                  # grass that stands still
+            L = D["facelawn"]
+            lc = bpy.data.hair_curves.new("lawn")
+            lc.add_curves([L.shape[1]] * len(L))
+            lc.attributes["position"].data.foreach_set("vector", L.astype(np.float32).ravel())
+            (lc.attributes.get("radius") or lc.attributes.new("radius", "FLOAT", "POINT")).data.foreach_set("value", np.tile(.0055 * np.linspace(1, .4, L.shape[1]), len(L)).astype(np.float32))
+            lc.materials.append(material("hair:grass", eng))
+            C.link_obj(bpy.data.objects.new("lawn", lc))
         self.move = [i for i, _ in self.prims if np.ptp(D["pos"][:, i], 0).max() > 2e-4 or np.ptp(D["rot"][:, i], 0).max() > 2e-4]     # less is only rounding: a floor that "moves" is missing in the empty stage
         self.stage, self.first = job.get("crop"), -1
         self.boxes = self._boxes(cam, sc) if self.stage else None
@@ -487,6 +533,8 @@ class Lab:
             sets += [D["manyp"] + np.array(e) * b for e in ((-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, 1), (0, 0, -1))]
         sx, sy = -self.lamp[0] / self.lamp[2] * 1.17, -self.lamp[1] / self.lamp[2] * 1.07      # where the shadows go
         move = self.move
+        if "lava" in json.dumps(self.S):                     # it lights up everything around it
+            return [[0, 1, 0, 1]] * self.frames
         for f in range(self.frames):
             P = [s[f] for s in sets]
             loose = sum(len(q) for q in P)                   # points of things; after them the corners of moving shapes

@@ -24,18 +24,19 @@ if len(names) == 1 and names[0].endswith("*"):
 os.makedirs(out, exist_ok=True)
 names = sorted(names)
 random.Random(1).shuffle(names)                              # slow kinds are spread over the machines
-for n in names[k::m]:
+for full in names[k::m]:
+    n, _, var = full.partition("~")                          # "lawn~3" = only this variant
     t0, W = time.time(), os.path.join(out, "_w")
     os.makedirs(W, exist_ok=True)
     try:
-        rng = random.Random(n)
+        rng = random.Random(full)
         T = LD.theme(dict(videos=[], used=[]), rng)
-        key = LD.dress(f"goal:{n}~{rng.randrange(60)}", {}, [], None, rng, T)
+        key = LD.dress(f"goal:{n}~{var or rng.randrange(60)}", {}, [], None, rng, T)
         K = LG.levels(key)[0]
         S = [f"{W}/r{i}" for i in range(len(K))]
         r = [LG.play(key, x, s) for x, s in zip(K, S)]
         why, keep, score, facts = LD.judge(r, S, LG.ALL[n]["kind"])
-        row = dict(name=n, key=key, why=why, keep=keep, score=round(score, 2), facts=facts, sec=[round(q["frames"] / 30, 1) for q in r], play=round(time.time() - t0))
+        row = dict(name=full, key=key, why=why, keep=keep, score=round(score, 2), facts=facts, sec=[round(q["frames"] / 30, 1) for q in r], play=round(time.time() - t0))
         if not why:
             LD.frame(S)
             L = len(K) - 1
@@ -50,11 +51,11 @@ for n in names[k::m]:
                 for f in F:
                     P_[i, f] = cv2.imread(f"{S[i]}_f/f_{f:05d}.png")
             im = np.hstack([P_[i, int(p * (r[i]["frames"] - 1))] for i, p in Q])
-            cv2.putText(im, f"{n}  {score:.1f}", (8, 24), 0, .75, (0, 0, 255), 2)
-            cv2.imwrite(os.path.join(out, n + ".jpg"), im, [cv2.IMWRITE_JPEG_QUALITY, 88])
+            cv2.putText(im, f"{full}  {score:.1f}", (8, 24), 0, .75, (0, 0, 255), 2)
+            cv2.imwrite(os.path.join(out, full.replace("~", "_") + ".jpg"), im, [cv2.IMWRITE_JPEG_QUALITY, 88])
         row["time"] = round(time.time() - t0)
     except Exception as e:                                   # noqa: BLE001
-        row = dict(name=n, why="error " + repr(e)[-300:], time=round(time.time() - t0))
+        row = dict(name=full, why="error " + repr(e)[-300:], time=round(time.time() - t0))
     with open(os.path.join(out, f"log{k}.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)

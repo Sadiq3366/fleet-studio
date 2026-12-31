@@ -148,6 +148,146 @@ def red_arrow(im, x0, x1, y, lift, w):
     return im.astype(np.float32)
 
 
+WORDS = dict(magfield="MAGNET", lawn="GRASS", roller="GRASS", gears="CRUSH", pond="WATER", splash="SPLASH", lavaflow="LAVA", meteor="METEOR", crane="MAGNET", duel="MAGNET", dam="WAVE", tank="WAVE",
+             melt="LIQUID GOLD", spinpaint="SPIN", cannon="CANNON", wreck="WRECK", domino="DOMINO", pool="SINK", floors="GLASS", glassdrop="GLASS", pane="GLASS", vase="GLASS", hammer="HAMMER", storm="STORM",
+             brushwalls="BRUSH", walls="CRUSH", statue="PAINT", tower="PAINT", cascade="PAINT", slab="IMPACT", keyhole="SQUEEZE", cubefall="CUBES", drop="COLLAPSE", stairs="JELLY")
+THING = dict(jelly="JELLY", rod="SOFT BODY", sheet="CLOTH", glass="GLASS", balls="BALLS", cubes="CUBES", brush="BRUSH", paint="PAINT", stack="JELLIES", water="WATER", lava="LAVA")
+BEST = ("lavaflow", "splash", "pond", "magfield", "lawn", "gears", "meteor", "roller", "dam", "melt", "wreck", "floors")       # what catches the eye from far away
+
+
+def word(key):
+    """one strong word for what a scene is about"""
+    n = key[5:].split("~")[0]
+    if "." not in n:
+        return WORDS.get(n)
+    act, _, thing = n.split(".")
+    return dict(press="PRESS", strike="IMPACT", shot="CANNON").get(act) if act in ("press", "strike", "shot") and thing not in ("paint", "glass", "water", "lava") else THING[thing]
+
+
+WHEN = dict(gears=.25, roller=.48, lawn=.55)               # the best moment where a solid shape does the work: part of the round
+
+
+def three_worlds(scenes, star):
+    """three scenes of a video that look most different: other word, other colour; the main scene is one of them -> [(number, word)]"""
+    C = [(i, word(s["key"]), s) for i, s in enumerate(scenes) if s["key"].startswith("goal:") and not s.get("teaser") and word(s["key"])]
+    C.sort(key=lambda c: (BEST.index(m) if (m := c[2]["key"][5:].split("~")[0]) in BEST else 20 if m.endswith((".lava", ".water")) else 50, c[0] != star, -c[2].get("score", 0)))
+    got = []
+    for strict in (True, False):
+        for i, w, s in C:
+            colour = s["key"].split("@")[1].split(",")[0]
+            if len(got) < 3 and w not in [g[1] for g in got] and (not strict or colour not in [g[2] for g in got]):
+                got.append((i, w, colour))
+    return [(i, w) for i, w, _ in got] if len(got) == 3 else None
+
+
+def action(D, who=""):
+    """the moment of a round with the most to see: far from the start, spread out, fast, and in the picture"""
+    x = points(D)
+    x = x[:, ::max(1, x.shape[1] // 1500)]
+    see = (np.abs(x[..., 0]) < 1.25) & (x[..., 2] > -.25) & (x[..., 2] < 1.7)
+    m = np.maximum(1, see.sum(1))
+    avg = lambda q: (q * see).sum(1) / m                                                                          # noqa: E731
+    mid = np.stack([avg(x[..., i]) for i in range(3)], 1)
+    wide = np.sqrt(avg(((x - mid[:, None]) ** 2).sum(2)))
+    far = avg(np.linalg.norm(x - x[:1], axis=2))
+    go = np.r_[0, avg(np.linalg.norm(np.diff(x, axis=0, prepend=x[:1]), axis=2))[1:]]
+    one = lambda q: q / max(1e-6, np.percentile(q, 98))                                                           # noqa: E731
+    bend = np.abs(wide - wide[2])                            # pressed, stretched or blown apart
+    q = (.6 * one(far) + 1.1 * one(bend) + .7 * np.minimum(1.2, one(go))) * np.clip(see.mean(1) * 1.4, 0, 1)
+    kind = who.split(".")[0]
+    if kind in ("fall", "spin", "shake"):                    # the material on the machine, not the drops that are left afterwards
+        near = ((np.abs(x[..., 0]) < .8) & (np.abs(x[..., 1]) < .8) & (x[..., 2] > .06) & (x[..., 2] < 1.3)).mean(1)
+        q = q * (near / max(1e-6, near[8:].max())) ** 1.5
+    elif kind == "shot":                                     # at the target, not just out of the barrel
+        way = np.abs(mid[:, 0] - mid[0, 0])
+        q = np.where(way > .5 * way.max(), q, 0)
+    q[:8] = 0
+    return int(q.argmax()) if q.max() > 0 else len(q) // 2
+
+
+def close(S, D, f, turn):
+    """camera for a tall panel: the action and as much of the machine as fits, room for the word above"""
+    c = S["cam"]
+    az, tilt = (turn if turn is not None else c.get("az", 0)), max(14, min(24, c.get("tilt", 14))) if turn is None else 30
+    e, a = np.radians(tilt), np.radians(az)
+    right, up = np.array([np.cos(a), np.sin(a), 0]), np.array([-np.sin(a) * np.sin(e), np.cos(a) * np.sin(e), np.cos(e)])
+    p = points(D)[f]
+    p = p[(np.abs(p[:, 0]) < 1.25) & (p[:, 2] > -.1) & (p[:, 2] < 1.9)]
+    u, v = np.percentile(p @ right, [4, 96]), np.percentile(p @ up, [2, 97])
+    U, V = [u], [v]
+    for q, x in zip(S["prims"], D["pos"][f].astype(float)):
+        r = max(q["size"][:2]) if q["kind"] != "sphere" else q["size"][0]
+        if q["mat"] != "none" and -.02 < x[2] < 1.7 and r < .8 and abs(x[0]) < 1.4:
+            r = min(r, .5)
+            U.append((x @ right - r * .8, x @ right + r * .8))
+            V.append((x @ up - r * .5, x @ up + r * .7))
+    U, V = np.array(U), np.array(V)
+    lo, hi = max(V[:, 0].min(), -.25), min(V[:, 1].max(), 2.0)
+    wide = U[:, 1].max() - U[:, 0].min()
+    mid = (U[:, 1].max() + U[:, 0].min()) / 2 if wide < 1.25 else float(np.clip((U[:, 1].max() + U[:, 0].min()) / 2, u[0] + .1, u[1] - .1) if u[1] - u[0] > .3 else (u[0] + u[1]) / 2)
+    h = float(np.clip(max((hi - lo) / .66, min(wide, 1.30 if turn is None else 1.05) * 1.08 * PH / PW), 1.1, 2.5))
+    at = right * mid
+    at[2] += (lo - max(.12 * h, (.80 * h - (hi - lo)) * .5) + h / 2 - at @ up) / np.cos(e)
+    return dict(height=h, at=[float(q) for q in at], tilt=tilt, az=az)
+
+
+def worlds(items, work, out, look, samples=64, badge=None, res=None):
+    """items = three (files of a round, word): three different scenes in the same studio, one strong word above each"""
+    from make import find_blender
+    work, panels, F = os.path.abspath(work), [], []
+    for n, (stem, w, wide, *who) in enumerate(items):
+        with open(stem + ".json", encoding="utf-8") as h:
+            S = json.load(h)
+        D = np.load(stem + ".npz", allow_pickle=False)
+        f = int(WHEN[who[0]] * len(D["pos"])) if who and who[0] in WHEN else action(D, who[0] if who else "")
+        S["cam"], S["look"], S["light"] = close(S, D, f, (30 if n != 2 else -30) if wide else None), look, "soft"
+        F.append(f)
+        sp, od, jp = (os.path.join(work, f"w{n}{e}") for e in (".json", "", "_job.json"))
+        with open(sp, "w", encoding="utf-8") as h:
+            json.dump(S, h)
+        path = os.path.join(od, f"f_{f:05d}.png")
+        if os.path.isfile(path):
+            os.remove(path)
+        with open(jp, "w", encoding="utf-8") as h:
+            json.dump(dict(category="lab", scene=sp, sim=stem + ".npz", seed=1, fps=30, res=res or [PW, PH], engine=os.environ.get("STUDIO3D_ENGINE", "EEVEE"), samples=samples, motion_blur=False,
+                           look="AgX - Medium High Contrast", out=od, frame_list=[f]), h)
+        r = subprocess.run([find_blender(), "-b", "--factory-startup", "--python-exit-code", "1", "-P", os.path.join(HERE, "bl", "run.py"), "--", jp], capture_output=True, text=True, errors="replace")
+        if r.returncode:
+            raise RuntimeError((r.stdout + r.stderr)[-1200:])
+        panels.append(rich(cv2.resize(cv2.imread(path), (PW, PH), interpolation=cv2.INTER_CUBIC)))
+    im = np.hstack(panels).astype(np.float32)
+    for x in (PW, 2 * PW):
+        im[:, x - 6:x + 6] = 255
+    names = [q[1] for q in items]
+    size = 168 if max(map(len, names)) <= 6 else 140 if max(map(len, names)) <= 8 else 104
+    for j, t in enumerate(names):
+        im = words(im, t, PW * (j + .5), 150, size)
+    save(im, out, badge)
+    return dict(style="worlds", frames=F, names=names)
+
+
+def rich(im):
+    """crisp and full of colour: it is seen small"""
+    im = cv2.addWeighted(im, 1.5, cv2.GaussianBlur(im, (0, 0), 2.0), -.5, 0)
+    h = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32)
+    h[..., 1] = np.clip(h[..., 1] * 1.22, 0, 255)
+    return cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+
+def save(im, out, badge=None):
+    im = cv2.resize(np.clip(im, 0, 255).astype(np.uint8), (1280, 720), interpolation=cv2.INTER_AREA)
+    if badge:                                                # "4K" / "4K 60 FPS": only what is true
+        import importlib.util
+        q = importlib.util.spec_from_file_location("sims_board", os.path.join(os.path.dirname(HERE), "sims", "board.py"))
+        sys.path.insert(1, os.path.join(os.path.dirname(HERE), "sims"))
+        B = importlib.util.module_from_spec(q)
+        q.loader.exec_module(B)
+        im = im[:, :, ::-1].copy()
+        B.badge(im, *badge)
+        im = im[:, :, ::-1]
+    cv2.imwrite(out, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
+
+
 def make(key, work, out, samples=64, badge=None, style="three"):
     """style: three = the same test three times, two = before and after with a red arrow"""
     from make import find_blender
@@ -199,12 +339,7 @@ def make(key, work, out, samples=64, badge=None, style="three"):
                            capture_output=True, text=True, errors="replace")
         if r.returncode:
             raise RuntimeError((r.stdout + r.stderr)[-1200:])
-        im = cv2.imread(path)
-        soft = cv2.GaussianBlur(im, (0, 0), 2.0)             # crisp and rich: it is seen small
-        im = cv2.addWeighted(im, 1.5, soft, -.5, 0)
-        h = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32)
-        h[..., 1] = np.clip(h[..., 1] * 1.22, 0, 255)
-        panels.append(cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2BGR))
+        panels.append(rich(cv2.imread(path)))
     names = [short(LS.words(lab, ks[i])) for i in pick]
     if style == "two":
         full, lean = 3 * PW, 110
@@ -224,17 +359,7 @@ def make(key, work, out, samples=64, badge=None, style="three"):
     size = 150 if max(map(len, names), default=0) <= 6 else 108
     for j, t in enumerate(names):
         im = words(im, t, PW * (j + .5), 150, size)
-    im = cv2.resize(np.clip(im, 0, 255).astype(np.uint8), (1280, 720), interpolation=cv2.INTER_AREA)
-    if badge:                                                # "4K" / "4K 60 FPS": only what is true
-        import importlib.util
-        q = importlib.util.spec_from_file_location("sims_board", os.path.join(os.path.dirname(HERE), "sims", "board.py"))
-        sys.path.insert(1, os.path.join(os.path.dirname(HERE), "sims"))
-        B = importlib.util.module_from_spec(q)
-        q.loader.exec_module(B)
-        im = im[:, :, ::-1].copy()
-        B.badge(im, *badge)
-        im = im[:, :, ::-1]
-    cv2.imwrite(out, im, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    save(im, out, badge)
     return dict(style=style, frames=F, names=names, height=round(height, 2))
 
 
