@@ -8551,6 +8551,16 @@
     "  kept 7e9683fd6b86-question.jpg in release 'fb-media' for the retry",
     "  question post: Fri 19 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
    ]
+  },
+  "ced9bac25b1e": {
+   "status": "rendering",
+   "run": "52965037222",
+   "started": "2026-12-31T13:28:10+00:00",
+   "error": null,
+   "dispatched": "2026-12-31T13:28:14+00:00",
+   "log": [
+    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
+   ]
   }
  }
 }
