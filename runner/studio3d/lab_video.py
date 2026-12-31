@@ -31,13 +31,10 @@ import lab_make as LM  # noqa: E402
 import lab_hero as LH  # noqa: E402
 import lab_mix as LX  # noqa: E402
 import lab_scenes as LS  # noqa: E402
+import lab_seo  # noqa: E402
 
 THING = dict(soft="Soft Ball", sheet="Soft Sheet", hairy="Brush Ball", balls="Balls", cubes="Cubes")
 COST = dict(soft=1.0, sheet=1.0, hairy=1.5, balls=1.5, cubes=1.2)          # seconds a picture, compared with each other
-TAGS = ["3d physics simulation", "satisfying video", "oddly satisfying", "physics simulation", "softbody simulation", "satisfying 3d animation", "blender simulation",
-        "relaxing video", "asmr simulation", "soft body", "marble", "3d animation", "simulation", "satisfying compilation"]
-
-
 SLOTS = 17.0                                                 # seconds a scene lasts on average, for the first guess
 
 
@@ -433,29 +430,6 @@ def headline(star, n, P, rng):
     return next((t for t in T if len(t) <= 90), min(T, key=len)[:98])
 
 
-TOPIC = dict(soft=["soft body simulation", "jelly simulation"], liquid=["fluid simulation", "liquid simulation"], hair=["grass simulation", "hair simulation"], magnet=["magnet simulation", "magnetic balls"],
-             glass=["glass breaking simulation"], cubes=["cubes simulation", "destruction simulation"], balls=["ball simulation", "marble run"], weight=["1 kg vs 100 kg", "impact simulation"],
-             speed=["speed comparison", "3d comparison"], height=["drop test simulation"], chain=["domino simulation"])
-
-
-def seo(S, m, res):
-    """-> first lines of the description, tags: what is really in this video"""
-    kinds = []
-    for s in S:
-        k = LG.ALL[LG.parse(s["key"])[0]]["kind"] if LG.is_goal(s["key"]) else None
-        if k and k not in kinds:
-            kinds.append(k)
-    topics = [t for k in kinds for t in TOPIC.get(k, [])]
-    say = [TOPIC[k][0] for k in kinds if k in TOPIC and "vs" not in TOPIC[k][0]][:4]
-    top = f"{len(S)} satisfying 3D physics simulations" + (f" in {res.upper()}" if res == "4k" else "") + (f": {', '.join(say)} and more." if say else ".")
-    tags, size = [], 0
-    for t in TAGS[:4] + topics + TAGS[4:] + (["4k satisfying video"] if res == "4k" else []):
-        if t not in tags and size + len(t) + 3 < 450:        # YouTube takes 500 letters
-            tags.append(t)
-            size += len(t) + 3
-    return top + " In every scene one thing changes from round to round - watch until the last round, it is the strongest one.", tags
-
-
 def finish(work, log=print):
     from make import _concat, ffmpeg, mmss, mux
     from sims import notes
@@ -482,10 +456,8 @@ def finish(work, log=print):
         t += s["seconds"]
     n = len(ch)
     title = headline(star, n, P, rng)
-    top, tags = seo([s for s in P["scenes"] if not s.get("teaser")], round(t / 60), P["res"])
-    desc = top + "\n\n" + "\n".join(ch) + \
-           "\n\nEvery scene is a real physics simulation and is used in one video only.\n\n#satisfying #physics #simulation #3danimation #oddlysatisfying"
-    meta = dict(title=title, description=desc, tags=tags, seed=P["seed"], short_titles=[f"{star['name']}: {star['labels'][-1]}"[:88]], thumbnail_text=" | ".join(q[1] for q in P["worlds"]) if P.get("worlds") else star["labels"][-1],
+    desc, tags, st, sd = lab_seo.texts(P, title, ch)
+    meta = dict(title=title, description=desc, tags=tags, seed=P["seed"], short_titles=[st], short_description=sd, thumbnail_text=" | ".join(q[1] for q in P["worlds"]) if P.get("worlds") else star["labels"][-1],
                 format=P.get("format"), look=P.get("look"), source=P.get("source"), keys=[s["key"] for s in P["scenes"] if not s.get("teaser")], seconds=round(t, 1), sound=str(lufs), res=P["res"])
     with open(os.path.join(work, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)

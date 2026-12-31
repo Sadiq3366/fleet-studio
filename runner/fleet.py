@@ -809,7 +809,7 @@ def produce(it, c, state):
                 when = slot + dt.timedelta(hours=gap * (n + 1) / 3) if slot else None
                 st = (meta["short_titles"][n] if n < len(meta["short_titles"]) else meta["title"]).split(" | ")[0]
                 st = (f"{st[:100 - len(suffix) - 12]} | {suffix}" if suffix else st[:88]) + " #shorts"
-                sid = upload(yt, sv, st, desc, meta["tags"], when, None, log, lang)
+                sid = upload(yt, sv, st, meta.get("short_description") or desc, meta["tags"], when, None, log, lang)
                 yt_ids.append({"kind": kind, "id": sid, "publish": iso(when)})
                 res["youtube"] = yt_ids
         if fb_wanted(it, c):

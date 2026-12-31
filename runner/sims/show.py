@@ -571,8 +571,11 @@ def split(P, path):
         im[y:y + a.shape[0], x:x + a.shape[1]] = a
     begin = pure.start(j)
     end = f"{s.total:,} {s.label}"
-    B.middle(im, B.fit(begin, 118, 590, stroke=7), 320, 66)
-    B.middle(im, B.fit(end, 118, 600, color=B.YELLOW, stroke=7), 960, 66)
+    size = 82                                                # both texts equally big, with air around them
+    while size > 40 and max(B.words(t, size, stroke=5).shape[1] for t in (begin, end)) > 500:
+        size -= 3
+    B.middle(im, B.words(begin, size, stroke=5), 320, 66)
+    B.middle(im, B.words(end, size, color=B.YELLOW, stroke=5), 960, 66)
     im[:, 637:643] = 255
     if P.get("badge"):
         B.badge(im, *P["badge"])
@@ -655,6 +658,16 @@ def title(P, before, rng):
         return new[0]
     c = min(C, key=len)
     return next(q for q in (f"{c} #{k}" for k in range(2, 999)) if q not in before)
+
+
+def full(T):
+    """as many search words as YouTube takes (500 letters, it counts the comma and the quotes too)"""
+    out, size = [], 0
+    for t in T + ["satisfying simulation", "bouncing balls", "ball physics", "simulation video", "satisfying ball video", "2d animation", "physics animation", "oddly satisfying video", "satisfying animation", "asmr simulation", "relaxing video"]:
+        if t not in out and size + len(t) + 3 <= 480 and len(out) < 30:
+            out.append(t)
+            size += len(t) + 3
+    return out
 
 
 def tags(P):
@@ -740,10 +753,10 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
             "mega": f"{len(L)} levels, every one is another challenge: guess the picture, pick the winner, survive the arena."}[P["kind"]]
     calm = P["kind"] == "pure"
     desc = (f"{lead}\n" + ("Which one was the best? Write the number in the comments!" if calm else "Guess early for 3 points. How many points did you get? Write your score in the comments!") + "\n\n" + "\n".join(ch) +
-            ("\n\nEverything is made with code: moving balls, colour swaps, dividing cells, breaking glass. The sound is made with code too, and every note belongs to something you see.\n\n#satisfying #oddlysatisfying #simulation #relaxing" if calm else
+            ("\n\nEverything is made with code: moving balls, colour swaps, dividing cells, breaking glass. The sound is made with code too, and every note belongs to something you see.\n\nSubscribe for new satisfying simulations.\n\n#satisfying #oddlysatisfying #simulation #physics #2danimation #bouncingball #relaxing #asmr" if calm else
              "\n\nHow it works: every level is a real physics simulation made with code. It runs once to find where every ball ends up, then the balls get the colours of the picture."
              "\nPictures: Google Noto Emoji (Apache License 2.0), public domain flags. Sound: made with code, every note is a real touch.\n\n"
-             f"#challenge #quiz #satisfying #simulation #{re.sub('[^a-z]', '', T.lower())}"))
+             f"Subscribe for the next challenge.\n\n#challenge #quiz #satisfying #simulation #physics #{'lastonestanding' if P['kind'] == 'arena' else 'guessthepicture'} #oddlysatisfying #{re.sub('[^a-z]', '', T.lower())}"))
     files, names = [], []
     for i in want:
         j = L[i]
@@ -756,7 +769,7 @@ def produce(work, minutes=None, seed=None, shorts=2, watermark="", memory=None, 
         files.append(o)
         names.append({"pure": "Wait for the end...", "build": f"Guess the {S.lower()} before the last ball lands!", "rewind": f"Time runs backwards: which {S.lower()} is it?", "break": "What is behind the wall?",
                       "survive": f"Pick one! Who survives {j['chapter'].split(':')[0]}?", "war": "Pick your team! Who takes the land?"}[j["format"]] + f" ({j['chapter'].split(':')[0].split(' (')[0]})")
-    meta = dict(title=name, description=desc, tags=tags(P), short_titles=names, thumbnail_text=words, seed=seed, chapters=ch, kind=P["kind"], theme=P["theme"])
+    meta = dict(title=name, description=desc, tags=full(tags(P)), short_titles=names, thumbnail_text=words, seed=seed, chapters=ch, kind=P["kind"], theme=P["theme"])
     with open(os.path.join(work, "title.txt"), "w", encoding="utf-8") as f:
         f.write(name + "\n")
     PM.write_json(os.path.join(work, "report.json"), dict(title=name, levels=len(clips) - 2, minutes=round(t / 60, 2), lufs=lufs, true_peak_db=peak, meta=meta, clips=clips))

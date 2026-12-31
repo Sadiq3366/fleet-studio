@@ -123,12 +123,16 @@ def words(im, txt, cx, y, size):
         ft.set_variation_by_axes([32, 900] if len(ft.get_variation_axes()) > 1 else [900])
     except OSError:
         pass
-    a, sh = Image.new("L", (W, H), 0), Image.new("L", (W, H), 0)
-    ImageDraw.Draw(a).text((cx, y), txt, 255, ft, anchor="mm")
-    ImageDraw.Draw(sh).text((cx + size * .05, y + size * .06), txt, 255, ft, anchor="mm", stroke_width=max(2, size // 14))
-    sh = np.asarray(sh.filter(ImageFilter.GaussianBlur(size * .035)), np.float32)[..., None] / 255 * .9
-    a = np.asarray(a, np.float32)[..., None] / 255
-    return im * (1 - sh) * (1 - a) + 255 * a
+    def ink(dy, edge, blur):
+        m = Image.new("L", (W, H), 0)
+        ImageDraw.Draw(m).text((cx, y + dy), txt, 255, ft, anchor="mm", stroke_width=edge)
+        return np.asarray(m.filter(ImageFilter.GaussianBlur(blur)) if blur else m, np.float32)[..., None] / 255
+    q = size / 124                                           # white to gold letters, a dark edge, a soft shadow: small, but readable on every wall
+    a, edge, sh = ink(0, 0, 0), ink(round(3 * q), round(9 * q), 1.5), ink(round(12 * q), round(10 * q), 16 * q) * .7
+    g = np.clip((np.arange(H) - y) / (.72 * size) + .5, 0, 1)[:, None, None]
+    im = im * (1 - sh)
+    im = im * (1 - edge) + np.array([22, 18, 16]) * edge                                     # BGR
+    return im * (1 - a) + (np.array([255, 255, 255]) * (1 - g) + np.array([40, 196, 255]) * g) * a
 
 
 def red_arrow(im, x0, x1, y, lift, w):
@@ -259,9 +263,9 @@ def worlds(items, work, out, look, samples=64, badge=None, res=None):
     for x in (PW, 2 * PW):
         im[:, x - 6:x + 6] = 255
     names = [q[1] for q in items]
-    size = 168 if max(map(len, names)) <= 6 else 140 if max(map(len, names)) <= 8 else 104
+    size = 124 if max(map(len, names)) <= 7 else 108 if max(map(len, names)) <= 9 else 88
     for j, t in enumerate(names):
-        im = words(im, t, PW * (j + .5), 150, size)
+        im = words(im, t, PW * (j + .5), 140, size)
     save(im, out, badge)
     return dict(style="worlds", frames=F, names=names)
 
@@ -349,14 +353,14 @@ def make(key, work, out, samples=64, badge=None, style="three"):
         im = np.where((x > 0)[..., None], A, B)
         im[np.abs(x) < 7] = 255
         im = red_arrow(im, full * .30, full * .66, PH * .87, 90, 34)
-        im = words(im, names[1], full * .75, 150, 150 if len(names[1]) <= 6 else 118)
+        im = words(im, names[1], full * .75, 140, 124 if len(names[1]) <= 6 else 100)
         names = []
     else:
         im = np.hstack(panels).astype(np.float32)
         for x in (PW, 2 * PW):
             im[:, x - 6:x + 6] = 255
     H, W = im.shape[:2]
-    size = 150 if max(map(len, names), default=0) <= 6 else 108
+    size = 124 if max(map(len, names), default=0) <= 6 else 96
     for j, t in enumerate(names):
         im = words(im, t, PW * (j + .5), 150, size)
     save(im, out, badge)
