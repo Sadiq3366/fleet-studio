@@ -110,7 +110,9 @@ jobs:
           STUDIO3D_ENGINE: CYCLES
           BLENDER: /home/runner/blender/blender
         run: |
-          if [ -f out3d/arena_plan.json ]; then
+          if [ -f out3d/cosmos_plan.json ]; then
+            python runner/cosmos/video.py chunk --work out3d --chunk ${{ matrix.chunk }}
+          elif [ -f out3d/arena_plan.json ]; then
             python runner/studio3d/arena3d.py chunk --work out3d --chunk ${{ matrix.chunk }}
           elif [ -f out3d/lab_plan.json ]; then
             python runner/studio3d/lab_video.py chunk --work out3d --chunk ${{ matrix.chunk }}

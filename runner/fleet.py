@@ -417,6 +417,7 @@ def produce_3d(it, c, work, log):
 
 
 LAB_USED = os.path.join(FLEET, "lab_used.json")
+COSMOS_USED = os.path.join(FLEET, "cosmos_used.json")         # space topics that were already made
 
 
 def lab_recipe(it, c, log):
@@ -451,7 +452,7 @@ def kind_3d(it, c, log=print):
     The link decides; without a link the kinds take turns. Own race settings (theme, number of marbles ...) mean a race"""
     style = it.get("style") or c.get("style")
     if style != "marble":
-        return {"space": "race"}.get(style, style)
+        return {"space": "cosmos"}.get(style, style)
     text = link_words(it, c, log)[0].lower()
     if text:
         import re as _re
@@ -486,6 +487,9 @@ def plan_any3d(it, c, work, log=print):
     """-> (kind, list of parts for the drawing machines, words for the summary)"""
     kind = kind_3d(it, c, log)
     log(f"== 3D video, kind: {kind}")
+    if kind == "cosmos":
+        P = plan_cosmos(it, c, work, log)
+        return kind, list(range(len(P["chunks"]) + 2)), f"Space video: {P['title']}, {P['frames'] / 1800:.1f} min\n\n" + "\n".join(f"- {q['ask']}" for q in P["chapters"])
     if kind == "arena":
         P = plan_arena(it, c, work, log)
         return kind, list(range(len(P["chunks"]) + 1)), f"3D challenge '{P['kind']}' with {P['theme']}: {P['title']}\n\n" + "\n".join(f"- {j['grade']}: {j['chapter']}" for j in P["levels"])
@@ -504,8 +508,36 @@ def plan_any3d(it, c, work, log=print):
     return kind, [ch["id"] for ch in P["chunks"]], f"3D plan: {len(P['clips'])} clips in {len(P['chunks'])} parts - about {m3.estimate_hours(P):.1f} h on 20 machines"
 
 
+def plan_cosmos(it, c, work, log=print):
+    """space & universe: true sizes, speeds and numbers (runner/cosmos). The next unused topic of the 10-year plan; a link chooses the kind"""
+    from cosmos import video as cosmos
+    seed = it.get("seed") or (sum(map(ord, it["id"])) * 7919 + int(time.time())) % (2 ** 31 - 1)
+    res = it.get("res") or c.get("res") or "4k"
+    P = cosmos.plan(work, min(10.0, max(.5, float(it.get("minutes") or c.get("minutes") or 4))), seed, res if res in cosmos.SIZE else "4k", read_list(COSMOS_USED), text=link_words(it, c, log)[0], log=log)
+    save_memory(COSMOS_USED, lambda: cosmos.remember(COSMOS_USED, P), it["id"])
+    return P
+
+
+def produce_cosmos(it, c, work, log):
+    from cosmos import video as cosmos
+    w = os.environ.get("STUDIO3D_WORK")
+    if not w:
+        w = os.path.join(work, "cosmos")
+        for i in range(cosmos.parts(plan_cosmos(it, c, w, log))):
+            cosmos.chunk(w, i, log)
+    r = cosmos.finish(w, log)                            # checks the files too: a broken video is never uploaded
+    meta = r["meta"]
+    if it.get("title"):
+        meta["title"] = it["title"]
+    thumb = repo_file(it.get("thumb")) or r["thumb"]
+    thumb = shutil.copy(thumb, os.path.join(work, "thumbnail" + os.path.splitext(thumb)[1]))
+    return r["main"], r["shorts"] if it.get("shorts", True) else [], meta, thumb
+
+
 def produce_any3d(it, c, work, log):
     pre = os.environ.get("STUDIO3D_WORK")
+    if (pre and os.path.isfile(os.path.join(pre, "cosmos_plan.json"))) or (not pre and kind_3d(it, c, log) == "cosmos"):
+        return produce_cosmos(it, c, work, log)
     if not pre:
         pre = os.path.join(work, "arena")
         if kind_3d(it, c, log) != "arena":
