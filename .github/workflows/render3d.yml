@@ -10,7 +10,7 @@ on:
       style:   { description: "sample only: marble (any kind) | arena | space | lab", default: "marble" }
       minutes: { description: "sample only: length in minutes", default: "0.6" }
       res:     { description: "sample only: 1080p | 4k (challenges: 60 fps)", default: "1080p" }
-      from_run: { description: "repair a 3D physics video: id of the failed run. Its finished parts are used again, only the missing ones are drawn", default: "" }
+      from_run: { description: "repair a 3D physics video: id of the failed run (or several ids with a space between, the first one has the plan). Its finished parts are used again, only the missing ones are drawn", default: "" }
 permissions:
   contents: write
   actions: write
@@ -29,19 +29,23 @@ jobs:
           pip install -q numpy scipy pillow opencv-python-headless requests pynacl numba google-api-python-client google-auth-oauthlib google-auth-httplib2
       - name: Get the plan of the failed run
         if: inputs.from_run != ''
-        uses: actions/download-artifact@v4
-        with: { name: plan3d, path: out3d, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.from_run }}" }
+        run: for i in 1 2 3 4 5; do rm -rf out3d; gh run download ${RUN%% *} -n plan3d -D out3d && exit 0; sleep 20; done; exit 1
       - id: again
         name: Which parts are missing
         if: inputs.from_run != ''
         env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.from_run }}", ITEM: "${{ inputs.item }}" }
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" -q '.display_title + " " + .status' | tee title.txt
-          grep -q "^3D $ITEM " title.txt || { echo "that run made another video"; exit 1; }
-          grep -q " completed$" title.txt || { echo "that run is still going"; exit 1; }
-          for i in 1 2 3 4 5; do
-            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=50" -q '.artifacts[] | select(.expired | not) | .name' > names.txt && break
-            sleep 20
+          : > names.txt
+          for r in $RUN; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$r" -q '.display_title + " " + .status' | tee title.txt
+            grep -q "^3D $ITEM " title.txt || { echo "that run made another video"; exit 1; }
+            grep -q " completed$" title.txt || { echo "that run is still going"; exit 1; }
+            for i in 1 2 3 4 5; do
+              gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=50" -q '.artifacts[] | select(.expired | not) | .name' > n1.txt && break
+              sleep 20
+            done
+            cat n1.txt >> names.txt
           done
           python - <<'PY'
           import json, os
@@ -154,8 +158,17 @@ jobs:
         with: { name: plan3d, path: out3d }
       - name: Get the finished parts of the failed run
         if: inputs.from_run != ''
-        uses: actions/download-artifact@v4
-        with: { pattern: "seg-*", path: out3d, merge-multiple: true, run-id: "${{ inputs.from_run }}", github-token: "${{ github.token }}" }
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.from_run }}" }
+        run: |                                               # one by one: download-artifact sees only the first 100 parts of another run
+          get() { for i in 1 2 3 4 5; do rm -rf "got/$1-$2"; gh run download "$1" -n "$2" -D "got/$1-$2" && return 0; sleep 15; done; return 1; }
+          export -f get
+          for r in $RUN; do
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$r/artifacts?per_page=50" -q '.artifacts[] | select(.expired | not) | .name' | grep '^seg-' | sort -u > n1.txt
+            echo "run $r: $(wc -l < n1.txt) parts"
+            xargs -P 6 -I{} bash -c "get $r {}" < n1.txt || { echo "a part could not be fetched"; exit 1; }
+          done
+          find got -type f -exec cp -f {} out3d/ \;
+          ls out3d | grep -c seg_
       - uses: actions/download-artifact@v4
         with: { pattern: "seg-*", path: out3d, merge-multiple: true }
       - name: Join, sound, upload
