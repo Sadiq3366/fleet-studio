@@ -8557,14 +8557,14 @@
    ]
   },
   "ced9bac25b1e": {
-   "status": "rendering",
-   "run": "52965037222",
-   "started": "2026-12-31T13:28:10+00:00",
-   "error": null,
+   "status": "error",
+   "run": "53132533334",
+   "started": "2027-01-01T13:10:29+00:00",
+   "error": "13 parts are missing, first /home/runner/work/fleet-studio/fleet-studio/out3d/seg_0003.mp4",
    "dispatched": "2026-12-31T13:28:14+00:00",
-   "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+   "log": [],
+   "finished": "2027-01-01T13:10:31+00:00",
+   "retry_at": null
   },
   "4dd2f5bf8749": {
    "status": "done",
