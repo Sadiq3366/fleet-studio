@@ -198,10 +198,11 @@
    ]
   },
   "da6c375fe7c4": {
-   "last_slot": "2026-12-29T16:29:00+00:00",
+   "last_slot": "2027-01-01T12:28:00+00:00",
    "slots": [
     "2026-12-27T16:29:00+00:00",
-    "2026-12-29T16:29:00+00:00"
+    "2026-12-29T16:29:00+00:00",
+    "2027-01-01T12:28:00+00:00"
    ]
   },
   "c98e13d93180": {
@@ -8566,14 +8567,54 @@
    ]
   },
   "4dd2f5bf8749": {
-   "status": "error",
-   "run": "53133036111",
-   "started": "2027-01-01T11:45:03+00:00",
-   "error": "91 parts are missing, first /home/runner/work/fleet-studio/fleet-studio/out3d/seg_0000.mp4",
+   "status": "done",
+   "run": "53134030426",
+   "started": "2027-01-01T11:54:26+00:00",
+   "error": null,
    "dispatched": "2026-12-31T13:47:24+00:00",
-   "log": [],
-   "finished": "2027-01-01T11:45:05+00:00",
-   "retry_at": null
+   "log": [
+    "== Wait for 2 m! Does the Glass Break? | Mind-Blowing 3D Simulation | 4K  4.4 min  (-14.2, -1.0)",
+    "== Short: ['Low to High: Does the Glass Break?', 'Slow to Fast: Clear Water vs a Spinning Pyramid'], 36 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (890 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 22%",
+    "  upload 32%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 64%",
+    "  upload 75%",
+    "  upload 86%",
+    "  upload 96%",
+    "  uploaded https://youtu.be/LBRUFDwDJDs (public at 2027-01-01 12:28 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short1.mp4 (136 MB)",
+    "  upload 12%",
+    "  upload 24%",
+    "  upload 36%",
+    "  upload 49%",
+    "  upload 61%",
+    "  upload 73%",
+    "  upload 86%",
+    "  upload 98%",
+    "  uploaded https://youtu.be/nE0UW8cP85U (public at 2027-01-02 04:28 UTC)"
+   ],
+   "finished": "2027-01-01T11:58:29+00:00",
+   "retry_at": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "LBRUFDwDJDs",
+     "publish": "2027-01-01T12:28:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "nE0UW8cP85U",
+     "publish": "2027-01-02T04:28:00+00:00"
+    }
+   ],
+   "title": "Wait for 2 m! Does the Glass Break? | Mind-Blowing 3D Simulation | 4K"
   }
  }
 }
