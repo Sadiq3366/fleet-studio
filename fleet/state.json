@@ -206,11 +206,12 @@
    ]
   },
   "c98e13d93180": {
-   "last_slot": "2026-12-31T15:51:00+00:00",
+   "last_slot": "2027-01-02T15:51:00+00:00",
    "slots": [
     "2026-12-27T15:51:00+00:00",
     "2026-12-29T15:51:00+00:00",
-    "2026-12-31T15:51:00+00:00"
+    "2026-12-31T15:51:00+00:00",
+    "2027-01-02T15:51:00+00:00"
    ]
   }
  },
@@ -8557,14 +8558,51 @@
    ]
   },
   "ced9bac25b1e": {
-   "status": "error",
-   "run": "53132533334",
-   "started": "2027-01-01T13:10:29+00:00",
-   "error": "13 parts are missing, first /home/runner/work/fleet-studio/fleet-studio/out3d/seg_0003.mp4",
+   "status": "done",
+   "run": "53143584784",
+   "started": "2027-01-01T13:21:48+00:00",
+   "error": null,
    "dispatched": "2026-12-31T13:28:14+00:00",
-   "log": [],
-   "finished": "2027-01-01T13:10:31+00:00",
-   "retry_at": null
+   "log": [
+    "== Crazy Realistic 3D Physics Simulations | Lava, Water & Glass | 4K  4.5 min  (-14.2, -1.0)",
+    "== Short: ['20 to 240 Liters: Clear Water vs Stone Columns', 'Slow to Fast: A Giant Fan'], 47 s",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (804 MB)",
+    "  upload 2%",
+    "  upload 12%",
+    "  upload 22%",
+    "  upload 33%",
+    "  upload 43%",
+    "  upload 54%",
+    "  upload 64%",
+    "  upload 75%",
+    "  upload 85%",
+    "  upload 95%",
+    "  uploaded https://youtu.be/Mlcp6yDjWU4 (public at 2027-01-02 15:51 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short1.mp4 (87 MB)",
+    "  upload 19%",
+    "  upload 38%",
+    "  upload 58%",
+    "  upload 77%",
+    "  upload 96%",
+    "  uploaded https://youtu.be/Er7Yn6PsQpc (public at 2027-01-03 07:51 UTC)"
+   ],
+   "finished": "2027-01-01T13:26:39+00:00",
+   "retry_at": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "Mlcp6yDjWU4",
+     "publish": "2027-01-02T15:51:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "Er7Yn6PsQpc",
+     "publish": "2027-01-03T07:51:00+00:00"
+    }
+   ],
+   "title": "Crazy Realistic 3D Physics Simulations | Lava, Water & Glass | 4K"
   },
   "4dd2f5bf8749": {
    "status": "done",
