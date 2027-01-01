@@ -8566,14 +8566,16 @@
    ]
   },
   "4dd2f5bf8749": {
-   "status": "rendering",
-   "run": "52975646845",
-   "started": "2026-12-31T13:47:23+00:00",
-   "error": null,
+   "status": "error",
+   "run": "52975861154",
+   "started": "2027-01-01T11:00:33+00:00",
+   "error": "the finished video did not pass the check: wrong size or speed 3840x2160 30616320/1020539",
    "dispatched": "2026-12-31T13:47:24+00:00",
    "log": [
-    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
-   ]
+    "== Wait for 2 m! Does the Glass Break? | Mind-Blowing 3D Simulation | 4K  4.4 min  (-14.2, -1.0)"
+   ],
+   "finished": "2027-01-01T11:02:38+00:00",
+   "retry_at": null
   }
  }
 }
