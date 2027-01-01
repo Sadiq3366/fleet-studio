@@ -35,7 +35,8 @@ def gate(W):
     bad = []
     v = next(s for s in r["info"]["streams"] if s.get("width"))
     want = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440), "4k": (3840, 2160)}[P["res"]]
-    if (v["width"], v["height"]) != want or v["avg_frame_rate"] != f"{P['fps']}/1":
+    a, b = (v["avg_frame_rate"] + "/1").split("/")[:2]       # a joined video can measure 30.00015 instead of 30: that is fine
+    if (v["width"], v["height"]) != want or abs(float(a) / max(float(b), 1e-9) - P["fps"]) > .05:
         bad.append(f"wrong size or speed {v['width']}x{v['height']} {v['avg_frame_rate']}")
     still = [float(x.split()[1]) for x in r["frozen"] if "duration" in x]
     if still and max(still) > 6:

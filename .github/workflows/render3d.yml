@@ -122,6 +122,20 @@ jobs:
             out3d/thumbnail.jpg
           retention-days: 3
 
+  again:                                                     # GitHub does not start "3D Retry" by itself for a video that the tool started
+    needs: [plan, render]
+    if: failure() && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for i in 1 2 3 4 5; do
+            gh workflow run retry3d.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f run="$GITHUB_RUN_ID" -f attempt="$GITHUB_RUN_ATTEMPT" && exit 0
+            sleep 30
+          done
+          exit 1
+
   finish:
     needs: [plan, render]
     runs-on: ubuntu-latest
