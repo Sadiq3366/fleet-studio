@@ -129,6 +129,8 @@ def show(v, digits, unit=""):
 def big(q):
     """diameter in words"""
     km, pre = q["km"], "~" if q.get("about") else ""
+    if q.get("about") and 1000 <= km < 1e6:
+        km = round(km, 2 - int(math.floor(math.log10(km))))  # three digits are known
     if km >= 1e9:
         return f"{pre}{km / 1e9:,.1f} billion km" if km < 1e11 else f"{pre}{km / 1e9:,.0f} billion km"
     if km >= 1e6:

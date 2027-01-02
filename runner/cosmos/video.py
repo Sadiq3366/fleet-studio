@@ -32,6 +32,7 @@ def ff():
 
 
 def scene_of(c, P, title=None):
+    S.Size.narrow = bool(c.get("narrow"))                    # a Short is narrow: the next thing waits closer, so the picture is never empty
     return S.make(c["kind"], c["keys"], c.get("look") or P["look"], c["ask"] if title is None else title, random.Random(c["seed"]), c.get("metric"), c.get("leg"))
 
 
@@ -73,7 +74,7 @@ def plan(work, minutes, seed, res, memory=(), topic=None, text="", machines=17, 
         n_, w = len(ks), (len(ks) - 1) / (k - 1)
         known = lambda q: 0 if q in ("earth", "sun", "milkyway", "saturn5", "rstarship", "sgra", "iss") else 1 if q in ("moon", "jupiter", "saturn", "betelgeuse", "rshuttle", "andromeda", "ton618") else 2 if q in topics.D.FAME else 3            # noqa: E731
         ks = [ks[0]] + [ks[min(range(max(1, math.ceil((i - .5) * w)), (n_ - 2 if i == k - 2 else math.ceil((i + .5) * w) - 1) + 1), key=lambda j: (known(ks[j]), abs(j - i * w)))] for i in range(1, k - 1)] + [ks[-1]]
-    P["short"] = dict(c, keys=list(dict.fromkeys(ks)), look=look, ask="" if c["kind"] == "size" else c["ask"], leg={"sky": 6.0, "light": 4.6, "trip": 4.6}.get(c["kind"], 4.0))
+    P["short"] = dict(c, narrow=True, keys=list(dict.fromkeys(ks)), look=look, ask="" if c["kind"] == "size" else c["ask"], leg={"sky": 6.0, "light": 4.6, "trip": 4.6}.get(c["kind"], 4.0))
     if c["kind"] == "show":                                  # the true sizes and one action
         L = c["keys"]
         P["short"].update(keys=[L[round(i * (len(L) - 1) / 4)] for i in range(5)] if len(L) > 5 else L, metric=c["metric"].split("+")[0], leg=3.3)
@@ -115,6 +116,7 @@ def maps(keys):
 
 
 def draw(scene, f, M, w, h, more=8):
+    f = float(f)
     F = scene.frame(f)
     im = R.develop(R.picture(F, M, w, h, more if h > 720 else 5))
     k = min(1.0, (f + 7) / 15, (scene.frames - f) / 15, scene.dark(f))      # every chapter opens and closes softly
@@ -175,13 +177,16 @@ def loud(wav, silent, out):
 def track(P, chapters, path, seed):
     from scipy.io import wavfile
     N = sum(c["frames"] for c in chapters)
-    highs, t = [], 0.0
+    highs, t, hook, hits, steps = [], 0.0, 0.0, [], []
     for c in chapters:                                       # the big moments: the giant of the start, every wide shot, the last picture
         sc = scene_of(c, P)
+        if getattr(sc, "hook", None) and t == 0:                   # the preview at the start has its own music
+            hook, hits = sc.H, [e[0] for e in sc.events if e[1] == "hit"]
         if getattr(sc, "wide", None) is not None:
             highs += [t + x for x in ([sc.cut - 1.5] if sc.cut else []) + [a + 4 for a, b in sc.wide] + sc.dive + [sc.frames / FPS - 9]]
+        steps += [t + float(x) for x in (sc.t if isinstance(getattr(sc, "t", None), (list, tuple, np.ndarray)) else [])]
         t += c["frames"] / FPS
-    y, t = sound.pad(N / FPS, P["root"], seed, highs), 0.0
+    y, t = sound.space(N / FPS, P["root"], seed, highs, hook, hits, steps), 0.0
     for c in chapters:
         sc = scene_of(c, P)
         s = sound.scene([e for e in sc.events], c["frames"] / FPS, P["root"])
