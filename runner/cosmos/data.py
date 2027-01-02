@@ -44,7 +44,7 @@ SUN = 1391400
 for k, n, tag, r, temp in (("proxima", "Proxima Centauri", "Nearest star", .154, 2990), ("barnard", "Barnard's Star", "Red dwarf", .187, 3200), ("siriusb", "Sirius B", "White dwarf", .0084, 25000),
                            ("alphacen", "Alpha Centauri A", "Sun's neighbor", 1.22, 5790), ("sirius", "Sirius A", "Brightest star", 1.71, 9940), ("vega", "Vega", "Summer star", 2.5, 9600),
                            ("pollux", "Pollux", "Orange giant", 9.06, 4800), ("arcturus", "Arcturus", "Red giant", 25.4, 4290), ("aldebaran", "Aldebaran", "Eye of the bull", 45, 3900),
-                           ("polaris", "Polaris", "North Star", 46, 6000), ("canopus", "Canopus", "2nd brightest", 73, 7400), ("rigel", "Rigel", "Blue supergiant", 79, 12100), ("antares", "Antares", "Red supergiant", 680, 3660),
+                           ("polaris", "Polaris", "North Star", 46, 6000), ("canopus", "Canopus", "2nd brightest", 73, 7400), ("rigel", "Rigel", "Blue supergiant", 79, 12100), ("deneb", "Deneb", "White supergiant", 138, 8900), ("mira", "Mira", "Pulsing red giant", 367, 3055), ("antares", "Antares", "Red supergiant", 680, 3660),
                            ("betelgeuse", "Betelgeuse", "May explode", 764, 3600), ("mucephei", "Mu Cephei", "Garnet Star", 972, 3750), ("vycma", "VY Canis Majoris", "Hypergiant", 1420, 3490),
                            ("woh", "WOH G64", "Hypergiant", 1540, 3400), ("stephenson", "Stephenson 2-18", "Maybe the largest", 2150, 3200)):
     add(k, n, "star", tag, r * SUN, "star", temp=temp, suns=r, about=True)

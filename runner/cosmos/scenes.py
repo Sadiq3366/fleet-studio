@@ -49,7 +49,7 @@ def body(key, pos, r, spin=0.0, tilt=None, alpha=1.0, lean=0.0, rot=None):
         a = (1, .36, .07) if key == "sun" else c
         return R.ball(pos, r, q["tex"], R.STAR, rot, c, 1.9 if key == "sun" else 1.7, a, 1.0, alpha=alpha)
     if k == "hole":
-        return R.ball(pos, r / 1.0, None, R.HOLE, R.turn(0, 0, -11 + lean), (1, .62, .28), 1.9)
+        return R.ball(pos, r / 1.0, None, R.HOLE, R.turn(0, 0, -11 + lean + q.get("lean", 0)), q.get("disc", (1, .62, .28)), 1.9)
     o = dict(color=q.get("color", (1, 1, 1)), alpha=alpha)
     if key == "earth":
         o.update(air=(.25, .5, 1), air_power=.42, bump=.25)
@@ -218,8 +218,19 @@ class Size(Scene):
         t -= go
         e = self.group(max(0, n - 7), n - 1, 1.0)
         P += [(t + 3.0, e[0], e[1], n - 1), (t + 4.8, e[0] - .1 * e[1], e[1] * 1.03, n - 1)]
+        t += 4.8
+        j = next((keys.index(k) for k in (("sgra",) if D.A[keys[-1]]["kind"] == "hole" else ()) + ("earth", "astronaut", "sun", "milkyway", "sgra") if k in keys[:-4]), None)
+        if n > 6 and j is not None and self.r[n - 1] > 25 * self.r[j] and min(self.gone) < .001 and metric != "day":       # the end: not the empty place beside the largest one, but the whole long way back home
+            a = b = j                                        # home is never alone: its neighbours stand beside it
+            while b < n - 5 and b < j + 3 and self.r[b + 1] < 14 * self.r[j]:
+                b += 1
+            while a > 0 and b - a < 4 and self.r[a - 1] * 9 > self.r[j]:
+                a -= 1
+            e = self.group(a, b, 1.28 if D.A[keys[b]]["kind"] == "hole" else 1.0)
+            P += [(t + 5.2, e[0] - .05 * e[1], e[1] * 1.06, n - 1), (t + 8.4, e[0], e[1], n - 1)]
+            t += 8.4
         self.P = P
-        super().__init__(keys, look, title, t + 4.8)
+        super().__init__(keys, look, title, t)
         self.side = rng.choice((-1, 1)) if n > 2 else 1
         self.turn = rng.uniform(0, 6.28)
         self.low = rng.uniform(.75, 1.35)                    # every video has its own height of the camera
@@ -314,6 +325,16 @@ def text(k, m):
     v = val(k, m)
     if m == "day":
         return f"{v:.1f} hours" if v < 48 else f"{v / 24:,.1f} days"
+    if m == "first":
+        return f"{v:.0f}"
+    if m in ("tons", "load"):
+        return f"{v * 1000:,.0f} kg" if v < 1 else f"{v:,.0f} tons" if v >= 30 else f"{v:,.2f}".rstrip("0").rstrip(".") + " tons"
+    if m == "holes":
+        return f"{v / 1e9:,.1f}".removesuffix(".0") + " billion Suns" if v >= 1e9 else f"{v / 1e6:,.0f} million Suns" if v >= 9.5e6 else f"{v / 1e6:,.1f}".removesuffix(".0") + " million Suns" if v >= 1e6 else f"{v:,.0f} Suns" if v >= 30 else f"{v:,.1f} Suns"
+    if m == "ly" and v >= 1e6:
+        return f"~{v / 1e9:,.1f} billion light-years" if v >= 1e9 else f"~{v / 1e6:,.1f} million light-years" if v < 2e7 else f"~{v / 1e6:,.0f} million light-years"
+    if m == "ly" and v >= 1e5:
+        return f"~{v:,.0f} light-years"
     if m == "esc" and v < .1:
         return f"{v * 3600:,.0f} km/h" if v * 3600 >= 1.5 else f"{v * 3600:.1f} km/h"
     if m in ("v", "esc"):

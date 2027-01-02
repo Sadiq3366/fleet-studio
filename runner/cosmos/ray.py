@@ -328,7 +328,7 @@ def _light(k, x, y, z, time, seed, fp):
         p = math.sqrt(x * x + y * y)
         if p > 1:
             return 0.0, 0.0, 0.0, 0.0
-        h = .012 + .075 * math.exp(-p * 9)
+        h = .012 + .060 * math.exp(-(p / .17) ** 2)
         v = math.exp(-abs(z) / h)
         if v < .02:
             return 0.0, 0.0, 0.0, 0.0
@@ -343,6 +343,56 @@ def _light(k, x, y, z, time, seed, fp):
         st = 7.0 * e if s > .985 else 0.0
         dust = max(0.0, _fbm(x * 6 + 20, y * 6 + seed, 1.0, 4) - .44) * 7 * arm * v * (1 - math.exp(-p * 7))
         return 26 * (d * .55 + c * 1.0 + pink + st * .8), 26 * (d * .70 + c * .74 + pink * .35 + st * .85), 26 * (d * 1.15 + c * .42 + pink * .55 + st), 14 * dust + 3 * c
+    if k == 56 or k == 58 or k == 59 or k == 60:             # more galaxies that are flat in z: 56 with a bar, 58 without order, 59 ring, 60 bright centre and dust
+        p = math.sqrt(x * x + y * y)
+        if p > 1:
+            return 0.0, 0.0, 0.0, 0.0
+        h = .012 + .05 * math.exp(-(p / .18) ** 2)
+        v = math.exp(-abs(z) / h) if k != 58 else math.exp(-(z / (.055 + .09 * (1 - p))) ** 2)
+        if v < .002 and k != 60:
+            return 0.0, 0.0, 0.0, 0.0
+        n = _fbm(x * 8 + seed, y * 8 - seed, z * (8 if k == 58 else 24), 4)
+        s = 1.0 if _h(int(math.floor(x * 240)), int(math.floor(y * 240)), int(seed * 7)) > .985 else 0.0
+        fade = (1 - p) ** .5
+        if k == 56:
+            b = math.exp(-(x / .30) ** 4 - (y / .055) ** 2)
+            a = math.atan2(y, x) + (2.4 + .25 * (seed - 7 * math.floor(seed / 7))) * math.log(max(p, .27) / .27)
+            arm = (.5 + .5 * math.cos(2 * a)) ** 3 * min(1.0, max(0.0, (p - .17) * 9))
+            d = math.exp(-p * 2.9) * fade * v * (.09 + 1.5 * arm * (.25 + 1.6 * max(0.0, n - .28)))
+            c = b * .38 * v + math.exp(-(p * p + 2.6 * z * z) * 130) * 1.3 + math.exp(-p * 10) * .22 * v
+            dust = max(0.0, _fbm(x * 6 + 20, y * 6 + seed, 1.0, 4) - .44) * 7 * arm * v
+        elif k == 58:
+            q = _fbm(x * 2.6 + seed * 3, y * 2.6, 2.0, 3)
+            g = max(0.0, 1 - math.sqrt((x + .25 * (q - .5)) ** 2 + (y * 1.5 + .7 * (q - .5)) ** 2) * (1.05 + .5 * q))
+            d = g ** 1.3 * v * (.05 + 1.7 * max(0.0, n - .40) + .5 * max(0.0, q - .44)) * .60
+            c = math.exp(-((x * .8 + .05) ** 2 + (y * 2.4 - .07) ** 2) * 22) * .16 * v
+            arm, dust = 1.2 * g, max(0.0, n - .56) * 5 * v
+        elif k == 59:
+            e = math.exp(-((p - .80 - .03 * (n - .5)) / .075) ** 2)
+            d = e * v * (.10 + 1.0 * max(0.0, n - .26)) * .75 + .012 * v * fade
+            c = (math.exp(-(p * p + 2 * z * z) * 90) * 1.5 + math.exp(-p * 9) * .32) * v
+            arm, dust = e, 0.0
+        else:
+            a = math.atan2(y, x) + 9.0 * math.log(p + .10)
+            arm = .35 + .65 * (.5 + .5 * math.cos(2 * a)) ** 1.5 * (.4 + n)
+            d = math.exp(-p * 3.0) * fade * v * (.16 + .75 * arm * (.3 + 1.2 * max(0.0, n - .25)))
+            c = p * p + 2.6 * z * z
+            c = math.exp(-c * 190) * .95 + math.exp(-c * 34) * .20
+            dust = (math.exp(-((p - .74) / .13) ** 2) * 5 + max(0.0, _fbm(x * 7 + 20, y * 7 + seed, 1.0, 4) - .46) * 8 * arm * (1 - math.exp(-p * 6))) * math.exp(-abs(z) / .014)
+        pink = max(0.0, _noise(x * 22 + seed, y * 22, seed) - .74) * (0.0 if k == 60 else 8.0) * arm * d * 1.6
+        st = s * d * 5
+        return 26 * (d * .62 + c + pink + st * .8), 26 * (d * .74 + c * .76 + pink * .35 + st * .85), 26 * (d * 1.10 + c * .46 + pink * .55 + st), 14 * dust + 3 * c
+    if k == 57 or k == 61:                                   # elliptical galaxy: a soft ball of old stars; 61 = with a dark lane of dust
+        d = math.sqrt(x * x + y * y * 1.25 + z * z * 1.7)
+        if d > 1:
+            return 0.0, 0.0, 0.0, 0.0
+        e = (math.exp(-d * 6.5) * 1.6 + math.exp(-d * d * 120) * 4.5 + .030 * math.exp(-d * 2.0)) * (1 - d) ** .8
+        g = max(0.0, _noise(x * 46, y * 46, z * 46 + seed) - .86) * 6 * math.exp(-d * 3.4) * (1 - d)
+        u = 0.0
+        if k == 61:
+            w = z * .95 + x * .22 + .10 * (_noise(x * 5, y * 5, seed) - .5)
+            u = 26 * math.exp(-(w / .055) ** 2) * max(0.0, 1 - 1.5 * math.sqrt(x * x + y * y)) * (.4 + 1.2 * _fbm(x * 9, y * 9, z * 9 + seed, 3))
+        return 3.4 * e + 3 * g, 2.9 * e + 2.7 * g, 2.3 * e + 2.3 * g, u + .5 * e
     if k == 52:                                              # nebula
         d = math.sqrt(x * x + y * y * 1.1 + z * z * 1.3)
         if d > 1:
@@ -869,8 +919,9 @@ def _trace(G, Q, S, T, B, E, LT, data, tab, al, rc, ox, oy, oz, dx, dy, dz, px):
                 continue
             h = math.sqrt(h)
             t0, t1 = max(0.0, -b - h), min(-b + h, best / s)
-            if k == 51 or k == 55:                           # flat things: only the thin layer counts
-                w = .30 if k == 51 else .012
+            flat = k == 51 or k == 56 or k == 58 or k == 59 or k == 60
+            if flat or k == 55:                              # flat things: only the thin layer counts
+                w = .30 if flat else .012
                 if abs(ez) > 1e-6:
                     a, c = (-w - z) / ez, (w - z) / ez
                     t0, t1 = max(t0, min(a, c)), min(t1, max(a, c))
@@ -878,13 +929,13 @@ def _trace(G, Q, S, T, B, E, LT, data, tab, al, rc, ox, oy, oz, dx, dy, dz, px):
                     continue
             if t1 <= t0:
                 continue
-            ns = 48 if k == 51 else 30 if k > 50 and k != 55 else 30 if k == 50 else 6
+            ns = 48 if flat or k == 57 or k == 61 else 30 if k > 50 and k != 55 else 30 if k == 50 else 6
             st = (t1 - t0) / ns
             j = _h(int(dx * 1e5), int(dz * 1e5), int(dy * 1e5)) * .8 + .1
             for i in range(ns):
                 t = t0 + (i + j) * st
                 cr, cg, cb, a = _light(k, x + ex * t, y + ey * t, z + ez * t, G[g, 20], G[g, 25], path * px / s)
-                R, G0, L = R + thr * cr * st * G[g, 21], G_ + thg * cg * st * G[g, 21], L + thb * cb * st * G[g, 21]
+                R, G0, L = R + thr * cr * st * G[g, 21] * G[g, 22], G_ + thg * cg * st * G[g, 21] * G[g, 23], L + thb * cb * st * G[g, 21] * G[g, 24]
                 G_ = G0
                 a = math.exp(-a * st * G[g, 21])
                 thr, thg, thb = thr * a, thg * a, thb * a
@@ -1064,6 +1115,8 @@ def _trace(G, Q, S, T, B, E, LT, data, tab, al, rc, ox, oy, oz, dx, dy, dz, px):
             if dead or thr + thg + thb < .01:
                 return R, G_, L, first
             k = 1 / math.sqrt(vx * vx + vy * vy + vz * vz)
+            if E[6] > 0 and E[15] == 0 and dz * vz < 0:      # above the line of the floor stays sky, below it stays floor: no grey dome around the hole
+                vz = -vz
             dx, dy, dz = vx * k, vy * k, vz * k
             ox, oy, oz = S[i, 0] + qx * r, S[i, 1] + qy * r, S[i, 2] + qz * r
             if oz < 0:

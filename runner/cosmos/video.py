@@ -6,6 +6,7 @@
 plan writes cosmos_plan.json; the last chunk draws the thumbnail, the one before it the Short."""
 import argparse
 import json
+import math
 import os
 import random
 import subprocess
@@ -63,6 +64,8 @@ def plan(work, minutes, seed, res, memory=(), topic=None, text="", machines=17, 
         t += c["frames"]
     P["frames"] = t
     n = max(1, min(machines, round(t / 150)))
+    if res in ("4k", "1440p"):                               # a large picture with black holes needs about 9 s: small parts, so that none comes near the 6 hours of one machine
+        n = max(n, math.ceil(t / 450))
     P["chunks"] = [[t * i // n, t * (i + 1) // n] for i in range(n)]
     c, k = P["chapters"][0], {"sky": 5, "light": 6}.get(P["chapters"][0]["kind"], 8)              # the Short: the same scene with a few stops, about 35 seconds
     ks = scene_of(c, P).keys

@@ -487,7 +487,7 @@ def model(key):
             k = 2 / (1 - R._sdf(4.0, 0.0, 0.0, 0.0, float(rows[0, 25])) / .38)
             rows[0, 26], rows[0, 27] = k, k - 1
         if t["shapes"] and not (len(rows) == 1 and rows[0, 19] in (2, 3, 5, 6, 7)):
-            top = .75 if rows[-1, 19] in (51, 55) else 1.0
+            top = .75 if rows[-1, 19] in (51, 55, 56, 58, 59, 60) else 1.0
         t["tip"] = top
         C[key] = rows, parts
     return C[key]

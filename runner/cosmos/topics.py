@@ -42,7 +42,7 @@ SETS = {"planets": ("The 8 Planets", D.PLANETS), "rocky": ("Rocky Worlds", D.SET
         "saturnmoons": ("Saturn's Moons", D.SETS["saturnmoons"]), "small": ("Tiny Worlds", D.SETS["small"]), "ocean": ("Ocean Worlds", D.SETS["ocean"]), "inner": ("The Inner Planets", ["mercury", "venus", "earth", "mars"]),
         "outer": ("The Outer Worlds", ["jupiter", "saturn", "uranus", "neptune", "pluto"]), "dwarfs": ("Dwarf Worlds", ["pluto", "charon", "ceres", "vesta"])}
 WORD = {"trip": "Distance From the Sun", "size": "Size", "drop": "Gravity", "spin": "One Day", "race": "Speed", "light": "Speed of Light", "sky": "In Our Sky"}
-WORD_M = {"day": "Real Spin", "ly": "Distance", "moid": "Closest Distance", "v": "Orbit Speed", "g": "Gravity", "kg": "Your Weight", "jump": "Jump Height", "heat": "Temperature", "moons": "Moons", "year": "One Year", "esc": "Escape Speed", "rho": "Density", "mass": "Mass", "au": "Distance", "temp": "Star Heat", "holes": "Mass"}
+WORD_M = {"tons": "Mass at Launch", "load": "Payload to Orbit", "first": "First Flight", "day": "Real Spin", "ly": "Distance", "moid": "Closest Distance", "v": "Orbit Speed", "g": "Gravity", "kg": "Your Weight", "jump": "Jump Height", "heat": "Temperature", "moons": "Moons", "year": "One Year", "esc": "Escape Speed", "rho": "Density", "mass": "Mass", "au": "Distance", "temp": "Star Heat", "holes": "Mass"}
 
 
 def n(k):
@@ -63,7 +63,7 @@ def usable(kind, keys, metric=None):
     return len([k for k in keys if need(A[k])]) >= {"light": 2, "sky": 1}.get(kind, 2)
 
 
-from cosmos import more as MO  # noqa: E402  (after the lists above: they hold only the famous worlds)
+from cosmos import deep as DP, more as MO  # noqa: E402  (after the lists above: they hold only the famous worlds)
 
 
 def catalog():
@@ -142,6 +142,8 @@ def catalog():
         v = MO.metric(key)                                   # the number under the names, if it is not the size
         put(fam, key.split("|", 1)[1], t, "How big is it really?", "", keys, ("walk" if v else "size", keys, v), h)
         out[-1]["weight"] = w
+    for fam, key, t, keys, m, h in DP.ideas():               # rockets, spacecraft, galaxies, black holes
+        put(fam, key, t, "How big is it really?", "", keys, ("walk" if m else "size", keys, m), h)
     # 8. long ways from small to large
     J = sorted(set(TH.LADDER) | set(SOLAR) | {"sun"} | set(STARS) | set(HOLES), key=lambda k: A[k]["km"])
     whole = [("grand", "From a Proton to the Universe: The True Size of Everything", "proton", "universe"), ("human", "From an Astronaut to the Universe: True Size in 3D", "astronaut", "universe"), ("earth", "From Earth to the Edge of the Universe: True Size in 3D", "earth", "universe"),
@@ -162,11 +164,11 @@ def catalog():
 
 _ORDER = None
 DIFFERENT = 0
-NASA = ("sys", "exo", "found", "star", "near", "ast", "comet", "moons")
+NASA = ("rocket", "craft", "galaxy", "blackhole", "sys", "exo", "found", "star", "near", "ast", "comet", "moons")
 
 
 # the strongest and best known ideas open the plan: every week something different
-FIRST = ["size|worlds", "size|rocks", "walk|v|all", "journey|grand", "sys|TRAPPIST-1|km", "moons|Jupiter|km", "size|stars", "near|km|0", "sky|planets", "walk|heat|all", "size|holes", "trip|solar", "moons|all|km", "walk|g|all", "exo|temp|85", "size|all",
+FIRST = ["size|worlds", "rocket|all|km", "blackhole|all|km", "galaxy|all|km", "size|rocks", "craft|all|km", "blackhole|small|km", "walk|v|all", "journey|grand", "sys|TRAPPIST-1|km", "moons|Jupiter|km", "size|stars", "near|km|0", "sky|planets", "walk|heat|all", "size|holes", "trip|solar", "moons|all|km", "walk|g|all", "exo|temp|85", "size|all",
          "comet|km|0", "journey|earth", "walk|year|all", "light|all", "exo|km|89", "moons|Saturn|km", "walk|kg|all", "trip|stars", "size|everything", "ast|km|4", "walk|esc|planets", "size|moons"]
 
 
@@ -203,7 +205,8 @@ def order():
     return _ORDER
 
 
-HINT = {"sys": "planets system exoplanet kepler trappist worlds star alien", "exo": "exoplanet planets other stars hottest largest smallest", "found": "new planets discovered found exoplanet year", "star": "stars size largest smallest",
+HINT = {"rocket": "rocket rockets starship falcon saturn launch nasa spacex height", "craft": "spacecraft satellite station telescope rover lander shuttle capsule", "galaxy": "galaxy galaxies milky way andromeda universe", "blackhole": "black hole holes monster ton 618 massive",
+        "sys": "planets system exoplanet kepler trappist worlds star alien", "exo": "exoplanet planets other stars hottest largest smallest", "found": "new planets discovered found exoplanet year", "star": "stars size largest smallest",
         "near": "asteroid asteroids near earth dangerous hit impact", "ast": "asteroid belt asteroids largest", "comet": "comet comets halley", "moons": "moons moon jupiter saturn uranus neptune",
         "show": "planets planet size speed movement gravity rotation spin comparison solar system real",
         "close": "flight around planet moon facts close jupiter saturn mars", "deep": "center inside core journey deep layers earth interior cut", "stand": "standing surface view from sky sun seen land other planet",
@@ -220,7 +223,8 @@ def pick(rng, memory=(), topic=None, text=""):
     free = [v for v in L if v["key"] not in done] or L
     if text:
         w = set("".join(c if c.isalnum() else " " for c in text.split("\n")[0].lower()).split())
-        near = [(len(w & set(HINT[v["fam"]].split())) * 2 + sum(1 for k in v["keys"] if n(k).lower().split()[0] in w) + len(w & set(v["title"].lower().replace(":", "").split())), -i) for i, v in enumerate(free)]
+        noun = {"rocket": {"rocket", "rockets", "starship"}, "craft": {"spacecraft", "spaceship", "satellite", "satellites"}, "galaxy": {"galaxy", "galaxies"}, "blackhole": {"hole", "holes", "blackhole", "blackholes"}}
+        near = [(6 * bool(w & noun.get(v["fam"], set())) + len(w & set(HINT[v["fam"]].split())) * 2 + sum(1 for k in v["keys"] if n(k).lower().split()[0] in w) + len(w & set(v["title"].lower().replace(":", "").split())), -i) for i, v in enumerate(free)]
         s, i = max(near)
         if s >= 2:
             return free[-i]
@@ -274,8 +278,12 @@ def chapters(v, minutes, rng):
             L = fill(L, k, rng, v["fam"] in ("bigduel", "exoduel"))       # star against star: only worlds and stars, no towers or viruses
         if len(L) > k:
             must = {L[0], L[-1]} | set(v["heroes"] if v["fam"] != "journey" else ())
+            if v["key"] == "blackhole|all|km":               # the way from the small to the giant ones has no empty step
+                must |= {"bgw231123", "earth", "jupiter", "sun", "sgra"}
             if v["key"] == "size|worlds":                    # nobody may miss these
                 must |= {"moon", "pluto", "titan", "mercury", "saturn", "jupiter", "sun", "sirius", "betelgeuse", "io", "europa"}
+                if k < 24:                                   # short: as many stars as planets, so that the end is never empty
+                    must = {"pluto", "moon", "mercury", "mars", "earth", "neptune", "saturn", "jupiter", "proxima", "sun", "sirius", "pollux", "arcturus", "rigel", "deneb", "mira", "antares", "betelgeuse", L[-1]}
             love = [q for q in (TH.LADDER if v["fam"] == "journey" else L) if q in L and q not in must]          # first the famous things, then as many others as fit
             r = k - len(must)
             if len(love) >= r:
@@ -410,6 +418,27 @@ def thumbnail(P, path, W=2560, H=1440):
             B.append(S.body(k, (s * (-2.55 + .60 * i), -3.0, q), q, 215 if k == "earth" else 60))
         h, keys = row, list(dict.fromkeys(row + line + [big]))
         names.append((n(big), D.big(A[big]), W * (.5 + .27 * s), H * .055, H * .062))
+    elif fam in ("galaxy", "blackhole"):                     # the largest one fills the back, the others stand in front: only things of this video
+        boxes, big = [], max(h, key=km)
+        row = sorted([k for k in h if k != big], key=km, reverse=True)[:3]
+        hole = A[big]["kind"] == "hole"
+        alone = hole and all(A[k]["kind"] == "hole" for k in row)
+        if alone:                                            # only black holes: side by side, so that their discs never cut each other
+            for k, x, q in zip([big] + row, (-2.75, 2.05, 4.35), (.50, .25, .105)):
+                B.append(S.body(k, (s * x, -.2, q * 3.0), q, 0))
+                N.append((k, (s * x, -.2, q * 6.5), .80 if k == big else .60 if q > .2 else .46))
+            row = row[:2]
+        else:
+            B.append(S.body(big, (s * 2.9, 20.0, 6.6), 1.75, 0) if hole else S.body(big, (s * 4.3, 9.0, 5.1), 5.4, 40))
+        for k, x, r in zip([] if alone else row, (-3.15, -.35, 2.35) if not hole else (-3.15, -.55, 1.95), (1.35, 1.15, 1.0) if not hole else (1.15, .90, .70)):
+            a = A[k]["kind"] == "hole"
+            q = r * (.46 if a else 1.0)
+            z = q * 2.7 if a else r
+            B.append(S.body(k, (s * x, -.2, z), q, 215 if k == "earth" else 40))
+            N.append((k, (s * x, -.2, z + (q * 2.75 if a else r * (1.10 if A[k]["kind"] != "thing" else .80))), .45))
+        if not alone:
+            N.append((big, (1.9 * s, 12.0, -99), 0))
+        keys = row + [big]
     else:
         boxes = []
         rest = [k for k in h if k not in holes]
@@ -423,12 +452,12 @@ def thumbnail(P, path, W=2560, H=1440):
             row = list(dict.fromkeys(rest + ["earth", "neptune", "jupiter", "mars", "venus" if fam == "trip" else "moon"]))[:5]
             row.sort(key=km, reverse=True)
         else:
-            corner = max(stars, key=km) if stars else "sun"
+            corner = max(stars, key=km) if stars else "earth" if fam in ("rocket", "craft") else "sun"
             big = [k for k in rest if k != corner and A[k]["kind"] != "star" and km(k) > 60000]
             giant2 = max(big, key=km) if big else None
             rest = [k for k in rest if k not in (corner, giant2)]
             if giant2 is None and not stars:                 # a giant in the other corner that is really larger than the heroes
-                giant2 = "moon" if fam == "size" and "burj" in P["chapters"][0]["keys"] else rng.choice(("saturn", "saturn", "jupiter"))
+                giant2 = "moon" if fam in ("rocket", "craft") or fam == "size" and "burj" in P["chapters"][0]["keys"] else rng.choice(("saturn", "saturn", "jupiter"))
             if len(stars) == 1 and corner != "sun":
                 row = list(dict.fromkeys(rest + ["sun", "jupiter", "earth"]))
             elif len(stars) > 1:
@@ -444,7 +473,7 @@ def thumbnail(P, path, W=2560, H=1440):
                 giant2 = None
                 B.append(S.body("saturn", (s * 9.1, 9.0, 4.9), 2.6, 150, tilt=21, lean=s * 15))
                 line = sorted([k for k in SOLAR if km(k) < 7000], key=km)
-            B.append(S.body(corner, (-s * 9.3, 6.6, 8.3), r, 40))
+            B.append(S.body(corner, (-s * 9.3, 6.6, 8.3), r, 40 if corner != "earth" else 185))
             if giant2:
                 q = 2.9 if giant2 == "saturn" else 4.4
                 B.append(S.body(giant2, (s * (7.7 if giant2 == "saturn" else 9.4), 7.5, 5.9 if giant2 == "saturn" else 6.3), q, 150, **(dict(tilt=24, lean=s * 17) if giant2 == "saturn" else {})))
@@ -499,7 +528,7 @@ def thumbnail(P, path, W=2560, H=1440):
             if k in h:
                 names.append((n(k), num(k), W * (.5 + .36 * sd), H * yy, H * .062))
     F = dict(balls=B, boxes=boxes, cam=cam, env=env)
-    M = R.Maps([A[k]["tex"] for k in h + keys] + ["sun", "jupiter", "saturn", "ring", "moon"])
+    M = R.Maps([A[k]["tex"] for k in h + keys] + ["sun", "jupiter", "saturn", "ring", "moon", "earth"])
     im = R.develop(R.picture(F, M, W, H, 14), 1.08, .09, .12)
     C, done = R.camera(cam), []
     for k, p, r in N:
@@ -517,10 +546,15 @@ def thumbnail(P, path, W=2560, H=1440):
         z = H * .0125
         T.put(im, T.text(n(k), z, (255, 255, 255), 560), px, py - z * (1.1 if i % 2 == 0 else 2.5))
     for a, b, x, y, z in names:
-        w = max(T.width(a, z, 560), T.width(b, z * .50, 540)) / 2
-        x = min(max(x, w + H * .02), W - w - H * .02)
-        if any(abs(x - q[0]) < w + q[2] and abs(y - q[1]) < (z + q[3]) * .95 for q in done):       # names never lie on each other: the next one goes higher
-            y -= z * 1.9
+        for i in range(7):                                   # names never lie on each other: first a little smaller, then higher
+            w = max(T.width(a, z, 560), T.width(b, z * .50, 540)) / 2
+            x = min(max(x, w + H * .02), W - w - H * .02)
+            if not any(abs(x - q[0]) < w + q[2] + H * .01 and abs(y - q[1]) < (z + q[3]) * .95 for q in done):
+                break
+            if i < 3 and z > H * .030:
+                z *= .86
+            elif y - z * 1.9 > H * .05:
+                y -= z * 1.9
         done.append((x, y, w, z))
         T.put(im, T.text(a, z, (255, 255, 255), 560), x, y)
         if b:
@@ -561,6 +595,12 @@ def seo(P):
     four = P["res"] == "4k"
     tags = ["space", "universe", "astronomy", "solar system", "planets"] + [x.lower() for x in names] + ["size comparison", "3d comparison", "space facts", "educational", "science", "learn space", "space for kids", "no talking"]
     tags += {"trip": ["distance from the sun", "how far are the planets", "space travel"], "walk": [WORD_M.get(c.get("metric"), "").lower(), "planets compared"], "sky": ["planets instead of the moon"], "light": ["speed of light"], "size": ["planet size comparison"]}.get(kinds[0], [])
+    fam = P["topic"].split("|")[0]
+    new = {"rocket": ["rocket", "rockets", "rocket size comparison", "biggest rocket", "spaceflight", "rocket launch", "nasa", "space exploration"], "craft": ["spacecraft", "spacecraft size comparison", "space station", "satellite", "spaceflight", "nasa", "space exploration"],
+           "galaxy": ["galaxy", "galaxies", "galaxy size comparison", "biggest galaxy", "how big is the universe", "deep space"], "blackhole": ["black hole", "black hole size comparison", "biggest black hole", "supermassive black hole", "deep space"]}.get(fam)
+    if new:                                                  # no planets in these videos: words that are true for them
+        tags = ["space", "universe", "astronomy"] + new + [x.lower() for x in names] + ["size comparison", "3d comparison", WORD_M.get(c.get("metric"), "").lower(), "space facts", "educational", "science", "learn space", "space for kids", "no talking"]
+        tags = [t for t in tags if t]
     if any(A[k]["kind"] == "hole" for k in seen):
         tags += ["black hole", "black holes"]
     if sum(A[k]["kind"] == "star" for k in seen) > 2:
@@ -578,7 +618,7 @@ def seo(P):
             if sum(len(x) + 3 for x in T) + len(t) < 470:
                 T.append(t)
     hot = "".join(c for c in names[-1].title() if c.isalnum())
-    hs = ["#space", "#universe", "#astronomy", "#planets", "#" + hot, "#science", "#education", "#3danimation"]
+    hs = ["#space", "#universe", "#astronomy", {"rocket": "#rocket", "craft": "#spacecraft", "galaxy": "#galaxy", "blackhole": "#blackhole"}.get(fam, "#planets"), "#" + hot, "#science", "#education", "#3danimation"]
     d = [f"{P['title']}. Real things in 3D{' and 4K' if four else ''}, each with its name and one real number. No speaker, only calm music.", "", "WHAT YOU SEE"]
     leg = c["leg"]
     step = max(1, math.ceil(10.5 / leg))                     # YouTube wants 10 seconds or more between two times
@@ -600,12 +640,20 @@ def seo(P):
     else:
         d += [f"{mm(i * leg * S.FPS)} {n(k)}" for i, k in enumerate(sc.keys) if i % step == 0 and (i + step <= len(sc.keys) or i == 0)]
     d += ["", "REAL FACTS"] + fact + ["", f"In this video: " + ", ".join(n(k) for k in seen) + ".", "",
-          ("SIZES: width, or height for towers, rockets and the mountain. Small things are shown as models: real atoms and cells have no such colors.\n\n" if way else "") + "THE SOUNDS: there is no sound in empty space. The sound of each world is made for this video from its facts: large worlds sound deep, small ones high, fast worlds have fast waves. The calm music is original and was made for this video.", "",
-          ("SIZES: the first scene shows the true sizes. In the other scenes small worlds are drawn larger, so you can see them all.\n\n" if c["kind"] == "show" else "SIZES: all sizes are true to each other.\n\n" if c["kind"] in ("size", "walk") and not way else "") + "GOOD TO KNOW: \"~\" means that scientists still measure and the number can change." + (" The surfaces of planets around other stars are an artist's idea, nobody has seen them yet." if any(A[k].get("artist") for k in seen) else "") + (" The stars are shown in stronger colors than the eye would see." if sum(A[k]["kind"] == "star" for k in seen) > 1 else "") + (" In the light chapter the distances are made shorter; the clock is real." if "light" in kinds else "") + (" The race track is as long as the way from Earth to the Moon (384,400 km), every world moves with its real orbit speed." if "race" in kinds else "") + (" The ball falls 100 m without air." if "drop" in kinds else "") + (" Gravity and weight of the giant planets are for the top of their clouds." if kinds and ("drop" in kinds or any(c.get("metric") in ("g", "kg") for c in P["chapters"])) else ""), "",
-          "SOURCES", "Facts: NASA Planetary Fact Sheet, NASA Exoplanet Archive, NASA JPL Small-Body Database, published star and black hole measurements.", "Planet maps: Solar System Scope (CC BY 4.0, colors adjusted), NASA, USGS.", "", "Which world should come next? Write it in the comments.", "", " ".join(dict.fromkeys(hs))]
+          ("SIZES: width, or height for towers, rockets and the mountain. Small things are shown as models: real atoms and cells have no such colors.\n\n" if way else "") + "THE SOUNDS: there is no sound in empty space. The sound of each " + ("thing" if new else "world") + " is made for this video from its facts: large ones sound deep, small ones high. The calm music is original and was made for this video.", "",
+          ("SIZES: the first scene shows the true sizes. In the other scenes small worlds are drawn larger, so you can see them all.\n\n" if c["kind"] == "show" else "SIZES: all sizes are true to each other.\n\n" if c["kind"] in ("size", "walk") and not way else "") + {"rocket": "HEIGHT: the whole rocket on the ground. The models are simple, their height and width are true. Payload is what the rocket can bring to a low orbit.\n\n", "craft": "The models are simple, their size is true.\n\n", "galaxy": "SIZES: the part with the visible stars. The shapes are drawn by the type of each galaxy.\n\n", "blackhole": "SIZES: the event horizon for the measured mass, without spin. The colors of the glowing discs are an artist's idea.\n\n"}.get(fam, "") + "GOOD TO KNOW: \"~\" means that scientists still measure and the number can change." + (" The surfaces of planets around other stars are an artist's idea, nobody has seen them yet." if any(A[k].get("artist") for k in seen) else "") + (" The stars are shown in stronger colors than the eye would see." if sum(A[k]["kind"] == "star" for k in seen) > 1 else "") + (" In the light chapter the distances are made shorter; the clock is real." if "light" in kinds else "") + (" The race track is as long as the way from Earth to the Moon (384,400 km), every world moves with its real orbit speed." if "race" in kinds else "") + (" The ball falls 100 m without air." if "drop" in kinds else "") + (" Gravity and weight of the giant planets are for the top of their clouds." if kinds and ("drop" in kinds or any(c.get("metric") in ("g", "kg") for c in P["chapters"])) else ""), "",
+          "SOURCES", "Facts: NASA Planetary Fact Sheet, NASA Exoplanet Archive, NASA JPL Small-Body Database, published star and black hole measurements." if not new else "Facts: Wikipedia articles of these objects (CC BY-SA 4.0), which name the makers and the published measurements.", "Planet maps: Solar System Scope (CC BY 4.0, colors adjusted), NASA, USGS.", "", "Which one should come next? Write it in the comments.", "", " ".join(dict.fromkeys(hs))]
+    size = lambda: len("\n".join(d))                                                                           # noqa: E731
+    if size() > 4850:                                        # too long for YouTube: the sources at the end must stay, so the lists get shorter
+        d = [x for x in d if not x.startswith("In this video: ")]
+    while size() > 4850:
+        f = [i for i, x in enumerate(d) if x in fact]
+        if len(f) < 8:
+            break
+        d.pop(f[len(f) // 2 + (1 if size() % 2 else -1) * (size() % (len(f) // 2 - 1))])
     return dict(title=title[:100], description="\n".join(d)[:4900], tags=T, seed=P["seed"], topic=P["topic"], seconds=round(P["frames"] / S.FPS, 1), res=P["res"], thumbnail_text=P["big"],
                 short_titles=[((f"Journey to the Center of {'the ' if P['short']['keys'][0] in ('sun', 'moon', 'earth') else ''}{n(P['short']['keys'][0])}" if c["kind"] == "deep" else P["title"].split(":")[0]) + " #shorts") if c["kind"] in ("show", "close", "deep", "stand") else (" to ".join(dict.fromkeys((n(P["short"]["keys"][0]), n(P["short"]["keys"][-1])))) + {"trip": ": Real Distance", "walk": ": " + WORD_M.get(c.get("metric"), ""), "sky": " in Our Sky", "light": " at Light Speed"}.get(c["kind"], ": Real Size Comparison") + " #shorts")[:100]],
-                short_description=(P["title"].split(":")[0] if hasattr(sc, "marks") else f"From {n(P['short']['keys'][0])} to {n(P['short']['keys'][-1])}") + ", with real numbers. Planet maps: Solar System Scope (CC BY 4.0), NASA, USGS.\n\n#shorts #space #planets #universe #science")
+                short_description=(P["title"].split(":")[0] if hasattr(sc, "marks") else f"From {n(P['short']['keys'][0])} to {n(P['short']['keys'][-1])}") + ", with real numbers. Planet maps: Solar System Scope (CC BY 4.0), NASA, USGS.\n\n#shorts #space " + hs[3] + " #universe #science")
 
 
 if __name__ == "__main__":
