@@ -69,7 +69,10 @@ def plan(work, minutes, seed, res, memory=(), topic=None, text="", machines=17, 
     P["chunks"] = [[t * i // n, t * (i + 1) // n] for i in range(n)]
     c, k = P["chapters"][0], {"sky": 5, "light": 6}.get(P["chapters"][0]["kind"], 8)              # the Short: the same scene with a few stops, about 35 seconds
     ks = scene_of(c, P).keys
-    ks = [ks[round(i * (len(ks) - 1) / (k - 1))] for i in range(k)] if len(ks) > k else ks
+    if len(ks) > k:                                          # evenly from the first to the last, but from every part the thing that everybody knows
+        n_, w = len(ks), (len(ks) - 1) / (k - 1)
+        known = lambda q: 0 if q in ("earth", "sun", "milkyway", "saturn5", "rstarship", "sgra", "iss") else 1 if q in ("moon", "jupiter", "saturn", "betelgeuse", "rshuttle", "andromeda", "ton618") else 2 if q in topics.D.FAME else 3            # noqa: E731
+        ks = [ks[0]] + [ks[min(range(max(1, math.ceil((i - .5) * w)), (n_ - 2 if i == k - 2 else math.ceil((i + .5) * w) - 1) + 1), key=lambda j: (known(ks[j]), abs(j - i * w)))] for i in range(1, k - 1)] + [ks[-1]]
     P["short"] = dict(c, keys=list(dict.fromkeys(ks)), look=look, ask="" if c["kind"] == "size" else c["ask"], leg={"sky": 6.0, "light": 4.6, "trip": 4.6}.get(c["kind"], 4.0))
     if c["kind"] == "show":                                  # the true sizes and one action
         L = c["keys"]
@@ -86,6 +89,8 @@ def plan(work, minutes, seed, res, memory=(), topic=None, text="", machines=17, 
             P["short"]["keys"] = L[:1]
         elif len(L) == 1:                                    # only the landing and the sky
             P["short"]["leg"] = 3.5
+    while scene_of(P["short"], P).frames > 50 * FPS and P["short"]["leg"] > 2.5:      # a Short ends by itself, it is never cut off
+        P["short"]["leg"] = round(P["short"]["leg"] - .25, 2)
     P["short"]["frames"] = scene_of(P["short"], P).frames
     with open(os.path.join(work, "cosmos_plan.json"), "w", encoding="utf-8") as f:
         json.dump(P, f, indent=1, ensure_ascii=False)
@@ -112,7 +117,7 @@ def maps(keys):
 def draw(scene, f, M, w, h, more=8):
     F = scene.frame(f)
     im = R.develop(R.picture(F, M, w, h, more if h > 720 else 5))
-    k = min(1.0, (f + 1) / 15, (scene.frames - f) / 15, scene.dark(f))      # every chapter opens and closes softly
+    k = min(1.0, (f + 7) / 15, (scene.frames - f) / 15, scene.dark(f))      # every chapter opens and closes softly
     im = words.draw(im, scene, f, F)
     return (im * k).astype(np.uint8) if k < 1 else im
 
@@ -170,7 +175,13 @@ def loud(wav, silent, out):
 def track(P, chapters, path, seed):
     from scipy.io import wavfile
     N = sum(c["frames"] for c in chapters)
-    y, t = sound.pad(N / FPS, P["root"], seed), 0.0
+    highs, t = [], 0.0
+    for c in chapters:                                       # the big moments: the giant of the start, every wide shot, the last picture
+        sc = scene_of(c, P)
+        if getattr(sc, "wide", None) is not None:
+            highs += [t + x for x in ([sc.cut - 1.5] if sc.cut else []) + [a + 4 for a, b in sc.wide] + sc.dive + [sc.frames / FPS - 9]]
+        t += c["frames"] / FPS
+    y, t = sound.pad(N / FPS, P["root"], seed, highs), 0.0
     for c in chapters:
         sc = scene_of(c, P)
         s = sound.scene([e for e in sc.events], c["frames"] / FPS, P["root"])

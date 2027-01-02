@@ -128,16 +128,20 @@ def scene(events, sec, root):
     return y
 
 
-def pad(sec, root, seed):
+def pad(sec, root, seed, highs=()):
     """the music: smooth warm chords, a quiet bass, a slow soft piano line. Each video has its own"""
     rng, y = np.random.default_rng(seed), np.zeros((int(sec * SR), 2))
+    full = lambda x: max([math.exp(-((x - h) / 9.0) ** 2) for h in highs] or [0.0])                            # noqa: E731   1 = a big moment of the picture
+    r2 = np.random.default_rng(seed + 5)
     bars = [((0, 7, 12, 16), (9, 16, 21, 24), (5, 12, 17, 21), (7, 14, 19, 23)), ((0, 7, 14, 16), (5, 12, 16, 21), (9, 16, 19, 24), (7, 12, 14, 19)), ((9, 16, 21, 24), (5, 12, 17, 21), (0, 7, 12, 16), (7, 14, 19, 23)),
-            ((0, 7, 11, 16), (4, 11, 16, 19), (5, 12, 16, 21), (7, 12, 14, 19)), ((5, 12, 16, 21), (7, 14, 19, 23), (4, 11, 16, 19), (9, 16, 19, 24))][int(rng.integers(5))]
+            ((0, 7, 11, 16), (4, 11, 16, 19), (5, 12, 16, 21), (7, 12, 14, 19)), ((5, 12, 16, 21), (7, 14, 19, 23), (4, 11, 16, 19), (9, 16, 19, 24))]
+    first = int(rng.integers(5))
     L = float(rng.choice((6.4, 7.2, 8.0)))
     line = [int(x) for x in rng.permutation(4)] + [int(x) for x in rng.permutation(4)]
     at, i = 0.0, 0
     while at < sec:
-        t, ch = T(L + 3.5), bars[i % 4]
+        u = full(at + L / 2)                                 # the music grows with the picture, and every 8 bars it takes another way
+        t, ch = T(L + 3.5), bars[(first + i // 8 * 2) % 5][i % 4]
         s = np.zeros((len(t), 2))
         for n in ch:
             f = root * 2 ** (n / 12)
@@ -145,11 +149,16 @@ def pad(sec, root, seed):
                 for det in (-.0016, .0014):                  # several slightly different strings make it soft
                     p = rng.uniform(0, 6)
                     s[:, c] += .5 * np.sin(2 * np.pi * f * (1 + det * (1 + c * .3)) * t + p) + .16 * np.sin(4 * np.pi * f * (1 + det) * t + p) + .05 * np.sin(6 * np.pi * f * (1 - det) * t + p)
-        add(y, at, s * env(t, 2.6, 3.4)[:, None], .030)
+        add(y, at, s * env(t, 2.6, 3.4)[:, None], .027 + .012 * u)
+        if u > .35:                                          # high soft strings and a second, lighter piano voice
+            hi = sum(np.sin(2 * np.pi * root * 4 * 2 ** (n / 12) * (1 + d) * t + r2.uniform(0, 6)) for n in ch[1:3] for d in (-.0012, .0013))
+            add(y, at, low(hi, 2400) * env(t, 3.0, 3.6), .0085 * u)
+            for j in range(0, 8, 1 if u > .7 else 2):
+                add(y, at + (j + .5) * L / 8, low(note(root * 4 * 2 ** (ch[(j * 3) % 4] / 12), 2.6, 2.3, .10), 2600), .020 * u, -.5 * math.sin(j * 1.9))
         b = root * 2 ** (ch[0] % 12 / 12) * (1 if root * 2 ** (ch[0] % 12 / 12) < 130 else .5)
-        add(y, at, np.sin(2 * np.pi * b * t) * env(t, 1.2, 3.4), .050)
+        add(y, at, np.sin(2 * np.pi * b * t) * env(t, 1.2, 3.4), .046 + .016 * u)
         for j in range(8):                                   # the piano: eight slow steps, some left out
-            if rng.random() < (.45 if i == 0 else .72):
+            if rng.random() < (.45 if i == 0 else .62 + .25 * u):
                 f = root * 2 * 2 ** (ch[line[j]] / 12)
                 add(y, at + j * L / 8 + rng.uniform(0, .025), low(note(f, 3.6, 1.7, .16), 2600), .050 * rng.uniform(.7, 1.0), .6 * math.sin(j * 1.9))
         at, i = at + L, i + 1

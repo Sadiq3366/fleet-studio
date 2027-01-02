@@ -74,7 +74,7 @@ def catalog():
         out.append(dict(key=f"{fam}|{key}", fam=fam, title=title, hook=hook, big=big, keys=list(keys), first=first, heroes=list(heroes)[:4], extra=list(extra)))
 
     # 1. size journeys through a group
-    J = [("worlds", "Planet and Star Size Comparison: From a Small Moon to a Giant Star", "HOW BIG?", SOLAR + ["sun"] + [k for k in STARS if k != "stephenson"], ["uranus", "neptune", "earth", "venus", "mars"]),
+    J = [("worlds", "Earth vs the Biggest Stars: Planet and Star Size Comparison", "HOW BIG?", [k for k in SOLAR if k not in ("enceladus", "vesta", "tethys", "dione", "rhea")] + ["sun"] + [k for k in STARS if k != "stephenson"], ["uranus", "neptune", "earth", "venus", "mars"]),
          ("all", "Solar System Size Comparison: From Asteroid to Sun", "HOW BIG?", D.SETS["all"] + ["vesta"], ["earth", "neptune", "jupiter", "sun"]), ("stars", "Star Size Comparison: The Sun Is Tiny", "SUN IS TINY", STARS, ["sun", "rigel", "betelgeuse", "stephenson"]),
          ("holes", "Black Hole Size Comparison: From a City to a Monster", "MONSTER SIZE", HOLES, ["ton618", "earth"]), ("exo", "Exoplanet Size Comparison: Strange New Worlds", "STRANGE WORLDS", D.SETS["exo"], ["cancri", "earth", "hd189", "wasp12"]),
          ("moons", "Every Big Moon Compared: From Mimas to Ganymede", "WHICH MOON?", D.SETS["saturnmoons"] + D.SETS["bigmoons"], ["moon", "io", "europa", "titan"]), ("planets", "Planet Size Comparison: Our Small Earth", "EARTH IS SMALL", D.PLANETS + ["sun"], ["earth", "saturn", "jupiter", "sun"]),
@@ -169,7 +169,8 @@ NASA = ("rocket", "craft", "galaxy", "blackhole", "sys", "exo", "found", "star",
 
 # the strongest and best known ideas open the plan: every week something different
 FIRST = ["size|worlds", "rocket|all|km", "blackhole|all|km", "galaxy|all|km", "size|rocks", "craft|all|km", "blackhole|small|km", "walk|v|all", "journey|grand", "sys|TRAPPIST-1|km", "moons|Jupiter|km", "size|stars", "near|km|0", "sky|planets", "walk|heat|all", "size|holes", "trip|solar", "moons|all|km", "walk|g|all", "exo|temp|85", "size|all",
-         "comet|km|0", "journey|earth", "walk|year|all", "light|all", "exo|km|89", "moons|Saturn|km", "walk|kg|all", "trip|stars", "size|everything", "ast|km|4", "walk|esc|planets", "size|moons"]
+         "comet|km|0", "journey|earth", "walk|year|all", "light|all", "exo|km|89", "moons|Saturn|km", "walk|kg|all", "trip|stars", "size|everything", "ast|km|4", "walk|esc|planets", "size|moons",
+         "rocket|big|km", "blackhole|giant|km", "galaxy|near|km", "blackhole|star|km", "rocket|all|tons", "galaxy|all|ly", "rocket|us|km", "galaxy|spiral|km", "blackhole|all|suns", "rocket|all|load", "galaxy|odd|km", "rocket|new|km", "galaxy|messier|km", "rocket|world|km"]
 
 
 def order():
@@ -242,14 +243,18 @@ def mixed(pool):
     return out
 
 
-def fill(keys, k, rng, sky=False):
-    """more steps between the heroes of a size video, until it is long enough: the ends stay"""
+GREY = {"enceladus", "vesta", "tethys", "dione", "rhea"}        # small grey moons: a row of them looks all the same
+
+
+def fill(keys, k, rng):
+    """more steps between the heroes of a size video, until it is long enough: the ends stay. Only worlds, stars and black holes: what the title promises"""
+    k = min(k, 41)
     L = sorted(dict.fromkeys(keys), key=lambda q: A[q]["km"])
     a, b = L[0], L[-1]
-    every = sorted(set(SOLAR) | {"sun"} | set(STARS) | set(HOLES), key=lambda q: A[q]["km"])
+    every = sorted((set(SOLAR) - GREY) | {"sun"} | set(STARS) | (set(HOLES) if any(A[q]["kind"] == "hole" for q in L) else set()), key=lambda q: A[q]["km"])
     more = [q for q in every if A[a]["km"] < A[q]["km"] < A[b]["km"] and q not in L]
     if len(L) + len(more) < k:                               # start smaller
-        low = [q for q in reversed(sorted((set() if sky else set(TH.LADDER)) | set(SOLAR), key=lambda q: A[q]["km"])) if A[q]["km"] < A[a]["km"]]
+        low = [q for q in reversed(sorted(set(SOLAR) - GREY, key=lambda q: A[q]["km"])) if A[q]["km"] < A[a]["km"]]
         L += low[:k - len(L) - len(more)]
     if len(L) < k:
         L += rng.sample(more, min(len(more), k - len(L)))
@@ -271,11 +276,18 @@ def chapters(v, minutes, rng):
         leg = round(min(hi, max(lo, sc.leg + (minutes * 60 - 5 - sc.frames / S.FPS) / n_)), 2)
         return [dict(kind=kind, keys=L, metric=None, leg=leg, ask=v["title"].split(":")[0], seed=rng.randrange(10 ** 6))]
     sec, best, slow = minutes * 60 - 5, {"size": 7.0 if v["key"] == "size|worlds" else 5.0, "trip": 6.6, "sky": 7.0, "walk": 5.0, "light": 4.6}[kind], {"size": 12.5, "trip": 8.4, "sky": 9.0, "walk": 12.5, "light": 8.0}[kind]
+    if v["fam"] in ("rocket", "blackhole", "galaxy") and minutes > 8.3:      # only the best ones, a little over 8 minutes: from 8 minutes on a video may have advertisements in the middle
+        sec, best = 8.3 * 60 - 50, 10.1
+    if kind in ("size", "walk") and len(set(L)) > 14:        # nobody waits: about 9 seconds for one thing, and a little over 8 minutes instead of 10
+        slow = 10.8 if v["key"] == "size|worlds" else 9.6
+        if minutes > 8.3:
+            sec = min(sec, 8.3 * 60 - 50)
+            best = min(best, 8.8)
     k = max(7, int(sec / best))
     L = list(dict.fromkeys(L))
     if kind == "size":
         if v["fam"] not in ("journey",) + NASA and v["key"] not in ("size|worlds", "size|rocks"):
-            L = fill(L, k, rng, v["fam"] in ("bigduel", "exoduel"))       # star against star: only worlds and stars, no towers or viruses
+            L = fill(L, k, rng)
         if len(L) > k:
             must = {L[0], L[-1]} | set(v["heroes"] if v["fam"] != "journey" else ())
             if v["key"] == "blackhole|all|km":               # the way from the small to the giant ones has no empty step
@@ -284,6 +296,8 @@ def chapters(v, minutes, rng):
                 must |= {"moon", "pluto", "titan", "mercury", "saturn", "jupiter", "sun", "sirius", "betelgeuse", "io", "europa"}
                 if k < 24:                                   # short: as many stars as planets, so that the end is never empty
                     must = {"pluto", "moon", "mercury", "mars", "earth", "neptune", "saturn", "jupiter", "proxima", "sun", "sirius", "pollux", "arcturus", "rigel", "deneb", "mira", "antares", "betelgeuse", L[-1]}
+            if v["fam"] in ("rocket", "blackhole", "galaxy"):        # famous first
+                must |= set([q for q in BEST if q in L][:max(0, k - len(must))])
             love = [q for q in (TH.LADDER if v["fam"] == "journey" else L) if q in L and q not in must]          # first the famous things, then as many others as fit
             r = k - len(must)
             if len(love) >= r:
@@ -577,6 +591,14 @@ def number(c, k):
 SAY = {"trip": "one flight past every world, the numbers are the true distance", "walk": "real sizes, and one more real number", "size": "true size comparison", "drop": "a ball falls 100 m with the real gravity", "spin": "every world turns at its real speed", "race": "a race at real orbit speed", "light": "a ray of sunlight and a clock", "sky": "the real size in our sky", "tower": "numbers become towers"}
 
 
+BEST = ["rstarship", "saturn5", "rshuttle", "rfalcon9", "rfalconh", "rsls", "rn1", "rnewglenn", "rariane5", "rsoyuz2", "rv2", "relectron", "rlm5", "rproton", "renergia", "ratlas5", "rdelta4h", "rvulcan", "rh3", "rlvm3", "rpslv", "rnuri", "rtitan4", "rdelta2", "rsputnikr", "rredstone", "ratlasd", "rtitan2",
+        "rjuno1", "rvanguard", "rnewshepard", "rfalcon1", "rblackarrow", "rariane4", "rvegac", "rh2a", "astronaut", "pyramid", "eiffel",
+        "sgra", "m87", "ton618", "bhphoenix", "cygnus", "gaia3", "bgaia1", "bgw150914", "bgw190521", "bgw231123", "earth", "jupiter", "sun", "m31", "bhcena", "bhm104", "bhm81", "bhm82", "bh3c273", "bhcyga", "bhherca", "oj287", "holm15", "bhic1101", "bhm49", "bhn1277", "bhpon", "bhj1120", "bhn4889", "bhn1600", "bhsmss", "ba1689",
+        "milkyway", "andromeda", "gm33", "glmc", "gsmc", "gm51", "gm101", "gm104", "gm81", "gm82", "gm64", "gcena", "ghoag", "gcartwheel", "ggm87", "gic1101", "gngc6872", "gngc1300", "gngc1365", "gm83", "gm63", "gm74", "gngc6946", "gngc4565", "gngc253", "gherca", "gleo1", "gugc2885", "gngc1275", "gm77", "gm106", "orion", "crab"]
+
+D.FAME = set(BEST[:24]) | set(BEST[36:64]) | set(BEST[65:86]) | set("moon mars venus saturn neptune uranus mercury pluto titan europa io ganymede ceres proxima sirius vega rigel arcturus antares betelgeuse vycma woh stephenson iss hubble webb corbiter clander csputnik apophis bennu everest burj universe solar dna virus chicxulub".split())
+
+
 def seo(P):
     """title, description with chapters, hashtags and tags. Only true words"""
     names = [n(k) for k in P["heroes"]]
@@ -607,6 +629,17 @@ def seo(P):
         tags += ["stars", "star size comparison"]
     if four:
         tags += ["4k", "4k space"]
+    t_ = P["title"]                                          # the main search words, true for this video
+    thing = {"rocket": "rocket", "craft": "spacecraft", "galaxy": "galaxy", "blackhole": "black hole", "moons": "moon", "near": "asteroid", "ast": "asteroid", "comet": "comet"}.get(fam)
+    if not thing:
+        last = A[seen[-1]]["kind"]
+        thing = next((b for a, b in (("Black Hole", "black hole"), ("Asteroid", "asteroid"), ("Comet", "comet"), ("Moon:", "moon"), ("Moons", "moon"), ("Star", "star")) if a in t_), "black hole" if last == "hole" and fam == "howbig" else "star" if last == "star" and fam == "howbig" else "planet")
+    many = {"galaxy": "galaxies", "spacecraft": "spacecraft"}.get(thing, thing + "s")
+    what_ = WORD_M.get(c.get("metric"), "")
+    first = "universe size comparison" if way else {"trip": "distance from the sun", "light": "speed of light", "sky": "planets instead of the moon"}.get(c["kind"]) or \
+        (f"{many} compared" if what_ else f"{thing} size comparison")
+    wide = {"space", "universe", "astronomy", "science", "educational"}                                        # the main search words first, the wide ones last
+    tags = [first] + [t for t in tags if t not in wide] + [t for t in tags if t in wide]
     T = []
     for t in dict.fromkeys(tags):
         if sum(len(x) + 3 for x in T) + len(t) < 470:
@@ -619,7 +652,7 @@ def seo(P):
                 T.append(t)
     hot = "".join(c for c in names[-1].title() if c.isalnum())
     hs = ["#space", "#universe", "#astronomy", {"rocket": "#rocket", "craft": "#spacecraft", "galaxy": "#galaxy", "blackhole": "#blackhole"}.get(fam, "#planets"), "#" + hot, "#science", "#education", "#3danimation"]
-    d = [f"{P['title']}. Real things in 3D{' and 4K' if four else ''}, each with its name and one real number. No speaker, only calm music.", "", "WHAT YOU SEE"]
+    d = [f"{P['title']}. Real things in 3D{' and 4K' if four else ''}, each with its name and one real number. No speaker, only calm music.", f"{first.capitalize()}: {len(seen)} real objects, from {the(seen[0])} to {the(seen[-1])}. The numbers come from real measurements, and the sources are at the end.", "", "WHAT YOU SEE"]
     leg = c["leg"]
     step = max(1, math.ceil(10.5 / leg))                     # YouTube wants 10 seconds or more between two times
     if c["kind"] == "show":
@@ -632,10 +665,11 @@ def seo(P):
                 d.append(f"{mm(a * S.FPS)} {b}")
                 last = a
     elif c["kind"] in ("size", "walk"):                                # the true moments, 10 seconds or more apart
-        d, last = d + ["0:00 All together"], 0
+        what = WORD_M.get(c.get("metric")) or ("Height" if fam == "rocket" else "Size")
+        d, last = d + [f"0:00 {P['title'].split(':')[0]}"], 0
         for a, k in zip(sc.t, sc.keys):
             if a - last >= 10.5 and sc.frames / S.FPS - a >= 10.5:
-                d.append(f"{mm(a * S.FPS)} {n(k)}")
+                d.append(f"{mm(a * S.FPS)} {n(k)} {what}: {number(c, k)}")
                 last = a
     else:
         d += [f"{mm(i * leg * S.FPS)} {n(k)}" for i, k in enumerate(sc.keys) if i % step == 0 and (i + step <= len(sc.keys) or i == 0)]
@@ -651,9 +685,11 @@ def seo(P):
         if len(f) < 8:
             break
         d.pop(f[len(f) // 2 + (1 if size() % 2 else -1) * (size() % (len(f) // 2 - 1))])
+    L = P["short"]["keys"][:-1] or P["short"]["keys"]         # the Short is named after something everybody knows
+    known = L[0] if way else next((k for k in ("earth", "saturn5", "iss", "milkyway", "sun", "jupiter", "moon", "mars") if k in L), L[0])
     return dict(title=title[:100], description="\n".join(d)[:4900], tags=T, seed=P["seed"], topic=P["topic"], seconds=round(P["frames"] / S.FPS, 1), res=P["res"], thumbnail_text=P["big"],
-                short_titles=[((f"Journey to the Center of {'the ' if P['short']['keys'][0] in ('sun', 'moon', 'earth') else ''}{n(P['short']['keys'][0])}" if c["kind"] == "deep" else P["title"].split(":")[0]) + " #shorts") if c["kind"] in ("show", "close", "deep", "stand") else (" to ".join(dict.fromkeys((n(P["short"]["keys"][0]), n(P["short"]["keys"][-1])))) + {"trip": ": Real Distance", "walk": ": " + WORD_M.get(c.get("metric"), ""), "sky": " in Our Sky", "light": " at Light Speed"}.get(c["kind"], ": Real Size Comparison") + " #shorts")[:100]],
-                short_description=(P["title"].split(":")[0] if hasattr(sc, "marks") else f"From {n(P['short']['keys'][0])} to {n(P['short']['keys'][-1])}") + ", with real numbers. Planet maps: Solar System Scope (CC BY 4.0), NASA, USGS.\n\n#shorts #space " + hs[3] + " #universe #science")
+                short_titles=[((f"Journey to the Center of {'the ' if P['short']['keys'][0] in ('sun', 'moon', 'earth') else ''}{n(P['short']['keys'][0])}" if c["kind"] == "deep" else P["title"].split(":")[0]) + " #shorts") if c["kind"] in ("show", "close", "deep", "stand") else (" to ".join(dict.fromkeys((n(known), n(P["short"]["keys"][-1])))) + {"trip": ": Real Distance", "walk": ": " + WORD_M.get(c.get("metric"), ""), "sky": " in Our Sky", "light": " at Light Speed"}.get(c["kind"], ": Real Size Comparison") + " #shorts")[:100]],
+                short_description=(P["title"].split(":")[0] if hasattr(sc, "marks") else f"From {n(known)} to {n(P['short']['keys'][-1])}") + ", with real numbers. Planet maps: Solar System Scope (CC BY 4.0), NASA, USGS.\n\n#shorts #space " + hs[3] + " #universe #science")
 
 
 if __name__ == "__main__":

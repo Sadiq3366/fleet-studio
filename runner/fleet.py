@@ -189,7 +189,8 @@ def clean_text(s, max_bytes, single_line=False):
     return s.strip()
 
 
-def upload(yt, path, title, desc, tags, publish_at, thumb, log, lang=None):
+def upload(yt, path, title, desc, tags, publish_at, thumb, log, lang=None, style=None):
+    import seo9
     from googleapiclient.http import MediaFileUpload
     title = clean_text(title, 300, True)[:100]
     desc = clean_text(desc, 4800)
@@ -199,11 +200,12 @@ def upload(yt, path, title, desc, tags, publish_at, thumb, log, lang=None):
         status.update(privacyStatus="private", publishAt=publish_at.strftime("%Y-%m-%dT%H:%M:%S.000Z"))
     else:
         status["privacyStatus"] = "public"
-    snip = {"title": title[:100], "description": desc, "tags": [t for t in tags if t][:30], "categoryId": "22"}
+    snip = {"title": title[:100], "description": desc, "tags": [t for t in tags if t][:30], "categoryId": seo9.CATEGORY.get(style, "22")}
     if lang:
         snip["defaultLanguage"] = snip["defaultAudioLanguage"] = lang
     req = yt.videos().insert(part="snippet,status", body={"snippet": snip, "status": status},
                              media_body=MediaFileUpload(path, chunksize=16 * 1024 * 1024, resumable=True))
+    req.headers["slug"] = seo9.file_name(title) + os.path.splitext(path)[1]        # the file name that YouTube sees
     log(f"  uploading {os.path.basename(path)} ({os.path.getsize(path) / 1e6:.0f} MB)")
     resp, fails, last = None, 0, -10
     while resp is None:
@@ -819,6 +821,9 @@ def produce(it, c, state):
                                                 desk_seed=seed + n + 1))   # Shorts: no avatar
             shutil.rmtree(os.path.join(work, "clips"), ignore_errors=True)
 
+        if style0 in AUTO_STYLES:
+            import seo9
+            meta = seo9.ready(meta, style0, log)
         yt_ids = list(res.get("youtube") or [])            # a retry after the daily limit skips what is already up
         done = {y["kind"] for y in yt_ids}
         if it.get("upload"):
@@ -828,7 +833,7 @@ def produce(it, c, state):
             prev = next((y for y in yt_ids if y["kind"] == "video"), None)
             slot = parse(prev["publish"]) if prev and prev.get("publish") else (next_slot(cs, gap) if gap else None)
             if "video" not in done:
-                vid = upload(yt, main, meta["title"], desc, meta["tags"], slot, thumb, log, lang)
+                vid = upload(yt, main, meta["title"], desc, meta["tags"], slot, thumb, log, lang, style0)
                 yt_ids.append({"kind": "video", "id": vid, "publish": iso(slot)})
                 res["youtube"] = yt_ids
                 if slot:
@@ -840,8 +845,9 @@ def produce(it, c, state):
                     continue
                 when = slot + dt.timedelta(hours=gap * (n + 1) / 3) if slot else None
                 st = (meta["short_titles"][n] if n < len(meta["short_titles"]) else meta["title"]).split(" | ")[0]
+                st = re.sub(r"\s*#shorts\b", "", st, flags=re.I)        # it is added once, below
                 st = (f"{st[:100 - len(suffix) - 12]} | {suffix}" if suffix else st[:88]) + " #shorts"
-                sid = upload(yt, sv, st, meta.get("short_description") or desc, meta["tags"], when, None, log, lang)
+                sid = upload(yt, sv, st, meta.get("short_description") or desc, meta["tags"], when, None, log, lang, style0)
                 yt_ids.append({"kind": kind, "id": sid, "publish": iso(when)})
                 res["youtube"] = yt_ids
         if fb_wanted(it, c):

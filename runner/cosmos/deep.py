@@ -7,7 +7,7 @@ from cosmos import data as D
 from cosmos import ray as R
 from cosmos.things import LY, Model, add, cloud
 
-WHITE, BLACK, STEEL, ORANGE, GREEN = (.80, .80, .79), (.035, .035, .04), (.50, .51, .54), (.62, .24, .07), (.075, .10, .055)
+WHITE, BLACK, STEEL, ORANGE, GREEN = (.60, .60, .595), (.035, .035, .04), (.50, .51, .54), (.62, .24, .07), (.075, .10, .055)
 GREYW, RED, BLUE, COPPER, ICE = (.55, .56, .58), (.55, .05, .04), (.05, .12, .42), (.45, .24, .12), (.66, .69, .72)
 
 
@@ -23,6 +23,12 @@ def rocket(H, d, color=WHITE, up=None, cut=(), band=BLACK, fair=None, boost=None
         m.cone((0, 0, a), (0, 0, b), r, r, color if i == 0 else up, gloss=.14)
         m.cone((0, 0, b - .009 * H), (0, 0, b + .004 * H), r * 1.012, r * 1.012, band, gloss=.1)
     m.cone((0, 0, z0), (0, 0, z0 + .018 * H), r * 1.012, r * 1.012, band)
+    for i in range(1, 15):                                   # the seams of the tanks, and the long cover of the cables
+        h = z0 + (e - z0) * i / 15
+        c = [.72 * q + .01 for q in (color if h < levels[1] else up)]
+        m.cone((0, 0, h), (0, 0, h + .0016 * H), r * 1.004, r * 1.004, c)
+    for a in (-2.15, .6):
+        m.stick((r * math.cos(a), r * math.sin(a), z0 + .02 * H), (r * math.cos(a), r * math.sin(a), e - .02 * H), r * .07, [.6 * q + .05 for q in up])
     f = fd / 2
     if top == "nose":                                        # the cover of the satellite
         m.cone((0, 0, e), (0, 0, e + .10 * fl), r, f, up, gloss=.14).cone((0, 0, e + .10 * fl), (0, 0, H - .55 * f * 2.2), f, f, up, gloss=.14)
@@ -80,16 +86,19 @@ def falcon(m, H, r, x=0.0):
 def orbiter(m, x0, z0, k=1.0, back=-1):
     """the space plane, 37.2 m long, standing on its tail; its belly looks to +y, its back to -y"""
     p = lambda x, y, z: (x0 + x * k, y * k, z0 + z * k)                                                        # noqa: E731
-    w, t = (.80, .80, .79), (.04, .04, .05)
+    w, t = (.62, .62, .615), (.04, .04, .05)
     m.cone(p(0, 0, 3), p(0, 0, 26), 2.7 * k, 2.7 * k, w, gloss=.1).cone(p(0, 0, 26), p(0, .5, 33), 2.7 * k, 2.1 * k, w, gloss=.1).cone(p(0, .5, 33), p(0, .9, 37), 2.1 * k, .35 * k, t, gloss=.2)
     m.box(p(-1.3, -2.2, 29.5), p(1.3, -1.5, 31.2), (.02, .02, .03), gloss=.7)                                   # cockpit windows
-    for i in range(12):                                      # delta wings
-        h = 3.5 + i * 1.35
-        b = 11.9 - max(0, i - 3) * 1.12
-        m.box(p(-b, 1.6, h), p(b, 2.35, h + 1.36), w).box(p(-b, 2.35, h), p(b, 2.6, h + 1.36), t)
+    for i in range(27):                                      # delta wings: thin slices, and a round front edge over their steps
+        h = 3.5 + i * .6
+        b = 11.9 - max(0.0, h + .3 - 7.55) * .83
+        m.box(p(-b, 1.6, h), p(b, 2.35, h + .605), w).box(p(-b, 2.35, h), p(b, 2.6, h + .605), t)
+    for a in (-1, 1):
+        m.stick(p(a * 11.75, 2.0, 7.5), p(a * 2.6, 2.0, 18.9), .42 * k, w, gloss=.1).stick(p(a * 11.75, 2.0, 3.8), p(a * 11.75, 2.0, 7.5), .42 * k, w, gloss=.1)
     m.box(p(-2.6, 1.7, 3), p(2.6, 2.9, 33), t)
-    for i in range(6):                                       # tail fin
-        m.box(p(-.25, -2.6 - 1.25 * (i + 1), 2.2 + i * .1), p(.25, -2.6 - 1.25 * i, 9.6 - i * .95), w)
+    for i in range(20):                                      # tail fin
+        m.box(p(-.25, -2.6 - .375 * (i + 1) - .01, 2.2 + i * .03), p(.25, -2.6 - .375 * i, 9.6 - i * .285), w)
+    m.stick(p(0, -2.6, 9.4), p(0, -10.0, 3.9), .28 * k, w)
     for a in (-1, 1):
         m.cone(p(a * 2.1, -2.1, 2), p(a * 1.8, -1.9, 9), 1.3 * k, 1.0 * k, w).cone(p(a * 1.3, .4, 0), p(a * 1.3, .4, 3), 1.15 * k, .45 * k, (.12, .12, .13), gloss=.35)
     m.cone(p(0, -1.9, 0), p(0, -1.5, 3), 1.15 * k, .45 * k, (.12, .12, .13), gloss=.35)
@@ -241,7 +250,30 @@ ROCKETS = [
     ("n1", "N1", 1969, 105.3, 2750, 95, "ru", n1),
     ("starship", "Starship", 2023, 123.1, 5000, None, "us", starship),
 ]
+def flag(m, land):
+    """the flag of the country on the highest straight part of the rocket"""
+    if land not in FLAG:
+        return m
+    Z = [q for q in m.q if q[0] == 2 and abs(q[1]) + abs(q[2]) < 1e-3 and q[7] - q[3] > .06 and abs(q[4] - q[8]) < .05 * q[4]]
+    if not Z:
+        return m
+    q = max(Z, key=lambda q: q[7])
+    r, z = q[4], (q[3] * .42 + q[7] * .58)
+    w, h = .58 * r, min(.40 * r, (q[7] - q[3]) * .3)
+    def part(a, b, c, d, col, up=0.0):                       # parts of the flag, 0..1 from left to right and from top to bottom
+        m.box((-w + 2 * w * a, -(1.035 + up) * r, z + h - 2 * h * d), (-w + 2 * w * b, -.80 * r, z + h - 2 * h * c), col, gloss=.1)
+    for p in FLAG[land]:
+        part(*p)
+    return m
+
+
+_w, _r, _b, _y = (.72, .72, .72), (.60, .03, .04), (.03, .07, .36), (.85, .62, .05)
+FLAG = {"us": [(0, 1, i / 7, (i + 1) / 7, _r if i % 2 == 0 else _w) for i in range(7)] + [(0, .42, 0, 4 / 7, _b, .01)], "ru": [(0, 1, 0, 1 / 3, _w), (0, 1, 1 / 3, 2 / 3, _b), (0, 1, 2 / 3, 1, _r)],
+        "cn": [(0, 1, 0, 1, _r), (.10, .28, .15, .42, _y, .01), (.36, .42, .10, .19, _y, .01), (.42, .48, .24, .33, _y, .01), (.42, .48, .40, .49, _y, .01)], "jp": [(0, 1, 0, 1, _w), (.36, .64, .22, .78, _r, .01), (.30, .70, .33, .67, _r, .01)],
+        "in": [(0, 1, 0, 1 / 3, (.85, .33, .05)), (0, 1, 1 / 3, 2 / 3, _w), (0, 1, 2 / 3, 1, (.03, .30, .06)), (.46, .54, .42, .58, _b, .01)], "eu": [(0, 1, 0, 1, _b)] + [(.5 + .24 * math.cos(i * math.pi / 6) - .025, .5 + .24 * math.cos(i * math.pi / 6) + .025, .5 + .34 * math.sin(i * math.pi / 6) - .035, .5 + .34 * math.sin(i * math.pi / 6) + .035, _y, .01) for i in range(12)],
+        "fr": [(0, 1 / 3, 0, 1, _b), (1 / 3, 2 / 3, 0, 1, _w), (2 / 3, 1, 0, 1, _r)]}
 for k, name, year, h, mass, load, land, make in ROCKETS:
+    make = (lambda f, c: lambda: flag(f(), c))(make, {"diamant": "fr", "blackarrow": "", "v2": ""}.get(k, land))
     add("r" + k, name, f"First flight {year}", h, make, tall=True, wide=.60 if k not in ("shuttle", "energia") else .75, turns=.3, face=-18 if k in ("shuttle", "energia") else 20, see=1.06, about=k in ("delta2",))
     D.A["r" + k].update(more=True, first=year, land=land, tons=mass, load=load)
 D.A["saturn5"].update(first=1967, land="us", tons=2900, load=140, wide=.60)
@@ -400,21 +432,21 @@ def ideas():
             ("us", "American Rocket", [k for k in ROCKET if A[k]["land"] == "us"], ["rstarship", "saturn5", "rshuttle", "rfalconh"]), ("world", "European and Asian Rocket", [k for k in ROCKET if A[k]["land"] not in ("us", "ru")], ["rariane5", "rlm5", "rh3", "rlvm3"]),
             ("old", "Old Space Race Rocket", [k for k in ROCKET if A[k]["first"] < 1975], ["saturn5", "rn1", "rtitan2", "rsputnikr"]), ("new", "Modern Rocket", [k for k in ROCKET if A[k]["first"] >= 2010], ["rstarship", "rsls", "rnewglenn", "rfalcon9"])]
     for s, name, L, h in sets:
-        put("rocket", f"{s}|km", {"all": "Rocket Size Comparison: From the V-2 to Starship", "big": "The Biggest Rockets in the World: Real Height"}.get(s, f"{name} Size Comparison: Real Height in 3D"), L + ["astronaut"] + ["pyramid", "eiffel"] * (s in ("all", "big", "us")), None, h)
+        put("rocket", f"{s}|km", {"all": "Starship vs Saturn V and More: Rocket Size Comparison", "big": "The Biggest Rockets in the World: Real Height"}.get(s, f"{name} Size Comparison: Real Height in 3D"), L + ["astronaut"] + ["pyramid", "eiffel"] * (s in ("all", "big", "us")), None, h)
         for m, t in (("tons", "{}s Compared: The Real Mass at Launch"), ("load", "{}s Compared: How Much They Lift to Space"), ("first", "{}s Compared: The Year of the First Flight")):
             put("rocket", f"{s}|{m}", t.format(name), L, m, h)
-    put("craft", "all|km", "Spacecraft Size Comparison: From Sputnik to the Space Station", CRAFTS + ["saturn5", "rstarship"], None, ["iss", "corbiter", "clander", "webb"])
+    put("craft", "all|km", "From Sputnik to the Space Station: Spacecraft Size Comparison", CRAFTS + ["saturn5", "rstarship"], None, ["iss", "corbiter", "clander", "webb"])
     f = lambda *t: [k for k in GALAXY if A[k]["form"] in t]                                                     # noqa: E731
     near = [k for k in GALAXY if A[k].get("ly") and A[k]["ly"] < 2.0e7] + ["milkyway"]
     messier = [k for k in GALAXY if k[1:] in ("m31", "gm87") or k[1] == "m" and k[2:].isdigit()] + ["andromeda"]
-    for s, t, L, h in (("all", "Galaxy Size Comparison: From a Dwarf to IC 1101", GALAXY + ["orion", "crab"], ["gic1101", "andromeda", "milkyway", "gm104"]), ("spiral", "Spiral Galaxies Compared: The Real Size in 3D", f("s", "a"), ["gm101", "andromeda", "gm51", "gm104"]),
+    for s, t, L, h in (("all", "Milky Way vs the Biggest Galaxies: Size Comparison", GALAXY + ["orion", "crab"], ["gic1101", "andromeda", "milkyway", "gm104"]), ("spiral", "Spiral Galaxies Compared: The Real Size in 3D", f("s", "a"), ["gm101", "andromeda", "gm51", "gm104"]),
                        ("bar", "Barred Galaxies Like the Milky Way: Real Size", f("b"), ["gngc6872", "gngc1300", "milkyway", "gm83"]), ("round", "Giant Elliptical Galaxies: The Real Size in 3D", f("e", "d") + ["milkyway"], ["gic1101", "gherca", "gcena", "milkyway"]),
                        ("messier", "Messier Galaxies Compared: The Real Size in 3D", messier, ["gm101", "andromeda", "gm51", "gm104"]), ("near", "The Nearest Galaxies Compared: Real Size", near, ["andromeda", "milkyway", "gm33", "glmc"]), ("odd", "The Strangest Galaxies: Rings, Dwarfs and Giants in Real Size", f("r", "i", "d") + ["milkyway", "gngc6872", "gm104"], ["gcartwheel", "ghoag", "gcena", "gngc6872"])):
         put("galaxy", f"{s}|km", t, L, None, h)
         put("galaxy", f"{s}|ly", {"all": "How Far Are the Galaxies? The Real Distance From Earth", "near": "The Nearest Galaxies: The Real Distance From Earth"}.get(s, t.split(":")[0] + ": The Real Distance From Earth"), L, "ly", h)
     M = lambda a, b: [k for k in HOLE if a <= A[k]["suns_mass"] < b]                                            # noqa: E731
     core = [k for k in HOLE if "core" in A[k]["name"] or k in ("sgra", "m87")]
-    for s, t, L, h in (("all", "Black Hole Size Comparison: From 4 Suns to 100 Billion Suns", HOLE + ["earth", "jupiter", "sun"], ["bhphoenix", "ton618", "m87", "sgra"]), ("small", "Small Black Holes Beside the Earth: The Real Size", M(0, 1e3) + ["everest", "moon", "earth", "mars", "chicxulub", "ceres"], ["bgw231123", "cygnus", "earth", "moon"]),
+    for s, t, L, h in (("all", "The Biggest Black Holes vs Earth and Sun: Size Comparison", HOLE + ["earth", "jupiter", "sun"], ["bhphoenix", "ton618", "m87", "sgra"]), ("small", "Small Black Holes Beside the Earth: The Real Size", M(0, 1e3) + ["everest", "moon", "earth", "mars", "chicxulub", "ceres"], ["bgw231123", "cygnus", "earth", "moon"]),
                        ("giant", "The Largest Black Holes Ever Measured: Real Size", M(1e10, 1e12) + ["sun", "betelgeuse"], ["bhphoenix", "ton618", "holm15", "sun"]), ("core", "Black Holes in the Hearts of Galaxies: Real Size", core, ["bhic1101", "m87", "bhm104", "sgra"]),
                        ("star", "Black Holes vs Stars: The Real Size in 3D", ["sgra", "bhm61", "m31", "bhm81", "m87", "bhn1600", "ton618", "bhphoenix", "sun", "sirius", "rigel", "betelgeuse", "vycma", "earth", "jupiter"], ["ton618", "sun", "earth", "jupiter"])):
         put("blackhole", f"{s}|km", t, L, None, h)

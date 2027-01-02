@@ -192,17 +192,35 @@ class Size(Scene):
         for i in range(1, n):
             a, b = self.r[i - 1] * w[i - 1], self.r[i] * w[i]
             self.x.append(self.x[-1] + a + b + .14 * a + .16 * b)
+        self.cut, self.first = None, None
         # the way of the camera: (time, place, half size of the view, number of the thing we look at)
         P, t = [], 0.0
         if n > 6:                                            # first seconds: the end of the row, where the giant waits, then a long fall back to the smallest one
             b = self.r[n - 1] * see(keys[n - 1])
             x = self.x[n - 1] - .95 * b
-            P += [(0.0, x - .25 * b, b * .62, n - 1), (2.8, x, b * .74, n - 1)]
-            t = 6.4
+            far = lambda i: math.log(self.r[n - 1] / self.r[i])                                                 # noqa: E731
+            can = [i for i in range(n - 3) if 2.2 < far(i) < 10.5]
+            self.first = next((keys.index(k) for k in ("sun", "earth", "astronaut", "sgra", "milkyway", "moon") if k in keys and keys.index(k) in can), can[0] if can else None)
+            if self.first is None:
+                P += [(0.0, x - .25 * b, b * .62, n - 1), (2.8, x, b * .74, n - 1)]
+                t = 6.4
+            else:                                            # a strong start: a thing everybody knows, then the picture opens until the giant of this video stands there; a soft dark moment, and the row begins
+                j = self.first
+                c, d = self.r[j] * see(keys[j]), 2.4 + .32 * far(j)
+                P += [(0.0, self.x[j] - .30 * c, c * .74, j), (1.5, self.x[j] - .24 * c, c * .80, j), (1.5 + d, x, b * .86, n - 1), (4.0 + d, x + .05 * b, b * .76, n - 1)]
+                self.cut = 4.0 + d
+                t = self.cut + 1e-3
         self.t = []
         cut = self.breaks(keys)
-        self.wide = []
+        self.wide, self.dive = [], []
+        fame = getattr(D, "FAME", ())                        # famous things stay longer, unknown ones pass quicker; the length of the whole video stays the same
+        pace = [1.0 if n <= 12 else 1.35 if k in fame else .80 for k in keys]
+        pace = [p * n / sum(pace) for p in pace]
+        home = next((keys.index(k) for k in ("earth", "astronaut", "sun", "milkyway", "sgra") if k in keys), None)
+        big = [i for i in cut if home is not None and 2.5 < math.log(self.r[i] / self.r[home]) < 10.5 and min(self.gone[:home + 1]) < .001] if n > 22 and metric != "day" else []
+        big = min(big, key=lambda i: abs(i - .66 * n)) if big else None
         for i in range(n):
+            hold, go = self.hold * pace[i], self.go * pace[min(i + 1, n - 1)]
             L = self.r[i] * see(keys[i])
             b = self.x[i] - .42 * L                          # a little to the side: the smaller ones stay in the picture
             self.t.append(t)
@@ -211,9 +229,14 @@ class Size(Scene):
             if i in cut:                                     # a wide shot of this group
                 a = cut[i]
                 c = self.group(a, i, .86)
-                P += [(t + 2.6, c[0], c[1], i + .01), (t + 5.0, c[0] + .15 * c[1], c[1] * .96, i + .01)]
-                self.wide.append((t + 1.6, t + 5.4))
-                t += 5.0
+                P += [(t + 3.0, c[0], c[1], i + .01), (t + 7.6, c[0] + .15 * c[1], c[1] * .96, i + .01)]
+                self.wide.append((t + .6, t + 7.6 + .55 * go))
+                t += 7.6
+                if i == big:                                 # once in the second half: from the giants straight back to the thing everybody knows, and out again
+                    d, H = 2.2 + .30 * math.log(self.r[i] / self.r[home]), self.r[home] * see(keys[home])
+                    P += [(t + d, self.x[home] - .05 * H, H * 1.25, i + .01), (t + d + 2.4, self.x[home], H * 1.12, i + .01), (t + 2 * d + 2.4, c[0], c[1], i + .01)]
+                    self.dive = [t + d, t + 2 * d + 2.4]
+                    t += 2 * d + 2.4
             t += go
         t -= go
         e = self.group(max(0, n - 7), n - 1, 1.0)
@@ -234,11 +257,17 @@ class Size(Scene):
         self.side = rng.choice((-1, 1)) if n > 2 else 1
         self.turn = rng.uniform(0, 6.28)
         self.low = rng.uniform(.75, 1.35)                    # every video has its own height of the camera
+        v = ["along", "above", "under"] if sum(D.A[k]["kind"] == "hole" for k in keys) < 4 else ["front", "above", "under"]      # every wide shot is seen from another place (along the row black holes would cover each other)
+        self.round = sum(D.A[k]["kind"] in ("star", "gas", "ice", "earth", "air", "exo") for k in keys) > .4 * n
+        rng.shuffle(v)
+        self.views = [v[i % 3] for i in range(len(self.wide))]
+        q = [rng.uniform(.55, 1.0) * (-1) ** i for i in range(n)]
+        self.stop = [(.36 * a, rng.choice((.42, .9, 1.5, 2.5)) if n > 6 else 1.0, rng.uniform(.93, 1.06)) for a in q]      # and every thing from its own side and height
         self.spin = [rng.uniform(0, 360) if k not in ("earth",) else 215 for k in keys]
         for i, k in enumerate(keys):
             self.say(max(0, (self.t[i] - .15)) * FPS, "voice", k)
             if i:
-                self.say((self.t[i] - go * .8) * FPS, "whoosh", min(1.0, .3 + .2 * math.log10(self.r[i] / self.r[i - 1] + 1)))
+                self.say((self.t[i] - self.go * pace[i] * .8) * FPS, "whoosh", min(1.0, .3 + .2 * math.log10(self.r[i] / self.r[i - 1] + 1)))
 
     def group(self, a, b, k):
         """-> place and size of a view that shows the things a..b side by side"""
@@ -284,9 +313,21 @@ class Size(Scene):
             B.append(body(k, (s * c, 0, z), q, sp + f * w, 12 if k == "saturn" else None, lean=8 if k == "saturn" else 0))
         a = math.sin(f / FPS * .22) * .35
         t = f / FPS                                          # the camera walks around the row: now from the left, now from the right, now low, now high
-        y = .30 * math.sin(t * .135 + self.turn) + .07 * math.sin(t * .31)
-        h = self.low + 1.0 * math.sin(t * .105 + 1.7 * self.turn) ** 2
-        cam = dict(pos=(9.35 * math.sin(y) + .2 * s, -9.35 * math.cos(y), h), look=(s * .25, 0, 1.28), fov=36)
+        (y, h, d), lz = self.view(at), 1.28
+        y += .07 * math.sin(t * .31)
+        if self.cut is None and t < self.t[0]:
+            y, h, d = self.stop[0]
+        if self.cut and t < self.cut:                        # the giant of the start is seen from low down
+            y, h, d = .25 * s, .55, 1.0
+        for (a0, b0), v in zip(self.wide, self.views):
+            w = float(ease(np.clip((t - a0) / 3.0, 0, 1)) * ease(np.clip((b0 - t) / 3.2, 0, 1)))
+            if w > 0:
+                u = (t - a0) / (b0 - a0) - .5
+                b = self.round                               # big balls stand close: from too far along the row they would cover each other
+                V = {"along": (-s * ((.56 if b else .98) + .22 * u), (2.3 if b else 1.25) + .5 * u, 1.06, 1.20), "front": (.9 * u, 1.5, 1.04, 1.28), "above": (.5 * u, 6.1 - .9 * u, .98, .55), "under": (.75 * u, .30, .98, 1.75)}[v]
+                y, h, d, lz = (p + (q - p) * w for p, q in zip((y, h, d, lz), V))
+        R_ = math.sqrt(max(9.0, (9.35 * d) ** 2 - h * h)) if h > 3 else 9.35 * d
+        cam = dict(pos=(R_ * math.sin(y) + .2 * s, -R_ * math.cos(y), h), look=(s * .25, 0, lz), fov=36)
         if self.tall:
             cam = dict(pos=(a * .4, -7.6, 1.6), look=(-s * .3, 0, 1.15), fov=50)
         g = self.look["floorcol"]                            # a clean black stage with a trace of the colour of this video
@@ -294,22 +335,38 @@ class Size(Scene):
         fl = tuple(.015 + .007 * c / m for c in g)
         return dict(balls=B, cam=cam, env=self.env(f, light=(-.50 * s, -.80, .46), floorcol=fl, mirror=.42, glow=(0, 0, 0), sky=.34, stars=.30, sun=1.8, fade=45.0))
 
+    def view(self, at):
+        """side, height and distance of the camera: it goes softly from the place of one thing to the place of the next"""
+        i = int(np.clip(at, 0, len(self.stop) - 1))
+        j = min(i + 1, len(self.stop) - 1)
+        return [a + (b - a) * float(ease(np.clip(at - i, 0, 1))) for a, b in zip(self.stop[i], self.stop[j])]
+
+    def dark(self, f):
+        return float(np.clip(abs(f / FPS - self.cut) / .45, 0, 1)) if self.cut else 1.0
+
     def labels(self, f):
         x0, L, at = self.at(f)
         out = []
         for i, (k, x, r) in enumerate(zip(self.keys, self.x, self.r)):
             q, c, h = r / L, (x - x0) / L, D.A[k]["kind"] == "hole"
             a = float(np.clip((at - i + .55) * 3.2, 0, 1))
-            if f < self.t[0] * FPS:                          # the long fall at the start: the names go softly
+            if self.cut and f < self.cut * FPS:              # the start: only the name of the first thing and of the giants
+                t = f / FPS
+                a = float(np.clip((1.9 - t) * 2.5, 0, 1)) if i == self.first else float(np.clip((t - self.cut + 2.6) * 1.8, 0, 1)) if i >= len(self.keys) - 2 else 0
+            elif self.cut is None and f < self.t[0] * FPS:   # the long fall at the start: the names go softly
                 a = max(a * float(np.clip((3.6 - f / FPS) * 1.2, 0, 1)), float(np.clip((f / FPS - self.t[0] + .9) * 1.6, 0, 1)) if i == 0 else 0)
             if q * see(k) > .045 and a > 0 and abs(c) < 12:
                 top = q * (6.1 if h else 2.10 if k != "saturn" else 2.16) if D.A[k]["kind"] != "thing" else q * tip(k)
                 out.append(dict(p=(self.side * c, 0, top), size=min(.34, .36 * q * see(k) + .02), name=D.A[k]["name"], sub=text(k, self.metric) if self.metric else D.big(D.A[k]), tag="", a=a, strong=.62, thin=True))
         half = lambda o: .335 * o["size"] * max(len(o["name"]), .6 * len(o["sub"]))                            # noqa: E731
+        near = 1.0
+        for (a0, b0), v in zip(self.wide, self.views):       # seen along the row the names stand closer
+            if v == "along" and a0 < f / FPS < b0:
+                near = 1 - .5 * float(ease(np.clip((f / FPS - a0) / 3.0, 0, 1)) * ease(np.clip((b0 - f / FPS) / 3.2, 0, 1)))
         for p, o in zip(out, out[1:]):                       # two long names side by side get smaller until both fit
-            m = abs(o["p"][0] - p["p"][0]) * .96 / (half(p) + half(o))
+            m = abs(o["p"][0] - p["p"][0]) * .96 * near / (half(p) + half(o))
             if m < 1:
-                p["size"], o["size"] = p["size"] * max(m, .6), o["size"] * max(m, .6)
+                p["size"], o["size"] = p["size"] * max(m, .6 * near), o["size"] * max(m, .6 * near)
         return out
 
     def hud(self, f):
