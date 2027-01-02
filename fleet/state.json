@@ -63,9 +63,8 @@
    ]
   },
   "31a85b08eecd": {
-   "last_slot": "2027-02-09T10:23:00+00:00",
+   "last_slot": "2027-02-11T10:23:00+00:00",
    "slots": [
-    "2026-12-02T10:23:00+00:00",
     "2026-12-05T10:23:00+00:00",
     "2026-12-08T10:23:00+00:00",
     "2026-12-11T10:23:00+00:00",
@@ -89,7 +88,8 @@
     "2027-02-01T10:23:00+00:00",
     "2027-02-04T10:23:00+00:00",
     "2027-02-07T10:23:00+00:00",
-    "2027-02-09T10:23:00+00:00"
+    "2027-02-09T10:23:00+00:00",
+    "2027-02-11T10:23:00+00:00"
    ]
   },
   "f1b495cc2a05": {
@@ -8807,6 +8807,73 @@
     "  Reel 2: Wed 24 Mar 17:00 UTC is too far ahead -> waits, posted automatically later",
     "  kept 0b66fb9f7cc4-question.jpg in release 'fb-media' for the retry",
     "  question post: Thu 25 Mar 17:00 UTC is too far ahead -> waits, posted automatically later"
+   ]
+  },
+  "29edc5efcd05": {
+   "status": "done",
+   "run": "53238128220",
+   "started": "2027-01-02T03:29:48+00:00",
+   "error": null,
+   "youtube": [
+    {
+     "kind": "video",
+     "id": "6HfW-70-Y6g",
+     "publish": "2027-02-11T10:23:00+00:00"
+    },
+    {
+     "kind": "short 1",
+     "id": "BX8Sih6GQjs",
+     "publish": "2027-02-12T02:23:00+00:00"
+    },
+    {
+     "kind": "short 2",
+     "id": "ZFl6n9NGLoE",
+     "publish": "2027-02-12T18:23:00+00:00"
+    }
+   ],
+   "finished": "2027-01-02T04:13:56+00:00",
+   "title": "APRENDE A TRATAR A QUIEN TE HIRIÓ SIN PERDER TU DIGNIDAD NI TU PAZ | NILDA CHIARAVIGLIO",
+   "log": [
+    "  clips 125/216 (pexels calls 126, match score 0.384)",
+    "  clips 150/216 (pexels calls 151, match score 0.381)",
+    "  clips 175/216 (pexels calls 176, match score 0.386)",
+    "  clips 200/216 (pexels calls 180, match score 0.336)",
+    "  average match score 0.374",
+    "== 4. video 16:9 (viral look) with subtitles + avatar (29.4 min)",
+    "  main: 216 scenes, 29.4 min, 4 at a time (superfast)",
+    "  main: 40/216 scenes ready",
+    "  main: 80/216 scenes ready",
+    "  main: 120/216 scenes ready",
+    "  main: 160/216 scenes ready",
+    "  main: 200/216 scenes ready",
+    "== 5. thumbnail",
+    "== 6. vertical Shorts",
+    "  short 1: vertical HD videos for 6 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short1: 6 scenes, 0.8 min, 4 at a time (veryfast)",
+    "  short 2: vertical HD videos for 9 sentences",
+    "  loading the visual matching model (CLIP)...",
+    "  short2: 9 scenes, 0.9 min, 4 at a time (veryfast)",
+    "== 7. uploading to YouTube",
+    "  uploading video.mp4 (1187 MB)",
+    "  upload 1%",
+    "  upload 11%",
+    "  upload 21%",
+    "  upload 31%",
+    "  upload 42%",
+    "  upload 52%",
+    "  upload 62%",
+    "  upload 72%",
+    "  upload 83%",
+    "  upload 93%",
+    "  uploaded https://youtu.be/6HfW-70-Y6g (public at 2027-02-11 10:23 UTC)",
+    "  winning thumbnail attached",
+    "  uploading short_1.mp4 (21 MB)",
+    "  upload 80%",
+    "  uploaded https://youtu.be/BX8Sih6GQjs (public at 2027-02-12 02:23 UTC)",
+    "  uploading short_2.mp4 (23 MB)",
+    "  upload 74%",
+    "  uploaded https://youtu.be/ZFl6n9NGLoE (public at 2027-02-12 18:23 UTC)"
    ]
   }
  }
