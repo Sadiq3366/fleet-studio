@@ -8875,6 +8875,16 @@
     "  upload 74%",
     "  uploaded https://youtu.be/ZFl6n9NGLoE (public at 2027-02-12 18:23 UTC)"
    ]
+  },
+  "dac52c6e7e4a": {
+   "status": "rendering",
+   "run": "53247234778",
+   "started": "2027-01-02T04:22:00+00:00",
+   "error": null,
+   "dispatched": "2027-01-02T04:22:03+00:00",
+   "log": [
+    "== 3D render started on the render machines (workflow '3D Render'); the video is uploaded when it is done"
+   ]
   }
  }
 }
