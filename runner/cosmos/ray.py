@@ -1282,6 +1282,13 @@ def project(C, p, W, H):
 
 def picture(F, M, W, H, more=8):
     """-> linear light, H x W x 3"""
+    lights = [b[1] for b in F["balls"] if isinstance(b[0], str) and b[0] == "light"]
+    if lights:                                               # photos, clusters, dust and haze are added to the finished picture
+        from cosmos import glow
+        rest = [b for b in F["balls"] if not (isinstance(b[0], str) and b[0] == "light")]
+        solid = [(b[0][0:3], b[0][3] * (2.5 if b[0][4] == HOLE else 1.0)) for b in rest if not isinstance(b[0], str)]
+        solid += [(b[1][0][0, 0:3], b[1][0][0, 3] * .92) for b in rest if isinstance(b[0], str) and 1 < b[1][0][0, 19] < 50]
+        return glow.add(picture(dict(F, balls=rest), M, W, H, more), lights, solid, F["cam"], W, H)
     e = dict(ENV, **F.get("env", {}))
     l = np.array(e["light"], float)
     l /= np.linalg.norm(l)

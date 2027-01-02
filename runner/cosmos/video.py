@@ -115,6 +115,7 @@ def maps(keys):
 
 
 def draw(scene, f, M, w, h, more=8):
+    f = float(f)
     F = scene.frame(f)
     im = R.develop(R.picture(F, M, w, h, more if h > 720 else 5))
     k = min(1.0, (f + 7) / 15, (scene.frames - f) / 15, scene.dark(f))      # every chapter opens and closes softly
@@ -175,13 +176,16 @@ def loud(wav, silent, out):
 def track(P, chapters, path, seed):
     from scipy.io import wavfile
     N = sum(c["frames"] for c in chapters)
-    highs, t = [], 0.0
+    highs, t, hook, hits, steps = [], 0.0, 0.0, [], []
     for c in chapters:                                       # the big moments: the giant of the start, every wide shot, the last picture
         sc = scene_of(c, P)
+        if getattr(sc, "hook", None) and t == 0:                   # the preview at the start has its own music
+            hook, hits = sc.H, [e[0] for e in sc.events if e[1] == "hit"]
         if getattr(sc, "wide", None) is not None:
             highs += [t + x for x in ([sc.cut - 1.5] if sc.cut else []) + [a + 4 for a, b in sc.wide] + sc.dive + [sc.frames / FPS - 9]]
+        steps += [t + float(x) for x in (sc.t if isinstance(getattr(sc, "t", None), (list, tuple, np.ndarray)) else [])]
         t += c["frames"] / FPS
-    y, t = sound.pad(N / FPS, P["root"], seed, highs), 0.0
+    y, t = sound.space(N / FPS, P["root"], seed, highs, hook, hits, steps), 0.0
     for c in chapters:
         sc = scene_of(c, P)
         s = sound.scene([e for e in sc.events], c["frames"] / FPS, P["root"])

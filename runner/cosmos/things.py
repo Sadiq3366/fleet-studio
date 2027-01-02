@@ -451,6 +451,9 @@ def clusters(m, n=3):
 
 
 def model(key):
+    if D.A[key].get("light"):                                # a photo or a cloud of points: see glow.py
+        D.A[key]["tip"] = 1.0
+        return None
     if key not in C:
         t = D.A[key]
         rows, parts = np.zeros((0, R.NG)), np.zeros((0, R.NP))
@@ -572,7 +575,8 @@ def size(q):
             t = f"{v:,.0f}" if v >= 99.5 or abs(v - round(v)) < .005 else f"{v:,.1f}"
             return f"{pre}{t} {name}"
     v = m / LY
-    return pre + (f"{v / 1e9:,.0f} billion" if v >= 1e9 else f"{v / 1e6:,.1f} million" if v >= 1e6 else f"{v:,.0f}" if v >= 2 else f"{v:,.2f}") + " light-years"
+    n = lambda x: f"{x:,.1f}".removesuffix(".0") if x < 99.5 else f"{x:,.0f}"                                  # noqa: E731
+    return pre + (f"{v / 1e9:,.0f} billion" if v >= 1e9 else f"{n(v / 1e6)} million" if v >= 1e6 else n(v) if v >= .1 else f"{v:,.2f}") + (" light-year" if n(v) == "1" else " light-years")
 
 
 if not hasattr(D, "big0"):

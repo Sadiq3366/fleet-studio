@@ -98,6 +98,10 @@ def scene(events, sec, root):
             if at - last > 1.2:
                 add(y, at, voice(a[0], root=root))
                 last = at
+        elif k == "swell":                                   # a new kind of thing: one deep breath
+            t = T(5.0)
+            f = tuned(55.0, root)
+            add(y, at, np.sin(2 * np.pi * f * t) * np.sin(np.pi * t / 5) ** 2 + .3 * np.sin(4 * np.pi * f * t) * np.sin(np.pi * t / 5) ** 3, .045)
         elif k == "whoosh":                                  # only a breath
             t = T(1.5)
             add(y, at, low(noise(len(t), rng, 90, 500), 600) * np.sin(np.pi * t / 1.5) ** 3, .022 * (.6 + .4 * a[0]), p)
@@ -167,12 +171,97 @@ def pad(sec, root, seed, highs=()):
     return y
 
 
-def room(y, seed=1, sec=2.6, wet=.22):
+# open space: soft chords that share most of their tones (half tones over the deep tone). They melt into each other, so one hears a change of colour, no tune
+SOFT = [((0, 7, 12, 14, 19, 24, 28), (-3, 9, 12, 16, 19, 24, 28), (0, 7, 12, 17, 19, 24, 29), (-5, 7, 14, 16, 19, 23, 28)),
+        ((0, 7, 12, 15, 19, 22, 26), (-4, 8, 12, 15, 19, 24, 27), (-7, 5, 12, 15, 20, 22, 27), (-2, 10, 14, 17, 19, 22, 26)),
+        ((0, 7, 12, 14, 19, 21, 28), (-7, 9, 12, 16, 19, 21, 28), (-3, 7, 12, 16, 19, 24, 28), (-7, 9, 12, 14, 17, 24, 28)),
+        ((-3, 9, 12, 16, 19, 23, 28), (0, 7, 12, 16, 19, 23, 26), (-7, 9, 12, 16, 19, 24, 31), (0, 7, 12, 14, 19, 24, 31)),
+        ((0, 7, 12, 17, 19, 24, 26), (-4, 8, 12, 15, 19, 24, 31), (0, 7, 12, 15, 19, 26, 31), (-2, 10, 14, 17, 22, 24, 29))]
+
+
+def choir(f, rng, tilt, wide=4.0, size=2 ** 19, rate=24000):
+    """many soft voices on one tone, as a loop without a seam: every overtone is a narrow band instead of a single line (left and right are different)"""
+    fr, a = np.fft.rfftfreq(size, 1 / rate), np.zeros(size // 2 + 1)
+    for k in range(1, 24):
+        g = f * k
+        if g > 5200:
+            break
+        w = g * (2 ** (wide / 1200) - 1) * .5 + .07
+        i, j = np.searchsorted(fr, (g - 5 * w, g + 5 * w))
+        a[i:j] += k ** -tilt / math.sqrt(w) * np.exp(-.5 * ((fr[i:j] - g) / w) ** 2)
+    out = [np.fft.irfft(a * np.exp(1j * rng.uniform(0, 6.2832, len(a))), size) for _ in range(2)]
+    return np.stack([z / z.std() for z in out], 1).astype(np.float32)
+
+
+def space(sec, root, seed, highs=(), hook=0.0, hits=(), steps=()):
+    """the sound of open space: a large, warm, soft choir of tones that breathes very slowly. No beat, no tune, no single noise. The preview at the start is one
+    deep sound that grows from cut to cut and then goes away"""
+    rng, n = np.random.default_rng(seed), int(sec * SR)
+    while root > 150:
+        root /= 2
+    while root < 112:
+        root *= 2
+    S2, m = 24000, int(sec * 24000) + 2
+    tq = np.arange(0, sec + 1, .25)                          # all slow movements are made in steps of a quarter second
+    ease = lambda u: np.clip(u, 0, 1) ** 2 * (3 - 2 * np.clip(u, 0, 1))                                        # noqa: E731
+    big = sum((np.exp(-((tq - h) / 12.0) ** 2) for h in highs), np.zeros(len(tq))).clip(0, 1)
+    chords, at, i, play = SOFT[int(rng.integers(len(SOFT)))], max(0.0, hook - .1), 0, {}
+    while at < sec:                                          # when is which tone heard: a tone that is also in the next chord just stays
+        L = float(rng.uniform(15, 20))
+        e = ease((tq - at) / (5.0 if i == 0 else 7.0)) * ease((at + L + 7.0 - tq) / 7.0)
+        for h in chords[i % 4]:
+            play[h] = np.maximum(play.get(h, 0), e)
+        at, i = at + L, i + 1
+    lay, t = np.zeros((m, 2), np.float32), np.arange(m, dtype=np.float32) / S2
+    for h, e in sorted(play.items()):
+        f = root * 2 ** (h / 12)
+        g = (.62 if f < 125 else 1.0) * min(1.0, (640 / f) ** .9)
+        p, q = rng.uniform(13, 29), rng.uniform(0, 6.28)
+        e = e * (.74 + .26 * np.sin(6.283 * tq / p + q)) * g * (1 + .16 * big)
+        light = np.clip(.50 + .32 * np.sin(6.283 * tq / rng.uniform(19, 47) + rng.uniform(0, 6.28)) + .30 * big, 0, 1)                        # the sound opens and closes
+        for tilt, w in ((2.3, e * (1 - .5 * light)), (1.15, e * .52 * light)):
+            z = choir(f, rng, tilt)
+            a = np.interp(t, tq, w).astype(np.float32)
+            o = int(rng.integers(len(z)))
+            b = 0
+            while b < m:                                     # the loop, piece by piece
+                k = min(len(z) - o, m - b)
+                lay[b:b + k] += z[o:o + k] * a[b:b + k, None]
+                b, o = b + k, 0
+    for c in range(2):
+        lay[:, c] = low(low(lay[:, c] - np.float32(lay[:, c].mean()), 1750 * SR / S2), 2300 * SR / S2)        # nothing sharp
+    y, x = np.zeros((n, 2), np.float32), np.arange(n) * (S2 / SR)
+    for c in range(2):
+        y[:, c] = np.interp(x, np.arange(m), lay[:, c]) * .045
+    del lay, x
+    if hook:
+        t = T(hook)
+        cut = np.array(sorted(hits) or [0.0])
+        since = np.clip(t - cut[np.clip(np.searchsorted(cut, t, "right") - 1, 0, None)], 0, 9)
+        u = np.clip(t / hook, 0, 1)
+        push = (.86 + .14 * np.exp(-2.6 * since) * np.clip(since / .03, 0, 1)) * (.72 + .28 * u) * np.clip(t / .12, 0, 1) * ease((hook - .15 - t) / .75)
+        for f, g in ((root / 2, 1.0), (root, .75), (root * 1.5, .5), (root * 2, .42), (root * 3, .22)):
+            for tilt, w in ((1.9, 1 - .45 * u), (.85, .10 + .55 * u ** 1.5)):
+                z = np.tile(choir(f, rng, tilt, 12.0), (1 + int(hook * S2) // 2 ** 19, 1))
+                for c in range(2):
+                    y[:len(t), c] += (np.interp(t * S2, np.arange(len(z)), z[:, c]) * push * w * g * .085).astype(np.float32)
+        for a in hits:                                       # a deep, round push at every cut, without a click
+            tt = T(1.1)
+            add(y, a, np.sin(2 * np.pi * (root / 2 * tt + .9 * (1 - np.exp(-12 * tt)))) * np.exp(-4.2 * tt) * ease(tt / .03) * np.clip((1.1 - tt) / .3, 0, 1), .15)
+    else:
+        k = int(4.0 * SR)
+        y[:k] *= ease(np.linspace(0, 1, k))[:, None].astype(np.float32)
+    k = int(min(6.0, sec / 4) * SR)
+    y[-k:] *= ease(np.linspace(1, 0, k))[:, None].astype(np.float32)
+    return y
+
+
+def room(y, seed=1, sec=3.4, wet=.15):
     rng = np.random.default_rng(seed)
     t = T(sec)
     out = []
     for c in range(2):
-        h = noise(len(t), rng, 150, 5200) * np.exp(-3.2 * t)
+        h = noise(len(t), rng, 260, 5200) * np.exp(-1.9 * t)
         h /= np.sqrt(np.sum(h ** 2))
         out.append(y[:, c] + wet * fftconvolve(y[:, c], h)[:len(y)])
     return np.stack(out, 1)

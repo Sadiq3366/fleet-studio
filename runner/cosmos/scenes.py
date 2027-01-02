@@ -38,14 +38,19 @@ def heat(t):
 def body(key, pos, r, spin=0.0, tilt=None, alpha=1.0, lean=0.0, rot=None):
     """one world as a ball for the ray tracer"""
     q = D.A[key]
+    if q.get("light"):
+        from cosmos import cosmic
+        return cosmic.body(key, pos, r, spin)
     if q["kind"] == "thing":
         return TH.place(key, pos, r, spin, spin * .1)
     k, t = q["kind"], q.get("tilt", 0) if tilt is None else tilt
+    if isinstance(t, tuple):                                 # a black hole in open space: its disc is never seen exactly from the side
+        return R.ball(pos, r, None, R.HOLE, R.turn(t[0], 0, t[1]), q.get("disc", (1, .62, .28)), 1.9)
     t = 180 - t if t > 90 else t                             # over 90 degrees means "turns backwards": the minus sign of its day says that already
     rot = R.turn(t, spin, lean) if rot is None else rot
     if k == "star":
         h = heat(q["temp"])
-        c = (1.0, .66, .42) if key == "sun" else tuple(1.1 * (x / max(h)) ** 1.7 for x in h)     # stronger colour than the eye sees, same order: red = cool, blue = hot
+        c = (1.0, .66, .42) if key == "sun" else tuple(1.1 * (x / max(h)) ** (2.7 if q["temp"] < 5200 else 2.1) for x in h)     # stronger colour than the eye sees, same order: red = cool, blue = hot
         a = (1, .36, .07) if key == "sun" else c
         return R.ball(pos, r, q["tex"], R.STAR, rot, c, 1.9 if key == "sun" else 1.7, a, 1.0, alpha=alpha)
     if k == "hole":
@@ -83,7 +88,41 @@ def reach(key):
     """how wide a world is, with its ring, in its own radii"""
     if D.A[key]["kind"] == "thing":
         return D.A[key]["wide"]
-    return {"saturn": 2.1}.get(key, 7.0 if D.A[key]["kind"] == "hole" else 1.0)
+    return {"saturn": 2.1}.get(key, 7.9 if D.A[key]["kind"] == "hole" else 1.0)
+
+
+def place(key):
+    """in open space: (half height of the view in radii of the thing, how far right of the middle it stands in those units)"""
+    q = D.A[key]
+    if q["kind"] == "hole":
+        return 2.05, 1.55
+    if q.get("light"):
+        return .70 * see(key), 1.95
+    return (.72, 1.55) if key == "saturn" else (.55, 2.30)
+
+
+def room(key, before, ratio):
+    """how far the thing before it must stand away (in units of the view), so that the name of this one never lies on it"""
+    z, o = place(key)
+    q = 1 / z
+    size = min(.44, .40 * q * see(key) + .02)
+    b, n = q * 1.02, len(D.A[key]["name"])
+    half = .335 * size * max(n, 11)
+    left = max(o - max(1.80 * b, .62 * b + .577 * size * n), -5.12 + half) - half
+    return min(o + 4.45, o - left + .12 + q * math.sqrt(max(0.0, ratio ** 2 - .30 ** 2)) * (.8 if D.A[before].get("light") else 1.0))        # but a part of it stays in the picture, to compare
+
+
+def beyond(rho, edge=5.75, far=9.35):
+    """how far right the middle of a ball of this size must stand, so that nothing of it is in the picture yet (seen in perspective)"""
+    e, a, b = math.atan(edge / far), 0.0, 60 * (1 + rho)
+    for _ in range(50):
+        m = (a + b) / 2
+        w = math.hypot(m, far)
+        if rho >= w or math.atan(m / far) - math.asin(rho / w) < e:
+            a = m
+        else:
+            b = m
+    return b
 
 
 def times(x):
@@ -165,7 +204,36 @@ def tip(key):
     return D.A[key]["tip"] + 1.08
 
 
+def compare(k):
+    """how many Earths, Suns or Milky Ways side by side: the number a viewer remembers"""
+    q = D.A[k]
+    a = "milkyway" if q.get("sort") in ("galaxy", "web") else None if q["kind"] == "thing" else "sun" if q["km"] > 1.3 * D.A["sun"]["km"] else "earth"
+    if not a or a == k or D.A[k].get("more") and q["kind"] == "thing" and not q.get("sort"):
+        return ""
+    x = q["km"] / D.A[a]["km"]
+    w = D.A[a]["name"]
+    if x < .95:
+        return f"{100 * x:.0f}% of the {w}" if a == "milkyway" else f"{100 * x:.0f}% of Earth's width" if x >= .1 else ""
+    if x >= 1000:
+        x = round(x, 2 - int(math.floor(math.log10(x))))     # three digits are enough
+    return f"{times(x)} × {w}" if x > 1.05 else ""
+
+
 GROUP = (("The small worlds", ("moonlet", "dwarf", "rock")), ("The planets", ("air", "earth", "gas", "ice")), ("The stars", ("star",)), ("The black holes", ("hole",)))
+
+
+LYKM = 9.4607e12
+
+
+def tint(k):
+    """the colour of the light around a thing"""
+    q = D.A[k]
+    if q["kind"] == "star":
+        h = heat(q["temp"])
+        return (1.0, .52, .16) if k == "sun" else tuple((x / max(h)) ** 1.9 for x in h)
+    if q["kind"] == "hole":
+        return tuple(c * .8 for c in q.get("disc", (1, .55, .2)))
+    return {"nebula": (.75, .30, .55), "cluster": (.35, .50, 1.0), "galaxy": (.40, .42, 1.0), "web": (.45, .28, .95)}.get(q.get("sort"), (.22, .40, .95))
 
 
 class Size(Scene):
@@ -174,6 +242,28 @@ class Size(Scene):
     late = False
     most = 200.0                                             # a larger step is empty space: nothing of it could be seen, so the way is made shorter
     WIDE = 9.4                                               # so many half sizes fit into the picture
+
+    def warp(self, f):
+        """the first seconds show the strongest moments of this video, one after the other, then it begins"""
+        t = f / FPS
+        if t >= self.H:
+            return f
+        for a, b, src, sp in self.hook:
+            if a <= t < b:
+                return (src + (t - a) * sp) * FPS
+        return self.hook[-1][2] * FPS
+
+    def previews(self, keys, real):
+        """-> (from, to, moment in the video, speed)"""
+        n, at = len(keys), lambda *w: next((keys.index(k) for k in w if k in keys and keys.index(k) > 1), None)           # noqa: E731
+        sort = lambda s: [i for i, k in enumerate(keys) if D.A[k].get("sort") == s and i > 1]                   # noqa: E731
+        want = [at("saturn", "jupiter", "neptune"), at("sun", "sirius"), at("betelgeuse", "stephenson", "uyscuti"), next((i for i in range(n - 1, 1, -1) if D.A[keys[i]]["kind"] == "hole"), None),
+                at("helix", "orionneb", "pillars", "crabneb"), at("gm51", "milkyway", "andromeda", "gm101") or (sort("galaxy") or [None])[-1], n - 1]
+        L = sorted({i for i in want if i is not None})
+        for i in (round(n * .35), round(n * .6), round(n * .8), round(n * .5)):
+            if len(L) < 5 and i > 1 and i not in L:
+                L = sorted(L + [i])
+        return L
 
     def __init__(self, keys, look, title, rng, hold=1.5, go=2.7, metric=None):
         self.metric = metric                                 # None = the size itself; else another true number under the names. The sizes stay true
@@ -192,10 +282,24 @@ class Size(Scene):
         for i in range(1, n):
             a, b = self.r[i - 1] * w[i - 1], self.r[i] * w[i]
             self.x.append(self.x[-1] + a + b + .14 * a + .16 * b)
-        self.cut, self.first = None, None
+        self.cut, self.first, self.home = None, None, None
+        self.open = not any(D.A[k]["kind"] == "thing" and (D.A[k].get("make") or D.A[k].get("tall")) and k != "solar" for k in keys)      # towers and rockets stand on a floor, worlds float in open space
+        if self.open:                                        # one thing after the other: while we look at one, the next is not in the picture yet, and empty space is between them
+            self.x = [0.0]
+            for i in range(1, n):
+                z, o = place(keys[i - 1])
+                L, b = self.r[i - 1] * z, self.r[i] * (min(w[i], 6.7))
+                wide = room(keys[i], keys[i - 1], self.r[i - 1] / self.r[i]) * self.r[i] * place(keys[i])[0] if "hole" not in (D.A[keys[i]]["kind"], D.A[keys[i - 1]]["kind"]) else 0
+                self.x.append(self.x[-1] + max(wide, (beyond(b * 1.07 / L) - o) * L, 1.3 * (self.r[i - 1] * w[i - 1] + self.r[i] * w[i])))
+        self.H, self.hook = 0.0, []
         # the way of the camera: (time, place, half size of the view, number of the thing we look at)
         P, t = [], 0.0
-        if n > 6:                                            # first seconds: the end of the row, where the giant waits, then a long fall back to the smallest one
+        if n > 6 and self.open:                              # first seconds: the best moments of the whole video
+            show = self.previews(keys, real)
+            hd = 1.10 if n > 14 else .95
+            self.H = hd * len(show) + .7
+            t = self.H
+        elif n > 6:                                          # first seconds: the end of the row, where the giant waits, then a long fall back to the smallest one
             b = self.r[n - 1] * see(keys[n - 1])
             x = self.x[n - 1] - .95 * b
             far = lambda i: math.log(self.r[n - 1] / self.r[i])                                                 # noqa: E731
@@ -211,20 +315,29 @@ class Size(Scene):
                 self.cut = 4.0 + d
                 t = self.cut + 1e-3
         self.t = []
-        cut = self.breaks(keys)
+        cut = self.groups = {} if self.open else self.breaks(keys)
         self.wide, self.dive = [], []
         fame = getattr(D, "FAME", ())                        # famous things stay longer, unknown ones pass quicker; the length of the whole video stays the same
-        pace = [1.0 if n <= 12 else 1.35 if k in fame else .80 for k in keys]
+        pace = [1.0 if n <= 12 else (1.12 if self.open else 1.35) if k in fame else .88 if self.open else .80 for k in keys]
         pace = [p * n / sum(pace) for p in pace]
         home = next((keys.index(k) for k in ("earth", "astronaut", "sun", "milkyway", "sgra") if k in keys), None)
         big = [i for i in cut if home is not None and 2.5 < math.log(self.r[i] / self.r[home]) < 10.5 and min(self.gone[:home + 1]) < .001] if n > 22 and metric != "day" else []
         big = min(big, key=lambda i: abs(i - .66 * n)) if big else None
         for i in range(n):
             hold, go = self.hold * pace[i], self.go * pace[min(i + 1, n - 1)]
+            if self.open:                                    # look at it for a while, then a soft flight to the next one; only a flight to something much larger takes longer
+                s = hold + go
+                go = min(.55 * s, 2.1 + .22 * math.log(max(1.0, self.r[min(i + 1, n - 1)] / self.r[i])))
+                hold = s - go
             L = self.r[i] * see(keys[i])
             b = self.x[i] - .42 * L                          # a little to the side: the smaller ones stay in the picture
             self.t.append(t)
-            P += [(t, b, L * .90, i), (t + hold, b + .10 * L, L * .82, i)]      # close, and always a little in motion
+            if self.open:
+                z, o = place(keys[i])
+                L = self.r[i] * z
+                P += [(t, self.x[i] - o * L, L * 1.02, i), (t + hold, self.x[i] - (o - .05) * L, L, i)]      # the camera rests, the thing turns
+            else:
+                P += [(t, b, L * .90, i), (t + hold, b + .10 * L, L * .82, i)]  # close, and always a little in motion
             t += hold
             if i in cut:                                     # a wide shot of this group
                 a = cut[i]
@@ -243,18 +356,31 @@ class Size(Scene):
         P += [(t + 3.0, e[0], e[1], n - 1), (t + 4.8, e[0] - .1 * e[1], e[1] * 1.03, n - 1)]
         t += 4.8
         j = next((keys.index(k) for k in (("sgra",) if D.A[keys[-1]]["kind"] == "hole" else ()) + ("earth", "astronaut", "sun", "milkyway", "sgra") if k in keys[:-4]), None)
-        if n > 6 and j is not None and self.r[n - 1] > 25 * self.r[j] and min(self.gone) < .001 and metric != "day":       # the end: not the empty place beside the largest one, but the whole long way back home
+        if n > (8 if self.open else 6) and j is not None and self.r[n - 1] > 25 * self.r[j] and min(self.gone) < .001 and metric != "day":       # the end: not the empty place beside the largest one, but the whole long way back home
             a = b = j                                        # home is never alone: its neighbours stand beside it
             while b < n - 5 and b < j + 3 and self.r[b + 1] < 14 * self.r[j]:
                 b += 1
             while a > 0 and b - a < 4 and self.r[a - 1] * 9 > self.r[j]:
                 a -= 1
             e = self.group(a, b, 1.28 if D.A[keys[b]]["kind"] == "hole" else 1.0)
+            if self.open:                                    # home fills the picture again, like the first time
+                z, o = place(keys[j])
+                e, self.home = (self.x[j] - o * self.r[j] * z, self.r[j] * z), (j, t + 4.4)
             P += [(t + 5.2, e[0] - .05 * e[1], e[1] * 1.06, n - 1), (t + 8.4, e[0], e[1], n - 1)]
             t += 8.4
         self.P = P
         super().__init__(keys, look, title, t)
+        if self.H:                                           # every preview: the moment when the next, larger thing comes into the picture
+            for j, i in enumerate(show):
+                a = hd * j
+                last = j == len(show) - 1
+                sp = 1.55
+                self.hook.append((a, a + hd + (.7 if last else 0), max(self.H, self.t[i] - ((.95 if not last else .8) if not self.open else .42) * sp), sp if not last else 1.0))
+                self.say(a * FPS, "hit", j, len(show))
+            self.say(self.H * FPS, "begin")
+        self.haze = rng.randrange(1000)
         self.side = rng.choice((-1, 1)) if n > 2 else 1
+        self.side = 1 if self.open else self.side            # the next one always comes from the right
         self.turn = rng.uniform(0, 6.28)
         self.low = rng.uniform(.75, 1.35)                    # every video has its own height of the camera
         v = ["along", "above", "under"] if sum(D.A[k]["kind"] == "hole" for k in keys) < 4 else ["front", "above", "under"]      # every wide shot is seen from another place (along the row black holes would cover each other)
@@ -264,7 +390,13 @@ class Size(Scene):
         q = [rng.uniform(.55, 1.0) * (-1) ** i for i in range(n)]
         self.stop = [(.36 * a, rng.choice((.42, .9, 1.5, 2.5)) if n > 6 else 1.0, rng.uniform(.93, 1.06)) for a in q]      # and every thing from its own side and height
         self.spin = [rng.uniform(0, 360) if k not in ("earth",) else 215 for k in keys]
+        if "pluto" in keys and metric != "day":              # its famous heart looks at us while the camera rests
+            self.spin[keys.index("pluto")] = (260 - .35 * FPS * (self.t[keys.index("pluto")] + 3.0)) % 360
         for i, k in enumerate(keys):
+            if self.open:                                    # open space is calm: only the music, and a deep breath when a new kind of thing comes
+                if i and i - 1 in self.groups:
+                    self.say((self.t[i] - 1.2) * FPS, "swell")
+                continue
             self.say(max(0, (self.t[i] - .15)) * FPS, "voice", k)
             if i:
                 self.say((self.t[i] - self.go * pace[i] * .8) * FPS, "whoosh", min(1.0, .3 + .2 * math.log10(self.r[i] / self.r[i - 1] + 1)))
@@ -273,11 +405,13 @@ class Size(Scene):
         """-> place and size of a view that shows the things a..b side by side"""
         lo, hi = self.x[a] - self.r[a], self.x[b] + self.r[b] * see(self.keys_[b])
         L = max((hi - lo) / self.WIDE, self.r[b] * .80) * k * 1.12
+        if self.open:
+            L *= 1.14
         return (max(hi - self.WIDE * .5 * L * .97, (lo + hi) / 2), L)              # a short row stands in the middle
 
     def breaks(self, keys):
         """{last of a group: first of the group}"""
-        kind = lambda k: next((i for i, g in enumerate(GROUP) if D.A[k]["kind"] in g[1]), -1)                  # noqa: E731
+        kind = lambda k: D.A[k].get("sort") or next((i for i, g in enumerate(GROUP) if D.A[k]["kind"] in g[1]), -1)            # noqa: E731
         o, a = {}, 0
         for i in range(1, len(keys)):
             far = self.r[i] / self.r[a] > 400
@@ -299,18 +433,38 @@ class Size(Scene):
         k = (L - L0) / (L1 - L0) if abs(L1 / L0 - 1) > .05 else e
         return x0 + (x1 - x0) * k, L, n0 + (n1 - n0) * e
 
+    def space(self, f, L, at, B, s, big):
+        """dust, and haze in the colours of the thing we look at; a star lights the space around it"""
+        i = int(np.clip(round(at), 0, len(self.keys) - 1))
+        a, b = tint(self.keys[int(at)]), tint(self.keys[min(int(at) + 1, len(self.keys) - 1)])
+        e = float(ease(np.clip(at - int(at), 0, 1)))
+        c = [p + (q - p) * e for p, q in zip(a, b)]
+        v = [(q / 255) ** 2.2 for q in self.look["accent"]]
+        o = dict(kind="haze", seed=self.haze, time=f / FPS, color=[.050 * q for q in c], color2=[.026 * q for q in v])
+        if big and big[2] > .25:
+            o["sun"] = (big[0], big[1], [q * min(1.0, big[2]) for q in big[3]])
+        return [("light", o), ("light", dict(kind="dust", zoom=-math.log(L), drift=.10 * math.sin(f / FPS * .05), power=1.0))]
+
     def frame(self, f):
+        f = self.warp(f)
         x0, L, at = self.at(f)
-        B, s = [], self.side
+        B, s, big = [], self.side, None
+        up = 1.02 if self.open else 0
         for k, x, r, sp, no in zip(self.keys, self.x, self.r, self.spin, self.gone):
             q, c = r / L, (x - x0) / L
             w = .35 if self.metric != "day" else 360 / D.A[k]["day"] / FPS              # the real turn: one second = one hour
             if q < max(no, 3e-4 if D.A[k]["kind"] != "thing" else 3e-3) or c < -60 or c - q * 3 > 60:
                 continue
+            if self.open and (abs(c) - q > 14 or D.A[k].get("light") and q > 30):
+                continue
             z = q * {"saturn": 1.12}.get(k, 1.0)
             if D.A[k]["kind"] == "hole":
                 z = q * 2.6
-            B.append(body(k, (s * c, 0, z), q, sp + f * w, 12 if k == "saturn" else None, lean=8 if k == "saturn" else 0))
+            if self.open:                                    # all middles on one line, no floor
+                z = up
+                if D.A[k]["kind"] == "star" and abs(c) < 4 and q < 9 and (big is None or q > big[1]):
+                    big = ((s * c, 0, z), q, q, tint(k))
+            B.append(body(k, (s * c, 0, z), q, sp + f * w, 12 if k == "saturn" else ((-14, 10, -5, 16)[len(k) % 4], -12 - len(k) * 5 % 8) if self.open and D.A[k]["kind"] == "hole" else None, lean=8 if k == "saturn" else 0))
         a = math.sin(f / FPS * .22) * .35
         t = f / FPS                                          # the camera walks around the row: now from the left, now from the right, now low, now high
         (y, h, d), lz = self.view(at), 1.28
@@ -324,16 +478,32 @@ class Size(Scene):
             if w > 0:
                 u = (t - a0) / (b0 - a0) - .5
                 b = self.round                               # big balls stand close: from too far along the row they would cover each other
-                V = {"along": (-s * ((.56 if b else .98) + .22 * u), (2.3 if b else 1.25) + .5 * u, 1.06, 1.20), "front": (.9 * u, 1.5, 1.04, 1.28), "above": (.5 * u, 6.1 - .9 * u, .98, .55), "under": (.75 * u, .30, .98, 1.75)}[v]
+                V = {"along": (-s * ((.34 if self.open else .56 if b else .98) + .18 * u), (2.3 if b else 1.25) + .5 * u, 1.06, 1.20), "front": (.9 * u, 1.5, 1.04, 1.28), "above": (.5 * u, 6.1 - .9 * u, .98, .55), "under": (.75 * u, .30, .98, 1.75)}[v]
                 y, h, d, lz = (p + (q - p) * w for p, q in zip((y, h, d, lz), V))
         R_ = math.sqrt(max(9.0, (9.35 * d) ** 2 - h * h)) if h > 3 else 9.35 * d
         cam = dict(pos=(R_ * math.sin(y) + .2 * s, -R_ * math.cos(y), h), look=(s * .25, 0, lz), fov=36)
+        if self.open:
+            cam = dict(pos=(0, -9.35, 1.25 + .05 * math.sin(t * .17)), look=(0, 0, 1.27), fov=36)
+            if self.tall:
+                m = s * self.middle(x0, L, at)
+                cam = dict(pos=(a * .4 + m, -9.6, 1.5), look=(m, 0, 1.30), fov=50)
+            return dict(balls=B + self.space(f, L, at, B, s, big), cam=cam, env=self.env(f, floor=0, light=(-.55 * s, -.74, .38), glow=(0, 0, 0), sky=.85, stars=.85, sun=1.95, ambient=.016))
         if self.tall:
             cam = dict(pos=(a * .4, -7.6, 1.6), look=(-s * .3, 0, 1.15), fov=50)
         g = self.look["floorcol"]                            # a clean black stage with a trace of the colour of this video
         m = max(max(g), 1e-6)
         fl = tuple(.015 + .007 * c / m for c in g)
         return dict(balls=B, cam=cam, env=self.env(f, light=(-.50 * s, -.80, .46), floorcol=fl, mirror=.42, glow=(0, 0, 0), sky=.34, stars=.30, sun=1.8, fade=45.0))
+
+    def middle(self, x0, L, at):
+        """an upright picture is narrow: the camera looks exactly at the thing that fills it"""
+        w, m = .0012, .0012 * .95
+        for i, (x, r) in enumerate(zip(self.x, self.r)):
+            c = (x - x0) / L
+            if abs(c) < 12:
+                g = math.exp(-2.2 * math.log(r / L / .85) ** 2 - (c / 5) ** 2) * (math.exp(-((i - at) / .42) ** 2) + .02)
+                w, m = w + g, m + g * c
+        return m / w
 
     def view(self, at):
         """side, height and distance of the camera: it goes softly from the place of one thing to the place of the next"""
@@ -342,9 +512,14 @@ class Size(Scene):
         return [a + (b - a) * float(ease(np.clip(at - i, 0, 1))) for a, b in zip(self.stop[i], self.stop[j])]
 
     def dark(self, f):
-        return float(np.clip(abs(f / FPS - self.cut) / .45, 0, 1)) if self.cut else 1.0
+        t = f / FPS
+        if self.H:                                           # a very short dark moment between the previews, a longer one before the video begins
+            k = min([abs(t - q[0]) for q in self.hook[1:]] or [9])
+            return min(1.0, .25 + k / .10, abs(t - self.H) / .5)
+        return float(np.clip(abs(t - self.cut) / .45, 0, 1)) if self.cut else 1.0
 
     def labels(self, f):
+        hook, f = f < self.H * FPS, self.warp(f)
         x0, L, at = self.at(f)
         out = []
         for i, (k, x, r) in enumerate(zip(self.keys, self.x, self.r)):
@@ -356,9 +531,34 @@ class Size(Scene):
             elif self.cut is None and f < self.t[0] * FPS:   # the long fall at the start: the names go softly
                 a = max(a * float(np.clip((3.6 - f / FPS) * 1.2, 0, 1)), float(np.clip((f / FPS - self.t[0] + .9) * 1.6, 0, 1)) if i == 0 else 0)
             if q * see(k) > .045 and a > 0 and abs(c) < 12:
+                if self.open:                                # the thing we look at: what it is, its size, and how many Earths or Suns that is
+                    near = now = float(np.clip(1.5 - abs(at - i) * 2.6, 0, 1))
+                    if self.home and f / FPS > self.home[1] - 4:
+                        near = now = float(np.clip((f / FPS - self.home[1]) * 1.4, 0, 1)) if i == self.home[0] else now * float(np.clip(self.home[1] - 2.4 - f / FPS, 0, 1))
+                        if i > self.home[0]:
+                            a *= float(np.clip(self.home[1] + .5 - f / FPS, 0, 1))
+                    now *= 0 if hook else 1
+                    top = 1.06 + q * (3.3 if h else 1.06 if D.A[k]["kind"] != "thing" else 1.02)
+                    left = not self.tall
+                    if left:                                 # the name stands at the upper left of the thing
+                        b = q * (3.0 if h else 1.0 if D.A[k]["kind"] != "thing" or not D.A[k].get("light") else 1.02)
+                        wide = .62 * min(.44, .40 * q * see(k) + .02) * len(D.A[k]["name"]) * .93
+                        c, top = c - max(1.80 * b, .62 * b + wide), 1.02 + .76 * b
+                    out.append(dict(p=(self.side * c, 0, top), size=min(.44, .40 * q * see(k) + .02), name=D.A[k]["name"], sub="" if hook else text(k, self.metric) if self.metric else D.big(D.A[k]), tag=compare(k) if now > 0 and not self.metric else "",
+                                    near=near, what=D.A[k]["tag"] if now > 0 and not D.A[k].get("artist") or D.A[k]["kind"] == "dwarf" and now > 0 else "", now=now, a=a, strong=.66, hot=True))
+                    continue
                 top = q * (6.1 if h else 2.10 if k != "saturn" else 2.16) if D.A[k]["kind"] != "thing" else q * tip(k)
                 out.append(dict(p=(self.side * c, 0, top), size=min(.34, .36 * q * see(k) + .02), name=D.A[k]["name"], sub=text(k, self.metric) if self.metric else D.big(D.A[k]), tag="", a=a, strong=.62, thin=True))
         half = lambda o: .335 * o["size"] * max(len(o["name"]), .6 * len(o["sub"]))                            # noqa: E731
+        if self.open and not self.tall:                      # the name of the thing we look at is always complete and never gets smaller: the older ones give way
+            for o in out:
+                o["p"] = (o["p"][0] + max(0.0, -5.12 + half(o) - o["p"][0]) * o["near"], 0, o["p"][2])
+            for p, o in list(zip(out, out[1:]))[::-1]:
+                m = (abs(o["p"][0] - p["p"][0]) * .95 - half(o)) / half(p)
+                if m < 1:
+                    m = 1 - (1 - max(m, 0.0)) * o["a"]
+                    p["size"], p["a"] = p["size"] * max(m, .5), p["a"] * float(np.clip((m - .36) / .14, 0, 1))
+            return [o for o in out if o["a"] > 0]
         near = 1.0
         for (a0, b0), v in zip(self.wide, self.views):       # seen along the row the names stand closer
             if v == "along" and a0 < f / FPS < b0:
@@ -370,7 +570,52 @@ class Size(Scene):
         return out
 
     def hud(self, f):
-        return [("note", "1 second = 1 hour")] if self.metric == "day" and f > 3 * FPS else []
+        out = [("preview", "PREVIEW", float(np.clip(f / 6, 0, 1) * np.clip((self.H * FPS - f) / 12 - .5, 0, 1)))] if self.hook and f < self.H * FPS else []
+        if out or self.cut and f < self.cut * FPS:           # the word over the best moments; the explanations begin with the video
+            return out
+        if self.metric:
+            if f < (self.t[0] + .5) * FPS:
+                return out
+            return [("unit", *meaning(self.metric), 1.0, self.side if self.open else -1)]
+        at = self.at(f)[2]
+        i = int(np.clip(round(at), 0, len(self.keys) - 1))
+        now, a = unit(self.keys[i]), float(np.clip(1.5 - abs(math.log(self.r[i] / self.at(f)[1])) * .45, 0, 1))      # not while the picture flies back to small things
+        for n in (i - 1, i + 1):                             # it changes softly when the next unit is needed
+            if 0 <= n < len(self.keys) and unit(self.keys[n]) != now:
+                a = min(a, float(np.clip((.5 - (at - i) * (n - i)) * 7, 0, 1)))
+        return [("unit", *now, a * float(np.clip(f / FPS - self.H - .8, 0, 1)), self.side if self.open else -1)] if now else []
+
+
+def unit(k):
+    """what the unit of this thing means, in numbers everybody can imagine -> (the unit, a short comparison) or None"""
+    q = D.A[k]
+    km, ly = q["km"], q["km"] / LYKM
+    if ly >= 9e4:
+        return "1 light-year = 9,460,000,000,000 km", "Milky Way = 100,000 light-years"
+    if ly >= .1:
+        return "1 light-year = 9,460,000,000,000 km", "How far light flies in one year"
+    if km >= 1e9:
+        return "1 billion km = 1,000,000,000 km", "Light needs 56 minutes"
+    if km >= 1e6:
+        return "1 million km = 1,000,000 km", "25 times around the Earth"
+    if km >= 300:
+        return ("Earth = 12,756 km", "") if k != "earth" else None
+    m = km * 1000
+    for lim, a, b in ((1e-12, "1 femtometer = 0.000000000001 mm", ""), (1e-9, "1 picometer = 0.000000001 mm", ""), (1e-6, "1 nanometer = 0.000001 mm", "A hair = 80,000 nanometers"), (1e-3, "1 micrometer = 0.001 mm", "A hair = 80 micrometers")):
+        if m < lim:
+            return a, b
+    return ("1 floor of a house = 3 m", "") if 10 <= m < 1000 and q["kind"] == "thing" else None
+
+
+MEANING = dict(jump="How high you jump there", g="How strong a world pulls you down", esc="The speed you need to fly away", v="The speed on the way around", year="One trip around", day="One full turn", mass="5,970,000,000,000,000,000,000,000 kg")
+
+
+def meaning(m):
+    """the same for a video about speed, gravity, heat ...: the number of the Earth, or a thing everybody knows"""
+    o = dict(ly=("1 light-year = 9,460,000,000,000 km", "How far light flies in one year"), rho=("Water = 1 g/cm³", "Less than 1 would float"), heat=("Water boils at 100°C", "Earth = 15°C"),
+             temp=("Iron melts at 1,538°C", ""), holes=("1 Sun = 333,000 Earths", "Mass"), tons=("1 ton = 1,000 kg", ""), load=("1 ton = 1,000 kg", "Carried to orbit"),
+             au=("Earth = 150 million km", "Distance from the Sun"), moid=("Moon = 0.38 million km", "Distance from the Earth"), first=("Year of the first flight", ""))
+    return o.get(m) or ("Earth = " + ("1 year" if m == "year" else text("earth", m)), MEANING.get(m, ""))
 
 
 def val(k, m):
@@ -695,7 +940,7 @@ class Light(Scene):
 
     def hud(self, f):
         s = self.at(f)[1] * 60
-        return [("clock", f"{int(s // 3600)}:{int(s % 3600 // 60):02d}:{int(s % 60):02d}")]
+        return [("clock", f"{int(s // 3600)}:{int(s % 3600 // 60):02d}:{int(s % 60):02d}"), ("unit", "Light = 300,000 km every second", "", float(np.clip(f / FPS - 2.6, 0, 1)), -1)]
 
 
 class Sky(Scene):
@@ -824,6 +1069,11 @@ class Trip(Scene):
 
     def number(self, k):
         return "0 km" if k == "sun" else D.far(k)
+
+    def hud(self, f):
+        i = int(np.clip(round(self.at(f)[1]), 0, len(self.keys) - 1))
+        far = any(D.A[k].get("ly") for k in self.keys[:i + 1])
+        return [("unit", *(("1 light-year = 9,460,000,000,000 km", "How far light flies in one year") if far else ("Earth = 149,600,000 km", "Distance from the Sun")), float(np.clip(f / FPS - 4.5, 0, 1)), 0)]
 
     def labels(self, f):
         y, at = self.at(f)

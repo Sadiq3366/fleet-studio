@@ -61,6 +61,9 @@ def width(txt, size, weight=700):
     return font(max(6, int(size)), weight).getlength(txt)
 
 
+UNIT = .037                                                  # height of the explanation in the corner
+
+
 def draw(im, scene, f, F, first=False):
     """all words of one picture. im = RGB"""
     H, W = im.shape[:2]
@@ -74,14 +77,20 @@ def draw(im, scene, f, F, first=False):
         if k <= 0 or s < H * .010 or not -W * .2 < x < W * 1.2:
             continue
         L.append((s, x, y, q))
+    hud = scene.hud(f)
+    sign = next((h for h in hud if h[0] == "unit" and h[4] and W > H and h[3] > 0), None)                      # names that leave the picture fade before they touch the explanation
+    edge = .028 * W + max(width(sign[1], H * UNIT, 650), width(sign[2], H * UNIT * .8, 600)) if sign else 0
     boxes, bye = [], float(np.clip(((scene.frames - f) / 30 - 4.6) * 2, 0, 1)) if scene.learn else 1.0      # names under the worlds make room for the lesson
     for s, x, y, q in sorted(L, key=lambda v: -v[0]):
         thin = q.get("thin")                                 # like a museum sign: thin and white
         rows = [(q["name"], s, (255, 255, 255), 570 if thin else 750)]
+        now = q.get("now", 0)
+        if q.get("what"):                                    # small, under the name: what it is
+            rows.append((q["what"], s * .52, (196, 206, 226), 540))
         if q["sub"]:
-            rows.append((q["sub"], s * q.get("strong", .70), ac if q.get("hot") else (240, 242, 247), 540 if thin else 650))
+            rows.append((q["sub"], s * q.get("strong", .70), tuple(int(.52 * c + 122) for c in ac) if q.get("hot") else (240, 242, 247), 540 if thin else 650))
         if q["tag"]:
-            rows.append((q["tag"], s * .60, ac, 600))
+            rows.append((q["tag"], s * (.56 if "now" in q else .60), (236, 240, 248) if "now" in q else ac, 600))
         tall = sum(r[1] * 1.28 for r in rows)
         wide = max(width(r[0], r[1], r[3]) for r in rows)
         top = y if q.get("below") else y - tall
@@ -92,10 +101,12 @@ def draw(im, scene, f, F, first=False):
             if s < H * .03 and not q.get("low"):             # small words never lie on other words
                 continue
         boxes.append(b)
+        if sign and top < H * (.036 + UNIT * 2.6):
+            a *= 1 - sign[3] * (1 - float(np.clip((((x if sign[4] < 0 else W - x) - edge) / W - .03) / .07, 0, 1)))
         for t, z, c, w in rows:
-            put(im, text(t, z, c, w), x, top, a)
+            put(im, text(t, z, c, w), x, top, a * (now if t in (q.get("what"), q["tag"]) and "now" in q else 1.0))
             top += z * 1.28
-    for h in scene.hud(f):
+    for h in hud:
         if h[0] == "note":
             put(im, text(h[1], H * .029, (208, 214, 226), 600), W * .5, H * .035)
         elif h[0] == "clock":
@@ -103,6 +114,17 @@ def draw(im, scene, f, F, first=False):
         elif h[0] == "name":
             put(im, text(h[1], H * .066, (255, 255, 255), 800), W * .5, H * .79, h[3])
             put(im, text(h[2], H * .046, (226, 231, 240), 650), W * .5, H * .872, h[3])
+        elif h[0] == "preview":                              # the best moments at the start: everybody sees that the video itself comes after them
+            z = H * (.052 if W > H else .034)
+            t = text("  ".join(h[1]), z, (255, 255, 255), 800)
+            put(im, t, W * .5, H * (.030 if W > H else .075), h[2])
+        elif h[0] == "unit":                                 # what the unit means: in the upper corner beside the thing, or under the picture
+            z, top = H * (UNIT if W > H else .0195), W > H and h[4] != 0
+            x, side = (W * .5, 0) if not top else (W * .028, -1) if h[4] < 0 else (W * .972, 1)
+            y = H * (.036 if top else .885 if W > H else .825)
+            put(im, text(h[1], z, (255, 255, 255), 650), x, y, h[3] * .96, side)
+            if h[2]:
+                put(im, text(h[2], z * .80, tuple(int(.52 * c + 122) for c in ac), 600), x, y + z * 1.34, h[3] * .95, side)
         elif h[0] == "zoom":
             put(im, text(h[1], H * .075, ac, 800), W * .5, H * .44, h[2])
         elif h[0] == "board":
