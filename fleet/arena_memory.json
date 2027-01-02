@@ -51,5 +51,19 @@
  "3d|arena",
  "3d|lab",
  "3d|lab",
- "3d|lab"
+ "3d|lab",
+ "c|build|swing_door|circle|sports|1f3bd",
+ "c|build|black_hole|house|sports|1f3a3",
+ "c|build|turning|cup|sports|1f3d1",
+ "c|survive|boxing|shield|sports|1f3be",
+ "c|build|moon|shield|sports|1f3d3",
+ "c|build|spinner|octagon|sports|1f94f",
+ "c|build|propeller|hexagon|sports|1f3be",
+ "c|war|giant|cup|sports|1f3b3",
+ "c|build|two_lasers|house|sports|1f3f9",
+ "c|rewind|blast|house|sports|1f94c",
+ "c|build|triangle|hexagon|sports|1f3c8",
+ "show|build|sports",
+ "title|1 Ball Builds 9 Hidden Sports! Can You Guess Them All? (8,000 Balls)",
+ "3d|arena"
 ]
